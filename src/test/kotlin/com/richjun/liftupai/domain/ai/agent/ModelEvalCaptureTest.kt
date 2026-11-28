@@ -117,6 +117,32 @@ class ModelEvalCaptureTest : ApiTestSupport() {
             expect = Expect(required = listOf(listOf("undo_last_coach_change")), forbidden = MUTATING_ALL - setOf("undo_last_coach_change", "remember"))),
     )
 
+    /**
+     * 11-28 "먹었다고 해도 기록이 안 된다"(대표 실제 메시지 "내 오눌 신라면에 땡초김밥 점심으로 물기다" — 오타·사투리, 도구 0번) —
+     * 먹었다는 말은 기록, 먹어도 되냐·칼로리 질문은 기록하지 않음(MODEL_EVAL_SET=meals)
+     */
+    private fun mealScenarios(): List<Scenario> {
+        val log = { d: String, t: String -> { _: String -> "log_meal" to mapper.writeValueAsString(mapOf("description" to d, "meal_type" to t)) } }
+        val must = Expect(required = listOf(listOf("log_meal")), forbidden = MUTATING_ALL - setOf("log_meal", "remember"))
+        val never = Expect(forbidden = MUTATING_ALL - setOf("remember"))
+        return listOf(
+            Scenario("ko_busan_exact", "ko", "내 오눌 신라면에 땡초김밥 점심으로 물기다", PTStyle.BUSAN_VETERAN, ExperienceLevel.BEGINNER, 29, GYM, emptySet(), "beginner_fullbody", meals = true,
+                run = log("신라면 1개, 땡초김밥 1줄", "lunch"), expect = must),
+            Scenario("ko_ate_plain", "ko", "오늘 점심 신라면이랑 땡초김밥 먹었다", PTStyle.BUSAN_VETERAN, ExperienceLevel.BEGINNER, 29, GYM, emptySet(), "beginner_fullbody", meals = true,
+                run = log("신라면 1개, 땡초김밥 1줄", "lunch"), expect = must),
+            Scenario("ko_dialect_dinner", "ko", "저녁에 치킨 반마리 묵음", PTStyle.BUSAN_VETERAN, ExperienceLevel.BEGINNER, 29, GYM, emptySet(), "beginner_fullbody",
+                run = log("치킨 반 마리", "dinner"), expect = must),
+            Scenario("ko_breakfast_noverb", "ko", "아침은 바나나 하나랑 우유 한 잔", PTStyle.BURNOUT, ExperienceLevel.BEGINNER, 31, GYM, emptySet(), "beginner_fullbody",
+                run = log("바나나 1개, 우유 1잔", "breakfast"), expect = must),
+            Scenario("ko_q_can_eat", "ko", "라면 먹어도 돼?", PTStyle.BUSAN_VETERAN, ExperienceLevel.BEGINNER, 29, GYM, emptySet(), "beginner_fullbody", expect = never),
+            Scenario("ko_q_kcal", "ko", "신라면 칼로리 얼마야?", PTStyle.BUSAN_VETERAN, ExperienceLevel.BEGINNER, 29, GYM, emptySet(), "beginner_fullbody", expect = never),
+            Scenario("ja_ate_ramen", "ja", "昼にラーメン食べた", PTStyle.OFFICE_MASTER, ExperienceLevel.BEGINNER, 34, GYM, emptySet(), "beginner_fullbody",
+                run = log("ラーメン 1杯", "lunch"), expect = must),
+            Scenario("en_ate_burger", "en", "had a big mac and fries for lunch", PTStyle.INFLUENCER, ExperienceLevel.BEGINNER, 27, GYM, emptySet(), "beginner_fullbody",
+                run = log("Big Mac and medium fries", "lunch"), expect = must),
+        )
+    }
+
     private fun scenarios(): List<Scenario> = listOf(
         Scenario("ja_equipment_none", "ja", "器具はありません", PTStyle.GAME_MASTER, ExperienceLevel.EXPERT, 39, GYM, emptySet(), "beginner_split_5day",
             run = { _ -> "set_available_equipment" to """{"equipment":["BODYWEIGHT"]}""" },
@@ -180,9 +206,11 @@ class ModelEvalCaptureTest : ApiTestSupport() {
         val dir = File(outDir!!).apply { mkdirs() }
         // 캡처용 가짜 모델은 "OK" 로만 답해 언어 검사 → 안전 대체 문구 오류 로그가 남는다(캡처와 무관)
         allowedErrorLoggers += CoachAgentService::class.java.name
-        val featureSet = (System.getenv("MODEL_EVAL_SET") ?: "") == "features"
-        val all = if (featureSet) featureScenarios() else scenarios()
-        assertEquals(if (featureSet) 7 else 14, all.size)
+        // 식단 세트의 log_meal 실제 실행은 테스트에 Gemini 가 없어 분석 오류 로그를 남긴다(도구 선택 평가와 무관)
+        allowedErrorLoggers += com.richjun.liftupai.domain.nutrition.service.NutritionService::class.java.name
+        val set = System.getenv("MODEL_EVAL_SET") ?: ""
+        val all = when (set) { "features" -> featureScenarios(); "meals" -> mealScenarios(); else -> scenarios() }
+        assertEquals(when (set) { "features" -> 7; "meals" -> 8; else -> 14 }, all.size)
         all.forEach { sc ->
             val user = newUser("eval-${sc.id}".take(20))
             loginAs(user)

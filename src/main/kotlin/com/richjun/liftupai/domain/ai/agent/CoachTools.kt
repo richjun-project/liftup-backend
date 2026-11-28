@@ -832,18 +832,28 @@ class LogMealTool(
     override fun declaration() = mapOf(
         "name" to name,
         "description" to "SAVES A MEAL to the user's food log from what they told you they ate (\"점심에 김치찌개랑 밥 한 공기\", \"I had two eggs and toast\", " +
-            "\"お昼はラーメン\"). The server estimates calories and macros and returns them with today's totals. Telling you what they ate IS the request — " +
-            "do not send them to the meal screen. Not for food they only plan to eat. One call per meal. Photos are analysed separately — do not call this for a photo.",
+            "\"お昼はラーメン\"). Telling you what they ate IS the request — do not send them to the meal screen. Not for food they only plan to eat. " +
+            "One call per meal. Photos are analysed separately — do not call this for a photo. " +
+            "Pass your own estimate for a typical portion in calories_kcal, protein_g, carbs_g and fat_g — the server saves it right away; " +
+            "leave them out only if you cannot estimate (the server then estimates, which is slower).",
         "parameters" to obj(mapOf(
             "description" to prop("STRING", "What they ate, with amounts in their own words."),
             "meal_type" to prop("STRING", "Leave out to use the time of day.", listOf("breakfast", "lunch", "dinner", "snack")),
+            "calories_kcal" to prop("INTEGER", "Your estimate for the whole meal."),
+            "protein_g" to prop("NUMBER", "Your estimate in grams."),
+            "carbs_g" to prop("NUMBER", "Your estimate in grams."),
+            "fat_g" to prop("NUMBER", "Your estimate in grams."),
         ), listOf("description")),
     )
 
     override fun run(ctx: CoachToolContext, args: JsonNode): Map<String, Any?> {
         val description = args.requireText("description", 400)
         val type = args.get("meal_type")?.asText()?.trim()?.takeIf { it.isNotEmpty() }
-        val meal = nutritionService.logMealFromText(ctx.user.id, description, type)
+        // 모델이 이미 어림한 값이 말이 되면 바로 저장한다 — 분석용 AI 호출 한 번(5~8초)을 아낀다(11-28 "채팅이 오래 걸린다").
+        // 말이 안 되면(빠졌거나 칼로리와 매크로가 크게 어긋나면) 예전처럼 서버가 어림한다.
+        val estimate = MealEstimate.from(args)
+        val meal = (estimate?.let { nutritionService.logMealWithEstimate(ctx.user.id, description, type, it.kcal, it.protein, it.carbs, it.fat) }
+            ?: nutritionService.logMealFromText(ctx.user.id, description, type))
             ?: return mapOf("ok" to false, "error" to "could_not_estimate", "detail" to "Could not estimate this meal. Ask what and how much they ate.")
         return mapOf(
             "ok" to true, "changed" to true, "meal_log_id" to meal.mealLogId, "meal_type" to meal.mealType.lowercase(),
@@ -852,6 +862,23 @@ class LogMealTool(
             "today" to todayNutrition(nutritionContextService, ctx),
             "note" to "Numbers are estimates. If they correct the amount, call delete_meal_log with this meal_log_id, then log_meal again.",
         )
+    }
+}
+
+/** log_meal 의 모델 어림값 — 칼로리 30~3000, 매크로 합 > 0, 4P+4C+9F 가 칼로리의 ±40% 안일 때만 믿는다 */
+internal data class MealEstimate(val kcal: Int, val protein: Double, val carbs: Double, val fat: Double) {
+    companion object {
+        fun from(args: JsonNode): MealEstimate? {
+            fun num(k: String) = args.get(k)?.takeIf { it.isNumber || it.isTextual }?.asText()?.toDoubleOrNull()
+            val kcal = num("calories_kcal")?.roundToInt() ?: return null
+            val p = num("protein_g") ?: return null
+            val c = num("carbs_g") ?: return null
+            val f = num("fat_g") ?: return null
+            if (kcal !in 30..3000 || p < 0 || c < 0 || f < 0 || p + c + f <= 0) return null
+            val fromMacros = 4 * p + 4 * c + 9 * f
+            if (fromMacros < kcal * 0.6 || fromMacros > kcal * 1.4) return null
+            return MealEstimate(kcal, p, c, f)
+        }
     }
 }
 

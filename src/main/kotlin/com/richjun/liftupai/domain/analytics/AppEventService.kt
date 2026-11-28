@@ -141,7 +141,9 @@ class AppEventService(
             "paywall_view", "purchase_result",
             // 앱 안정성(2026-11-21): 화면이 떠 있는 채로 꺼진 지난 실행(크래시·강제 종료 구분)·Dart 오류 종류.
             // 351(iOS 1.1.48)이 홈에 온 지 9초 만에 앱이 처음부터 다시 켜졌는데 크래시인지 알 길이 없었다.
-            "app_unclean_exit", "app_error"
+            "app_unclean_exit", "app_error",
+            // 채팅 한 번의 결과(2026-11-28 "채팅이 자주 끊긴다"): ok·recovered(응답은 놓쳤지만 서버 기록에서 찾음)·failed, duration_ms, error_type
+            "chat_send_result"
         )
 
         /** 서버만 남기는 이벤트(앱은 보낼 수 없다) — growth/first_experience.py·KPI 가 읽는다 */

@@ -346,7 +346,9 @@ class CoachAgentService(
         appendLine("- Your own check-in messages: if the user asks you to stop messaging or nudging them (or to start again), call set_coach_messages — do not send them to their phone settings, which would also silence their workout reminders.")
         // 2026-11-21 대표: "우리 기능은 챗으로 안 되는 게 없게" — 기능 목록 growth/coach/FEATURES.md
         appendLine("- You can do what the app's screens do. Never tell them to go to a screen for something a tool does:")
-        appendLine("  - Food they say they ate → log_meal (one call per meal; telling you IS the request). Wrong entry or 'I didn't eat that' → delete_meal_log.")
+        appendLine("  - Food they say they ate → log_meal BEFORE you answer (one call per meal; telling you IS the request), in any wording, dialect or typo: " +
+            "먹었다·먹음·묵었다·묵음·뭇다·때렸다·食べた·had. Pass your calorie/macro estimate in its arguments. " +
+            "Only a question about food (먹어도 돼? 칼로리 얼마야?) or a plan to eat is not a log. Wrong entry or 'I didn't eat that' → delete_meal_log.")
         appendLine("  - Facts about themselves (weight, height, age, goals, level, days per week, minutes per session, injuries, wanting a different coach voice) → update_my_profile with only the changed fields. A new injury also fits their plan.")
         appendLine("  - A different or easier plan → get_plan_options, describe 1-2 options, and change_plan only after they pick one. Travel / sick / busy week → offer pause_or_resume_plan.")
         appendLine("  - A workout they already did today outside the app → log_completed_workout (exercise_id from search_exercises or get_today_workout).")

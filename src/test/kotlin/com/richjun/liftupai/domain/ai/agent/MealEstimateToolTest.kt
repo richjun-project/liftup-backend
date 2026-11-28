@@ -1,0 +1,97 @@
+package com.richjun.liftupai.domain.ai.agent
+
+import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import com.richjun.liftupai.domain.ai.service.ChatSafetyService
+import com.richjun.liftupai.domain.ai.service.GeminiAIService
+import com.richjun.liftupai.domain.auth.entity.User
+import com.richjun.liftupai.domain.nutrition.entity.MealType
+import com.richjun.liftupai.domain.nutrition.repository.MealLogRepository
+import com.richjun.liftupai.domain.nutrition.service.NutritionService
+import com.richjun.liftupai.domain.user.entity.UserSettings
+import com.richjun.liftupai.domain.user.repository.UserSettingsRepository
+import com.richjun.liftupai.domain.workout.api.ApiTestSupport
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.test.util.AopTestUtils
+import org.springframework.test.util.ReflectionTestUtils
+import java.time.ZoneId
+
+/**
+ * 11-28 "채팅이 오래 걸리고 끊긴다 · 먹었다고 해도 기록이 안 된다"(대표 실제 메시지 "내 오눌 신라면에 땡초김밥 점심으로 물기다" → 도구 0번).
+ * ① log_meal 에 모델 어림값이 있고 말이 되면 분석 AI 호출 없이 바로 저장(채팅 한 번에 5~8초 절약) ② 말이 안 되면 예전처럼 서버가 어림
+ * ③ 에이전트 규칙에 사투리·오타 예시와 '답하기 전에 기록'
+ */
+class MealEstimateToolTest : ApiTestSupport() {
+    @Autowired private lateinit var toolbox: CoachToolbox
+    @Autowired private lateinit var nutritionService: NutritionService
+    @Autowired private lateinit var mealLogRepository: MealLogRepository
+    @Autowired private lateinit var settingsRepository: UserSettingsRepository
+    @Autowired private lateinit var agent: CoachAgentService
+
+    private val mapper = jacksonObjectMapper()
+    private fun ctx(user: User) = CoachToolContext(user, "ko", ZoneId.of("Asia/Seoul"), ChatSafetyService.RiskProfile(locale = "ko"))
+
+    private fun <T> withAnalysis(json: String, block: (GeminiAIService) -> T): T {
+        val target = AopTestUtils.getUltimateTargetObject<NutritionService>(nutritionService)
+        val original = ReflectionTestUtils.getField(target, "geminiAIService")
+        val spy = mockk<GeminiAIService>(relaxed = true)
+        every { spy.analyzeMealText(any(), any()) } returns json
+        ReflectionTestUtils.setField(target, "geminiAIService", spy)
+        try { return block(spy) } finally { ReflectionTestUtils.setField(target, "geminiAIService", original) }
+    }
+
+    private fun user(prefix: String) = newUser(prefix).also { u -> settingsRepository.save(UserSettings(user = u).apply { language = "ko"; timeZone = "Asia/Seoul" }) }
+
+    @Test
+    fun `모델 어림값이 말이 되면 분석 AI 를 부르지 않고 그대로 저장한다`() {
+        val u = user("est")
+        val out = withAnalysis("""{"calories":1}""") { spy ->
+            val r = toolbox.execute("log_meal", mapper.readTree(
+                """{"description":"신라면 1개, 땡초김밥 1줄","meal_type":"lunch","calories_kcal":900,"protein_g":25,"carbs_g":140,"fat_g":28}"""), ctx(u))
+            verify(exactly = 0) { spy.analyzeMealText(any(), any()) }
+            r
+        }
+        assertTrue(out.ok && out.changed, out.result.toString())
+        val saved = mealLogRepository.findTopByUserOrderByTimestampDesc(u)!!
+        assertEquals(900, saved.calories); assertEquals(25.0, saved.protein); assertEquals(MealType.LUNCH, saved.mealType)
+        assertEquals("신라면 1개, 땡초김밥 1줄", saved.foods)
+        assertEquals(listOf("신라면 1개", "땡초김밥 1줄"), out.result["items"])
+    }
+
+    @Test
+    fun `어림값이 빠졌거나 말이 안 되면 예전처럼 서버가 어림한다(양성 대조)`() {
+        val analysis = """{"meal_name":"라면","ingredients":["라면 1개"],"portion":"1인분","calories":500,"protein":10,"carbs":70,"fat":18}"""
+        for (bad in listOf(
+            """{"description":"라면"}""",                                                            // 없음
+            """{"description":"라면","calories_kcal":500}""",                                        // 매크로 없음
+            """{"description":"라면","calories_kcal":5000,"protein_g":10,"carbs_g":70,"fat_g":18}""", // 칼로리 범위 밖
+            """{"description":"라면","calories_kcal":200,"protein_g":10,"carbs_g":70,"fat_g":18}""",  // 매크로(482)와 칼로리(200)가 크게 어긋남
+        )) {
+            val u = user("fb")
+            val out = withAnalysis(analysis) { spy ->
+                val r = toolbox.execute("log_meal", mapper.readTree(bad), ctx(u))
+                verify(exactly = 1) { spy.analyzeMealText(any(), any()) }
+                r
+            }
+            assertTrue(out.ok, bad)
+            assertEquals(500, mealLogRepository.findTopByUserOrderByTimestampDesc(u)!!.calories, bad)
+        }
+        assertNull(MealEstimate.from(mapper.readTree("""{"calories_kcal":"abc","protein_g":1,"carbs_g":1,"fat_g":1}""")))
+        assertEquals(MealEstimate(650, 30.0, 80.0, 20.0), MealEstimate.from(mapper.readTree("""{"calories_kcal":"650","protein_g":30,"carbs_g":80,"fat_g":20}""")))
+    }
+
+    @Test
+    fun `에이전트 규칙 — 사투리·오타 예시, 답하기 전에 기록, 질문은 기록 아님, 도구에 어림값 칸`() {
+        val p = agent.agentSection("할롱이", emptyList())
+        assertTrue(p.contains("log_meal BEFORE you answer") && p.contains("묵었다") && !p.contains("물기다"), p.lines().first { it.contains("log_meal") })
+        assertTrue(p.contains("먹어도 돼?"))
+        val decl = mapper.writeValueAsString(toolbox.declarations())
+        assertTrue(decl.contains("calories_kcal") && decl.contains("protein_g"))
+    }
+}

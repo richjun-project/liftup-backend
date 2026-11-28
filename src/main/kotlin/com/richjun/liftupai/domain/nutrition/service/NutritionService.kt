@@ -201,6 +201,19 @@ class NutritionService(
         return LoggedMeal(saved.id, type.name, parsed.mealInfo.name, items, parsed.mealInfo.portion, parsed.calories, m.protein, m.carbs, m.fat)
     }
 
+    /** AI PT 가 이미 어림한 값으로 바로 저장(분석 AI 호출 없음, 11-28). 음식 이름은 사용자가 말한 그대로. */
+    @Transactional
+    fun logMealWithEstimate(userId: Long, description: String, mealType: String?, calories: Int, protein: Double, carbs: Double, fat: Double): LoggedMeal? {
+        val user = userRepository.findById(userId).orElseThrow { ResourceNotFoundException("User not found") }
+        val type = mealType?.trim()?.uppercase()?.let { t -> MealType.values().firstOrNull { it.name == t } } ?: determineMealType(userId)
+        val items = description.split(',', '、', '，', '+').map { it.trim() }.filter { it.isNotEmpty() }
+        val saved = mealLogRepository.save(MealLog(
+            user = user, mealType = type, foods = description.trim(),
+            calories = calories, protein = protein, carbs = carbs, fat = fat, timestamp = AppTime.utcNow(),
+        ))
+        return LoggedMeal(saved.id, type.name, description.trim(), items, "", calories, protein, carbs, fat)
+    }
+
     /** 가장 최근 식사 기록 id(AI PT 도구 delete_meal_log 가 id 없이 불렸을 때) */
     @Transactional(readOnly = true)
     fun latestMealLogId(userId: Long): Long? =
