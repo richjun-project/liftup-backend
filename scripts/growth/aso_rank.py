@@ -1,6 +1,6 @@
 """App Store 검색어별 우리 앱 순위와 상위 10의 경쟁 강도를 본다(2026-10-25, 키 불필요).
 
-  python3 scripts/growth/aso_rank.py [--out growth/aso/<날짜>.json] [--only kr|jp|us]
+  python3 scripts/growth/aso_rank.py [--out growth/aso/<날짜>.json] [--only kr|jp|us|de,fr,mx,es,br,it,tw]
 - iTunes Search API(itunes.apple.com/search, 국가별 최대 50개)로 실제 App Store 검색을 근사한다.
   실제 순위와 똑같지는 않다 — 같은 검색어를 날짜별로 비교하는 용도. 분당 20회 제한이라 3초 간격.
 - weak10 = 상위 10 중 평점 수 200 미만인 앱 수. 클수록 새 앱이 10위 안에 들 여지가 있다.
@@ -25,6 +25,14 @@ TERMS = {
            "筋トレメニュー", "AI コーチ", "トレーニング記録", "自宅トレ", "パーソナルトレーナー", "筋トレ アプリ", "AI 筋トレ",
            "フィットネス", "AI パーソナルジム", "AI ジム", "AI フィットネス", "筋トレ コーチ", "筋トレ トレーナー",
            "AI 運動", "AIパーソナルトレーナー", "AI トレーニング", "筋トレ 相談", "リフトアップ"],
+    # 12-02 iOS 1.1.59 새 현지화(de-DE·fr-FR·es-MX·es-ES·pt-BR·it·zh-Hant) 대상 — 기준선 growth/aso/2026-12-02-locales.json
+    "de": ["KI Personal Trainer", "KI Fitness Trainer", "KI Trainer", "Fitness Coach KI", "Trainingsplan KI", "ai personal trainer"],
+    "fr": ["coach sportif IA", "coach IA", "coach musculation IA", "programme musculation", "ai personal trainer"],
+    "mx": ["entrenador personal IA", "entrenador IA", "rutina gimnasio IA", "ai personal trainer"],
+    "es": ["entrenador personal IA", "entrenador IA"],
+    "br": ["personal trainer IA", "treino IA", "treino academia", "ai personal trainer"],
+    "it": ["personal trainer IA", "allenatore IA"],
+    "tw": ["AI健身教練", "AI教練", "健身教練", "AI 健身"],
 }
 
 
@@ -46,7 +54,7 @@ def main():
     a = ap.parse_args()
     out = {}
     for country, terms in TERMS.items():
-        if a.only and country != a.only:
+        if a.only and country not in a.only.split(","):
             continue
         for t in terms:
             res = search(t, country)
