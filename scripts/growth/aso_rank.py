@@ -1,6 +1,6 @@
 """App Store 검색어별 우리 앱 순위와 상위 10의 경쟁 강도를 본다(2026-10-25, 키 불필요).
 
-  python3 scripts/growth/aso_rank.py [--out growth/aso/<날짜>.json] [--only kr|jp|us|de,fr,mx,es,br,it,tw]
+  python3 scripts/growth/aso_rank.py [--out growth/aso/<날짜>.json] [--only kr|jp|us|de,fr,mx,es,br,it,tw|se,dk,no,fi,pl,cz,tr,sa,nl,ca]
 - iTunes Search API(itunes.apple.com/search, 국가별 최대 50개)로 실제 App Store 검색을 근사한다.
   실제 순위와 똑같지는 않다 — 같은 검색어를 날짜별로 비교하는 용도. 분당 20회 제한이라 3초 간격.
 - weak10 = 상위 10 중 평점 수 200 미만인 앱 수. 클수록 새 앱이 10위 안에 들 여지가 있다.
@@ -33,6 +33,17 @@ TERMS = {
     "br": ["personal trainer IA", "treino IA", "treino academia", "ai personal trainer"],
     "it": ["personal trainer IA", "allenatore IA"],
     "tw": ["AI健身教練", "AI教練", "健身教練", "AI 健身"],
+    # 12-03 iOS 1.1.60 2차 새 현지화(sv·da·no·fi·pl·cs·tr·ar-SA·nl-NL·fr-CA) 대상 — 기준선 growth/aso/locales-2026-12-w2/probe_w2_2026-12-03.json
+    "se": ["AI personlig tränare", "AI tränare", "träningsprogram"],
+    "dk": ["AI personlig træner", "AI træner", "træningsprogram"],
+    "no": ["AI personlig trener", "AI trener", "treningsprogram"],
+    "fi": ["AI valmentaja", "AI personal trainer", "treeniohjelma"],
+    "pl": ["trener personalny AI", "trener AI", "plan treningowy"],
+    "cz": ["osobní trenér", "AI trenér", "tréninkový plán"],
+    "tr": ["yapay zeka antrenör", "kişisel antrenör", "spor salonu programı"],
+    "sa": ["مدرب شخصي", "مدرب ذكاء اصطناعي"],
+    "nl": ["AI fitness coach", "AI personal trainer", "trainingsschema"],
+    "ca": ["entraîneur personnel IA", "entraîneur IA"],
 }
 
 

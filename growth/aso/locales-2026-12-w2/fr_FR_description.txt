@@ -1,0 +1,43 @@
+LiftUp AI est une app de coach personnel qui consulte votre carnet d'entraînement avant de répondre. Demandez à votre coach de remplacer un exercice : l'exercice de votre programme change vraiment. Changez votre heure d'entraînement : le rappel suit. Parlez-lui d'une blessure ou de ce que vous aimez, il s'en souviendra pour la prochaine suggestion.
+
+Ce que fait votre coach IA
+• Avant de répondre, il vérifie les données utiles : séances récentes, évolution des charges par exercice, séance du jour, récupération musculaire et repas du jour
+• Il ne remplace un exercice de votre programme que si vous le demandez, et montre dans le chat ce qu'il a modifié
+• Changer votre heure d'entraînement met aussi à jour vos rappels
+• Il retient jusqu'à 30 informations que vous lui donnez, comme une zone blessée ou des exercices à éviter, et vous pouvez les supprimer à tout moment
+• 10 coachs IA au style différent (4 gratuits)
+
+Programme et suivi
+• La séance du jour s'adapte à votre objectif, votre niveau, votre matériel et votre récupération
+• Notez charge et répétitions pour chaque série ; votre dernière séance fixe la prochaine charge suggérée
+• Plus de 1 300 exercices avec explications par groupe musculaire
+• Minuteur de repos et rappels d'entraînement
+
+Pour vous si
+• Vous débutez en salle et ne savez pas construire un programme
+• Vous voulez suivre vos progrès et ajuster vos charges sans payer un coach
+• Vous en avez assez de réexpliquer votre entraînement à un chatbot IA à chaque fois
+
+Remarque : l'app elle-même est pour l'instant en anglais (ainsi qu'en coréen et en japonais).
+
+Gratuit
+• Carnet d'entraînement, séries et répétitions, plus de 1 300 exercices, minuteur de repos et rappels, sans limite de durée
+• Suggestions de séance rapides et chat avec le coach IA, 3 fois par jour chacun
+• 4 coachs IA de base
+
+LiftUp Pro
+• Chat avec le coach IA et programmes IA illimités
+• Les 10 coachs IA
+• Analyse de repas en photo (calories et nutriments) et suggestions de repas selon votre objectif
+• Statistiques hebdomadaires et mensuelles, évolution du 1RM, suivi de la récupération musculaire et suggestions de charge en surcharge progressive
+• Les abonnements mensuel et annuel commencent par un essai gratuit d'une semaine. Un achat unique à vie est aussi proposé
+
+Détails de l'abonnement
+• Le paiement est débité de votre compte Apple ID à la confirmation de l'achat
+• L'abonnement se renouvelle automatiquement sauf s'il est résilié au moins 24 heures avant la fin de la période en cours
+• Le renouvellement est facturé dans les 24 heures précédant la fin de la période en cours
+• Si vous résiliez pendant l'essai gratuit, rien ne vous est facturé
+• Gérez ou résiliez votre abonnement dans les réglages de votre compte App Store après l'achat
+
+Conditions d'utilisation : https://relic-baboon-412.notion.site/AI-278766a8bb4680b884ccd0de8c31f6e0?pvs=74
+Politique de confidentialité : https://liftupai.net/en/privacy

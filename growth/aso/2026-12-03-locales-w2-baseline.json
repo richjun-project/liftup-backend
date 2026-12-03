@@ -1,0 +1,136 @@
+{
+ "window": [
+  "2026-11-04",
+  "2026-12-01"
+ ],
+ "note": "28일 iOS(분석 동의 기기만). 2차 새 현지화(1.1.60) 전 기준선",
+ "by_territory": {
+  "SE": {
+   "locale": "sv",
+   "search_impr": 1,
+   "search_taps": 0,
+   "all_impr": 1,
+   "page_views": 0,
+   "first_dl": 0
+  },
+  "DK": {
+   "locale": "da",
+   "search_impr": 1,
+   "search_taps": 0,
+   "all_impr": 2,
+   "page_views": 0,
+   "first_dl": 0
+  },
+  "NO": {
+   "locale": "no",
+   "search_impr": 0,
+   "search_taps": 0,
+   "all_impr": 0,
+   "page_views": 0,
+   "first_dl": 0
+  },
+  "FI": {
+   "locale": "fi",
+   "search_impr": 0,
+   "search_taps": 0,
+   "all_impr": 0,
+   "page_views": 0,
+   "first_dl": 0
+  },
+  "PL": {
+   "locale": "pl",
+   "search_impr": 2,
+   "search_taps": 0,
+   "all_impr": 2,
+   "page_views": 0,
+   "first_dl": 0
+  },
+  "CZ": {
+   "locale": "cs",
+   "search_impr": 2,
+   "search_taps": 0,
+   "all_impr": 2,
+   "page_views": 1,
+   "first_dl": 0
+  },
+  "TR": {
+   "locale": "tr",
+   "search_impr": 7,
+   "search_taps": 0,
+   "all_impr": 14,
+   "page_views": 2,
+   "first_dl": 0
+  },
+  "SA": {
+   "locale": "ar-SA",
+   "search_impr": 7,
+   "search_taps": 0,
+   "all_impr": 7,
+   "page_views": 0,
+   "first_dl": 0
+  },
+  "AE": {
+   "locale": "ar-SA",
+   "search_impr": 1,
+   "search_taps": 0,
+   "all_impr": 1,
+   "page_views": 0,
+   "first_dl": 0
+  },
+  "EG": {
+   "locale": "ar-SA",
+   "search_impr": 1,
+   "search_taps": 0,
+   "all_impr": 2,
+   "page_views": 0,
+   "first_dl": 0
+  },
+  "KW": {
+   "locale": "ar-SA",
+   "search_impr": 0,
+   "search_taps": 0,
+   "all_impr": 0,
+   "page_views": 0,
+   "first_dl": 0
+  },
+  "QA": {
+   "locale": "ar-SA",
+   "search_impr": 0,
+   "search_taps": 0,
+   "all_impr": 0,
+   "page_views": 0,
+   "first_dl": 0
+  },
+  "NL": {
+   "locale": "nl-NL",
+   "search_impr": 1,
+   "search_taps": 0,
+   "all_impr": 1,
+   "page_views": 0,
+   "first_dl": 0
+  },
+  "BE": {
+   "locale": "nl-NL",
+   "search_impr": 0,
+   "search_taps": 0,
+   "all_impr": 0,
+   "page_views": 0,
+   "first_dl": 0
+  },
+  "CA": {
+   "locale": "fr-CA",
+   "search_impr": 3,
+   "search_taps": 0,
+   "all_impr": 3,
+   "page_views": 0,
+   "first_dl": 0
+  }
+ },
+ "total": {
+  "search_impr": 26,
+  "search_taps": 0,
+  "all_impr": 35,
+  "page_views": 3,
+  "first_dl": 0
+ }
+}

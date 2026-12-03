@@ -1,0 +1,731 @@
+{
+ "de:KI Personal Trainer": {
+  "pos": null,
+  "n": 47,
+  "weak_top10": 8,
+  "top": [
+   [
+    "Gravl: KI Personal Trainer",
+    219
+   ],
+   [
+    "Gloox: KI Personal Trainer Gym",
+    5
+   ],
+   [
+    "GymStreak: KI Fitness Trainer",
+    1023
+   ],
+   [
+    "With Max: KI Personal Trainer",
+    0
+   ],
+   [
+    "fytrr - KI Personal Trainer",
+    18
+   ]
+  ]
+ },
+ "de:KI Fitness Trainer": {
+  "pos": null,
+  "n": 48,
+  "weak_top10": 5,
+  "top": [
+   [
+    "fytrr - KI Personal Trainer",
+    18
+   ],
+   [
+    "GymStreak: KI Fitness Trainer",
+    1023
+   ],
+   [
+    "Bevel: KI-Gesundheitscoach",
+    5645
+   ],
+   [
+    "Trainingsplaner: Fitnesspläne",
+    376
+   ],
+   [
+    "GYMKY - Fitness & KI Ernährung",
+    1522
+   ]
+  ]
+ },
+ "de:KI Trainer": {
+  "pos": null,
+  "n": 49,
+  "weak_top10": 4,
+  "top": [
+   [
+    "Bevel: KI-Gesundheitscoach",
+    5645
+   ],
+   [
+    "GYMKY - Fitness & KI Ernährung",
+    1522
+   ],
+   [
+    "GymStreak: KI Fitness Trainer",
+    1023
+   ],
+   [
+    "BodBot KI-Trainingsplan",
+    83
+   ],
+   [
+    "Workout Trainer KI",
+    195
+   ]
+  ]
+ },
+ "de:Fitness Coach KI": {
+  "pos": null,
+  "n": 48,
+  "weak_top10": 6,
+  "top": [
+   [
+    "Bevel: KI-Gesundheitscoach",
+    5645
+   ],
+   [
+    "Simple: KI-Abnehmcoach",
+    10171
+   ],
+   [
+    "Apex: KI Fitness Coach",
+    24
+   ],
+   [
+    "Coach Milo - KI Fitness Coach",
+    2
+   ],
+   [
+    "Cora - Persönlicher Coach",
+    44
+   ]
+  ]
+ },
+ "de:Trainingsplan KI": {
+  "pos": null,
+  "n": 50,
+  "weak_top10": 5,
+  "top": [
+   [
+    "GymStreak: KI Fitness Trainer",
+    1023
+   ],
+   [
+    "wikifit – Kalorien Zähler Diät",
+    1888
+   ],
+   [
+    "BodBot KI-Trainingsplan",
+    83
+   ],
+   [
+    "GYMKY - Fitness & KI Ernährung",
+    1522
+   ],
+   [
+    "WorkoutGen: KI Trainingsplan",
+    1
+   ]
+  ]
+ },
+ "de:ai personal trainer": {
+  "pos": null,
+  "n": 48,
+  "weak_top10": 4,
+  "top": [
+   [
+    "Zing AI: Personal Trainer",
+    642
+   ],
+   [
+    "Gravl: KI Personal Trainer",
+    219
+   ],
+   [
+    "GymStreak: KI Fitness Trainer",
+    1023
+   ],
+   [
+    "Fitbod Workout & Gym Planner",
+    1764
+   ],
+   [
+    "Workouts Zuhause - Fitness AI",
+    520
+   ]
+  ]
+ },
+ "fr:coach sportif IA": {
+  "pos": null,
+  "n": 50,
+  "weak_top10": 8,
+  "top": [
+   [
+    "Lift AI : Coach Sportif IA",
+    49
+   ],
+   [
+    "GymStreak: Coach Sportif IA",
+    1576
+   ],
+   [
+    "Fynto : Coach Sportif IA",
+    5
+   ],
+   [
+    "MotionFit: Coach Sportif IA",
+    1
+   ],
+   [
+    "Stance: Coach Sportif IA",
+    65
+   ]
+  ]
+ },
+ "fr:coach IA": {
+  "pos": null,
+  "n": 49,
+  "weak_top10": 2,
+  "top": [
+   [
+    "IRONIQ – Coach Musculation IA",
+    368
+   ],
+   [
+    "Gravl : Coach Personnel IA",
+    1192
+   ],
+   [
+    "Fibi - AI Gym Coach",
+    390
+   ],
+   [
+    "Bevel : Coach Santé IA",
+    4306
+   ],
+   [
+    "Simple, IA et perte de poids",
+    11463
+   ]
+  ]
+ },
+ "fr:coach musculation IA": {
+  "pos": null,
+  "n": 50,
+  "weak_top10": 6,
+  "top": [
+   [
+    "Coach Musculation – IA",
+    0
+   ],
+   [
+    "IRONIQ – Coach Musculation IA",
+    368
+   ],
+   [
+    "GymStreak: Coach Sportif IA",
+    1576
+   ],
+   [
+    "WorkoutGen: Musculation IA",
+    24
+   ],
+   [
+    "Fibi - AI Gym Coach",
+    390
+   ]
+  ]
+ },
+ "fr:programme musculation": {
+  "pos": null,
+  "n": 46,
+  "weak_top10": 0,
+  "top": [
+   [
+    "Fitness & Exercice Musculation",
+    19752
+   ],
+   [
+    "Hevy Carnet de Musculation Gym",
+    12513
+   ],
+   [
+    "Programme Musculation: Gym FK",
+    2593
+   ],
+   [
+    "Entraînement à la Maison",
+    29527
+   ],
+   [
+    "FizzUp - Fitness & Musculation",
+    24589
+   ]
+  ]
+ },
+ "fr:ai personal trainer": {
+  "pos": null,
+  "n": 49,
+  "weak_top10": 5,
+  "top": [
+   [
+    "Gravl : Coach Personnel IA",
+    1192
+   ],
+   [
+    "GymStreak: Coach Sportif IA",
+    1576
+   ],
+   [
+    "Fitbod Workout & Gym Planner",
+    998
+   ],
+   [
+    "Sport a la Maison - FitnessAl",
+    325
+   ],
+   [
+    "Zing AI: Coach Sportif",
+    250
+   ]
+  ]
+ },
+ "mx:entrenador personal IA": {
+  "pos": null,
+  "n": 50,
+  "weak_top10": 6,
+  "top": [
+   [
+    "Gravl: Entrenador Personal IA",
+    5130
+   ],
+   [
+    "GymStreak: Entrenador con IA",
+    801
+   ],
+   [
+    "Saga Entrenador Personal IA",
+    2
+   ],
+   [
+    "Trika: Entrenador Personal IA",
+    6
+   ],
+   [
+    "Gymigo: Entrenador Personal IA",
+    0
+   ]
+  ]
+ },
+ "mx:entrenador IA": {
+  "pos": null,
+  "n": 49,
+  "weak_top10": 7,
+  "top": [
+   [
+    "Gravl: Entrenador Personal IA",
+    5130
+   ],
+   [
+    "GymStreak: Entrenador con IA",
+    801
+   ],
+   [
+    "BodBot: Entrenador Personal",
+    201
+   ],
+   [
+    "GymAdapt AI: Entrenador IA",
+    0
+   ],
+   [
+    "RestOrTrain: Entrenador IA",
+    175
+   ]
+  ]
+ },
+ "mx:rutina gimnasio IA": {
+  "pos": null,
+  "n": 50,
+  "weak_top10": 3,
+  "top": [
+   [
+    "Symmetry: Gym Tracker con IA",
+    18729
+   ],
+   [
+    "Total Fitness: Rutinas de Gym",
+    1319
+   ],
+   [
+    "Gravl: Entrenador Personal IA",
+    5130
+   ],
+   [
+    "Repp: Rutinas Gym IA",
+    0
+   ],
+   [
+    "WorkoutGen: Rutina Gym con IA",
+    3
+   ]
+  ]
+ },
+ "mx:ai personal trainer": {
+  "pos": null,
+  "n": 50,
+  "weak_top10": 2,
+  "top": [
+   [
+    "Zing AI: Personal Trainer",
+    1332
+   ],
+   [
+    "GymStreak: Entrenador con IA",
+    801
+   ],
+   [
+    "Gravl: Entrenador Personal IA",
+    5130
+   ],
+   [
+    "AI Personal Trainer - Flex AI",
+    39
+   ],
+   [
+    "Workout Trainer Entrenamientos",
+    519
+   ]
+  ]
+ },
+ "es:entrenador personal IA": {
+  "pos": null,
+  "n": 50,
+  "weak_top10": 8,
+  "top": [
+   [
+    "Gravl: Entrenador Personal IA",
+    1711
+   ],
+   [
+    "Trika: Entrenador Personal IA",
+    28
+   ],
+   [
+    "Elvyfit: Rutina Gym y Dieta IA",
+    21
+   ],
+   [
+    "BodBot: Entrenador Personal",
+    77
+   ],
+   [
+    "Koxu: Entrenador personal IA",
+    0
+   ]
+  ]
+ },
+ "es:entrenador IA": {
+  "pos": null,
+  "n": 50,
+  "weak_top10": 8,
+  "top": [
+   [
+    "Gravl: Entrenador Personal IA",
+    1711
+   ],
+   [
+    "GymStreak: Entrenador con IA",
+    422
+   ],
+   [
+    "BodBot: Entrenador Personal",
+    77
+   ],
+   [
+    "Registro de Entreno - Flex IA",
+    37
+   ],
+   [
+    "Mealo - Entrenador IA Fitness",
+    59
+   ]
+  ]
+ },
+ "br:personal trainer IA": {
+  "pos": null,
+  "n": 48,
+  "weak_top10": 7,
+  "top": [
+   [
+    "Gravl: Personal Trainer com IA",
+    2799
+   ],
+   [
+    "GymStreak: Personal Trainer IA",
+    653
+   ],
+   [
+    "Gymigo: Personal Trainer IA",
+    1
+   ],
+   [
+    "IRONIQ – Personal Trainer IA",
+    1
+   ],
+   [
+    "Ironwise: Personal Trainer IA",
+    0
+   ]
+  ]
+ },
+ "br:treino IA": {
+  "pos": null,
+  "n": 50,
+  "weak_top10": 7,
+  "top": [
+   [
+    "Meu Treino IA",
+    82
+   ],
+   [
+    "Planejador de Treinos・Academia",
+    4141
+   ],
+   [
+    "SmartGym: AI, Treino, Academia",
+    12295
+   ],
+   [
+    "WorkoutGen: Treino IA Academia",
+    16
+   ],
+   [
+    "inShape - Treinos com IA",
+    51
+   ]
+  ]
+ },
+ "br:treino academia": {
+  "pos": null,
+  "n": 47,
+  "weak_top10": 0,
+  "top": [
+   [
+    "Treino App: Exercícios em Casa",
+    101829
+   ],
+   [
+    "Treino",
+    135851
+   ],
+   [
+    "Treino Academia e Musculação",
+    971
+   ],
+   [
+    "Fitness: Treinos para mulheres",
+    1017
+   ],
+   [
+    "Gym WP - Treino Academia",
+    24795
+   ]
+  ]
+ },
+ "br:ai personal trainer": {
+  "pos": null,
+  "n": 49,
+  "weak_top10": 5,
+  "top": [
+   [
+    "Gravl: Personal Trainer com IA",
+    2799
+   ],
+   [
+    "Zing AI: Personal Trainer",
+    332
+   ],
+   [
+    "GymStreak: Personal Trainer IA",
+    653
+   ],
+   [
+    "Fitness AI Gym Workout Planner",
+    140
+   ],
+   [
+    "Better Me Calisthenics App",
+    0
+   ]
+  ]
+ },
+ "it:personal trainer IA": {
+  "pos": null,
+  "n": 48,
+  "weak_top10": 6,
+  "top": [
+   [
+    "Gravl: Personal Trainer IA",
+    411
+   ],
+   [
+    "GymStreak: Personal Trainer IA",
+    450
+   ],
+   [
+    "Gloox: Personal Trainer IA",
+    1
+   ],
+   [
+    "Plynt: Personal Trainer IA",
+    0
+   ],
+   [
+    "Gymigo: Personal Trainer IA",
+    0
+   ]
+  ]
+ },
+ "it:allenatore IA": {
+  "pos": null,
+  "n": 49,
+  "weak_top10": 9,
+  "top": [
+   [
+    "BodBot Allenamento IA",
+    55
+   ],
+   [
+    "Coach Milo – Allenatore IA",
+    0
+   ],
+   [
+    "Soccer - Allenatore IA",
+    0
+   ],
+   [
+    "locknn: allenatore IA e diario",
+    0
+   ],
+   [
+    "Kadence: allenatore di corsa",
+    0
+   ]
+  ]
+ },
+ "tw:AI健身教練": {
+  "pos": null,
+  "n": 50,
+  "weak_top10": 8,
+  "top": [
+   [
+    "KiloAI：AI 健身教練，智慧訓練",
+    144
+   ],
+   [
+    "Sleta：AI 跑步與健身教練",
+    3
+   ],
+   [
+    "健身教練 Workout Trainer",
+    20
+   ],
+   [
+    "Wellness Project：AI健身教練",
+    1
+   ],
+   [
+    "Motra AI 健身訓練教練",
+    317
+   ]
+  ]
+ },
+ "tw:AI教練": {
+  "pos": null,
+  "n": 49,
+  "weak_top10": 9,
+  "top": [
+   [
+    "恋上健康 – AI卡路里计算、减肥食谱与AI减肥教练",
+    23
+   ],
+   [
+    "KiloAI：AI 健身教練，智慧訓練",
+    144
+   ],
+   [
+    "Keep - AI 运动教练",
+    4866
+   ],
+   [
+    "GymStreak: AI 智能健身教練與重訓計畫",
+    111
+   ],
+   [
+    "ABC 羽球 AI 教練",
+    45
+   ]
+  ]
+ },
+ "tw:健身教練": {
+  "pos": null,
+  "n": 43,
+  "weak_top10": 4,
+  "top": [
+   [
+    "私人健身教練 - 無需器械",
+    2455
+   ],
+   [
+    "女性健身—女性鍛鍊",
+    1051
+   ],
+   [
+    "健身計畫、運動私人健身教練、體能訓練、訓記計畫健身房訓練鍛鍊",
+    65
+   ],
+   [
+    "Muscle Monster:專注減脂增肌的鍛鍊計劃",
+    6547
+   ],
+   [
+    "30天獲得六塊腹肌 - 腹肌鍛鍊",
+    1967
+   ]
+  ]
+ },
+ "tw:AI 健身": {
+  "pos": null,
+  "n": 48,
+  "weak_top10": 4,
+  "top": [
+   [
+    "Motra AI 健身訓練教練",
+    317
+   ],
+   [
+    "KiloAI：AI 健身教練，智慧訓練",
+    144
+   ],
+   [
+    "爱健身 - 健身跟练好伙伴",
+    0
+   ],
+   [
+    "Keep - AI 运动教练",
+    4866
+   ],
+   [
+    "GymStreak: AI 智能健身教練與重訓計畫",
+    111
+   ]
+  ]
+ }
+}

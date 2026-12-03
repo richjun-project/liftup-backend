@@ -1,0 +1,646 @@
+[
+ {
+  "c": "nl",
+  "t": "AI personal trainer",
+  "n": 48,
+  "weak10": 7,
+  "ours": null,
+  "top5": [
+   "Gravl: AI Personal Trainer(24)",
+   "GymStreak: AI Fitness Trai(868)",
+   "Fitbod Workout & Gym Plann(1410)",
+   "Fitness AI Gym Workout Pla(265)",
+   "Zing AI: Workouts Thuis & (173)"
+  ]
+ },
+ {
+  "c": "nl",
+  "t": "AI fitness coach",
+  "n": 50,
+  "weak10": 4,
+  "ours": null,
+  "top5": [
+   "AI Fitness Coach: Basic Fi(2)",
+   "Zing AI: Workouts Thuis & (173)",
+   "Athlytic: Fitness & Recove(624)",
+   "Workout Trainer AI(187)",
+   "Fitness AI Gym Workout Pla(265)"
+  ]
+ },
+ {
+  "c": "nl",
+  "t": "fitness schema",
+  "n": 48,
+  "weak10": 1,
+  "ours": null,
+  "top5": [
+   "Strong Workout Tracker Gym(3120)",
+   "Hevy - Workout Tracker Gym(8343)",
+   "Virtuagym: Fitness & Worko(56574)",
+   "Fitness App—GYM Workout, S(3787)",
+   "Sportschool Krachttraining(38)"
+  ]
+ },
+ {
+  "c": "nl",
+  "t": "trainingsschema",
+  "n": 46,
+  "weak10": 6,
+  "ours": null,
+  "top5": [
+   "Sportschool Krachttraining(38)",
+   "Fitness Trainingsschema: A(89)",
+   "Sporten: afvallen in 30 da(15)",
+   "Workouts voor Thuis(2851)",
+   "Lyfta: Gym & Workout Track(480)"
+  ]
+ },
+ {
+  "c": "se",
+  "t": "AI personlig tränare",
+  "n": 33,
+  "weak10": 9,
+  "ours": null,
+  "top5": [
+   "GymStreak: AI-tränare & PT(854)",
+   "BodBot Personlig Tränare(25)",
+   "Cora - Personlig tränare(5)",
+   "Trainera - Personlig Träna(0)",
+   "TrainRec: AI personlig trä(0)"
+  ]
+ },
+ {
+  "c": "se",
+  "t": "AI tränare",
+  "n": 47,
+  "weak10": 9,
+  "ours": null,
+  "top5": [
+   "GymStreak: AI-tränare & PT(854)",
+   "Motra AI Fitness Tränare(121)",
+   "Olympisk lyftning AI: Trän(0)",
+   "Gloox: Fitness & AI-tränar(0)",
+   "Cora - Personlig tränare(5)"
+  ]
+ },
+ {
+  "c": "se",
+  "t": "träningsprogram",
+  "n": 47,
+  "weak10": 3,
+  "ours": null,
+  "top5": [
+   "DailyLift – Träningsprogra(11)",
+   "StrengthLog – Workout Trac(14797)",
+   "Lyfta: Träningsapp för Gym(733)",
+   "Fitness: Träning för gym|H(264)",
+   "RepCount Träningsdagbok Gy(3489)"
+  ]
+ },
+ {
+  "c": "se",
+  "t": "gym app",
+  "n": 46,
+  "weak10": 0,
+  "ours": null,
+  "top5": [
+   "Gym Workout App & Fitness (1387)",
+   "Lyfta: Träningsapp för Gym(733)",
+   "Hevy - Workout Tracker Gym(3422)",
+   "StrengthLog – Workout Trac(14797)",
+   "Stronger - Gym Workout Pla(1167)"
+  ]
+ },
+ {
+  "c": "dk",
+  "t": "AI personlig træner",
+  "n": 28,
+  "weak10": 9,
+  "ours": null,
+  "top5": [
+   "BodBot AI Personal Trainer(29)",
+   "GymStreak: AI Personal Tra(480)",
+   "Gloox: AI Personal Trainer(0)",
+   "TrainRec: AI Personal Trai(0)",
+   "FitSync: AI Coach & Gym Ra(4)"
+  ]
+ },
+ {
+  "c": "dk",
+  "t": "AI træner",
+  "n": 48,
+  "weak10": 9,
+  "ours": null,
+  "top5": [
+   "Gloox: AI Personal Trainer(0)",
+   "Motra AI Workout Fitness C(60)",
+   "BodBot AI Personal Trainer(29)",
+   "GymStreak: AI Personal Tra(480)",
+   "SportsReflector: Train Bet(0)"
+  ]
+ },
+ {
+  "c": "dk",
+  "t": "træningsprogram",
+  "n": 47,
+  "weak10": 8,
+  "ours": null,
+  "top5": [
+   "Pilates Workouts by @Pilat(11)",
+   "Wall Pilates by Fit & Lean(40)",
+   "Workout Daily with SlimQue(187)",
+   "Fitness for Women at Home|(16)",
+   "Fitness: Workout for Gym|H(196)"
+  ]
+ },
+ {
+  "c": "no",
+  "t": "AI personlig trener",
+  "n": 34,
+  "weak10": 10,
+  "ours": null,
+  "top5": [
+   "BodBot AI Personal Trainer(23)",
+   "Gloox: AI Personal Trainer(0)",
+   "Plynt: AI Personal Trainer(0)",
+   "TrainRec: AI Personal Trai(0)",
+   "With Max: AI Personal Trai(0)"
+  ]
+ },
+ {
+  "c": "no",
+  "t": "AI trener",
+  "n": 42,
+  "weak10": 10,
+  "ours": null,
+  "top5": [
+   "Olympic Lifting AI: Coach(0)",
+   "Wellness Project: AI Coach(1)",
+   "Motra AI Workout Fitness C(49)",
+   "Gloox: AI Personal Trainer(0)",
+   "BodBot AI Personal Trainer(23)"
+  ]
+ },
+ {
+  "c": "no",
+  "t": "treningsprogram",
+  "n": 47,
+  "weak10": 3,
+  "ours": null,
+  "top5": [
+   "Fitness: Workout for Gym|H(253)",
+   "Gymtone - Gym Workout Plan(11)",
+   "Gym Workout Tracker Log - (21)",
+   "Gym Workout App & Fitness (610)",
+   "Lyfta: Gym Tracker Workout(677)"
+  ]
+ },
+ {
+  "c": "fi",
+  "t": "AI personal trainer",
+  "n": 48,
+  "weak10": 7,
+  "ours": null,
+  "top5": [
+   "GymStreak: AI Personal Tra(186)",
+   "Gravl: AI Personal Trainer(6)",
+   "Fitbod Workout & Gym Plann(537)",
+   "Fitness AI Gym Workout Pla(24)",
+   "Zing AI: Home & Gym Workou(63)"
+  ]
+ },
+ {
+  "c": "fi",
+  "t": "AI valmentaja",
+  "n": 43,
+  "weak10": 10,
+  "ours": null,
+  "top5": [
+   "Gloox: AI Personal Trainer(1)",
+   "Motra AI Workout Fitness C(40)",
+   "AI Coach & Training - AIRo(0)",
+   "Kaski.ai - Personalized Co(13)",
+   "RoxHype: Your AI HYROX Coa(2)"
+  ]
+ },
+ {
+  "c": "fi",
+  "t": "treeniohjelma",
+  "n": 49,
+  "weak10": 7,
+  "ours": null,
+  "top5": [
+   "Fitness: Workout for Gym|H(52)",
+   "AITOFIT - Gym Workout Coac(3207)",
+   "Daily Workouts - Home Fitn(1030)",
+   "GymStreak: AI Personal Tra(186)",
+   "Fitness for Women at Home|(8)"
+  ]
+ },
+ {
+  "c": "pl",
+  "t": "trener personalny AI",
+  "n": 23,
+  "weak10": 10,
+  "ours": null,
+  "top5": [
+   "Gravl: AI Personal Trainer(165)",
+   "RoxHype: Your AI HYROX Coa(3)",
+   "Symmetry: Gym Workout Trac(103)",
+   "Trainera: Personal Trainer(0)",
+   "accom: Your Personal Train(0)"
+  ]
+ },
+ {
+  "c": "pl",
+  "t": "trener AI",
+  "n": 50,
+  "weak10": 7,
+  "ours": null,
+  "top5": [
+   "Gravl: AI Personal Trainer(165)",
+   "Grynd - AI Coach & Dietiti(5)",
+   "Zing AI: Home & Gym Workou(145)",
+   "Workout Trainer AI(125)",
+   "RestOrTrain: AI Coach(283)"
+  ]
+ },
+ {
+  "c": "pl",
+  "t": "plan treningowy",
+  "n": 41,
+  "weak10": 0,
+  "ours": null,
+  "top5": [
+   "Gymlify - workout tracker(568)",
+   "Gym Tracker & Log - Strive(2104)",
+   "Hevy - Gym Tracker Workout(4992)",
+   "Fitness Planner Gym・Workou(480)",
+   "Gym Workout App & Fitness (5650)"
+  ]
+ },
+ {
+  "c": "tr",
+  "t": "yapay zeka antrenör",
+  "n": 46,
+  "weak10": 10,
+  "ours": null,
+  "top5": [
+   "KiloAI: AI Fitness Trainer(0)",
+   "AI-Boxing(0)",
+   "Reprafit: Yapay Zeka Spor (36)",
+   "locknn: workout log & ai c(0)",
+   "DeepSport(1)"
+  ]
+ },
+ {
+  "c": "tr",
+  "t": "kişisel antrenör",
+  "n": 45,
+  "weak10": 10,
+  "ours": null,
+  "top5": [
+   "PTWith - Personal Trainer(21)",
+   "Gymlog — Personal Trainer(7)",
+   "Trainera: Personal Trainer(0)",
+   "Orsino: AI Fitness Trainer(1)",
+   "Personal Trainer & Coach A(0)"
+  ]
+ },
+ {
+  "c": "tr",
+  "t": "spor salonu programı",
+  "n": 45,
+  "weak10": 6,
+  "ours": null,
+  "top5": [
+   "Gym Workout Planner & Gym (145)",
+   "MAC+: Gym & Home Workouts(46304)",
+   "Gym Workout App & Fitness (8436)",
+   "AI Workout Plan - Pump Coa(11)",
+   "Fitness: Workout for Gym|H(1313)"
+  ]
+ },
+ {
+  "c": "tr",
+  "t": "fitness koçu",
+  "n": 49,
+  "weak10": 4,
+  "ours": null,
+  "top5": [
+   "Home Workout for Women(488)",
+   "Home Workout - No Equipmen(17905)",
+   "Home Workout for Men(1434)",
+   "Lose Weight for Women at H(857)",
+   "Workout for Women: Fit at (3996)"
+  ]
+ },
+ {
+  "c": "sa",
+  "t": "مدرب شخصي",
+  "n": 48,
+  "weak10": 10,
+  "ours": null,
+  "top5": [
+   "المدرب الشخصي-خطة تدريب وت(1)",
+   "With Max: AI Personal Trai(5)",
+   "TrainX: Gym & Personal Tra(0)",
+   "WorkoutGen: AI Workout Pla(1)",
+   "FitnessGrid: AI Workout Co(0)"
+  ]
+ },
+ {
+  "c": "sa",
+  "t": "مدرب ذكاء اصطناعي",
+  "n": 46,
+  "weak10": 9,
+  "ours": null,
+  "top5": [
+   "AI Home Workout: FitCraft(0)",
+   "GymStreak: AI Personal Tra(1278)",
+   "Speakfloe - AI English Tut(4)",
+   "Artlink - AI Coach for Art(0)",
+   "Fluenzy: AI English Tutor(10)"
+  ]
+ },
+ {
+  "c": "sa",
+  "t": "تمارين جيم",
+  "n": 46,
+  "weak10": 3,
+  "ours": null,
+  "top5": [
+   "Gym Workout Planner & Gym (124)",
+   "Gym Workout App & Fitness (12292)",
+   "Lyfta: Gym Tracker Workout(4578)",
+   "Workout: Gym Tracker & Pla(86)",
+   "Gym Workout BodyBuilding C(1478)"
+  ]
+ },
+ {
+  "c": "ae",
+  "t": "مدرب شخصي",
+  "n": 48,
+  "weak10": 9,
+  "ours": null,
+  "top5": [
+   "With Max: AI Personal Trai(0)",
+   "المدرب الشخصي-خطة تدريب وت(0)",
+   "Cora - Personal Fitness Co(8)",
+   "Ornament: Your Health Coac(35)",
+   "WellCore: Personal Trainer(0)"
+  ]
+ },
+ {
+  "c": "ae",
+  "t": "AI personal trainer",
+  "n": 50,
+  "weak10": 7,
+  "ours": null,
+  "top5": [
+   "GymStreak: AI Personal Tra(1495)",
+   "Gravl: AI Personal Trainer(17)",
+   "Fitbod Workout & Gym Plann(702)",
+   "With Max: AI Personal Trai(0)",
+   "Fitness AI Gym Workout Pla(77)"
+  ]
+ },
+ {
+  "c": "il",
+  "t": "מאמן כושר",
+  "n": 45,
+  "weak10": 5,
+  "ours": null,
+  "top5": [
+   "FitBuddy - המאמן האישי שלך(517)",
+   "Fitness Planner Gym・Workou(552)",
+   "Daily Workouts - Home Fitn(2298)",
+   "GYMZO: Gym Workout Tracker(2)",
+   "GymStreak: AI Personal Tra(358)"
+  ]
+ },
+ {
+  "c": "il",
+  "t": "מאמן אישי",
+  "n": 48,
+  "weak10": 5,
+  "ours": null,
+  "top5": [
+   "FitBuddy - המאמן האישי שלך(517)",
+   "Progress: Progressive Over(213)",
+   "Zetra: AI Running Coach & (6)",
+   "GymStreak: AI Personal Tra(358)",
+   "מאמן אישי - Push AI(7)"
+  ]
+ },
+ {
+  "c": "cz",
+  "t": "osobní trenér",
+  "n": 45,
+  "weak10": 9,
+  "ours": null,
+  "top5": [
+   "GymStreak: AI Personal Tra(210)",
+   "Gravl: AI Personal Trainer(5)",
+   "FitnessGrid: AI Workout Co(0)",
+   "Symmetry: Gym Workout Trac(57)",
+   "OsobniTrener.HR(0)"
+  ]
+ },
+ {
+  "c": "cz",
+  "t": "AI trenér",
+  "n": 49,
+  "weak10": 9,
+  "ours": null,
+  "top5": [
+   "Judo AI: Training Coach(1)",
+   "Athlete Space: AI Coach(0)",
+   "Fake Live: AI Live Coach &(1)",
+   "CheckForm Gymnastics: AI C(0)",
+   "Olympic Lifting AI: Coach(0)"
+  ]
+ },
+ {
+  "c": "cz",
+  "t": "tréninkový plán",
+  "n": 47,
+  "weak10": 9,
+  "ours": null,
+  "top5": [
+   "Gymtone - Gym Workout Plan(24)",
+   "Lyfta: Gym Tracker Workout(182)",
+   "Workout Tracker - SmartWor(0)",
+   "Gymmix: My Gym Plan(1)",
+   "Liftly: Gym Tracker & Prog(5)"
+  ]
+ },
+ {
+  "c": "ca",
+  "t": "entraîneur personnel IA",
+  "n": 46,
+  "weak10": 8,
+  "ours": null,
+  "top5": [
+   "Plynt: AI Personal Trainer(0)",
+   "TDY: Personal Fitness Coac(0)",
+   "Attensi OPERATIONS(49)",
+   "CAE Crew Training(14)",
+   "Opus Training(212)"
+  ]
+ },
+ {
+  "c": "ca",
+  "t": "entraîneur IA",
+  "n": 46,
+  "weak10": 7,
+  "ours": null,
+  "top5": [
+   "GymStreak: AI Personal Tra(2193)",
+   "Motra AI Workout Fitness C(789)",
+   "GTO Poker Trainer: Postflo(10)",
+   "Hobbit · Football Coach AI(0)",
+   "FitnessGrid: AI Workout Co(0)"
+  ]
+ },
+ {
+  "c": "ca",
+  "t": "AI personal trainer",
+  "n": 49,
+  "weak10": 4,
+  "ours": null,
+  "top5": [
+   "GymStreak: AI Personal Tra(2193)",
+   "Zing AI: Home & Gym Workou(2272)",
+   "Gravl: AI Personal Trainer(534)",
+   "Workout Trainer AI(967)",
+   "With Max: AI Personal Trai(0)"
+  ]
+ },
+ {
+  "c": "ch",
+  "t": "KI Personal Trainer",
+  "n": 47,
+  "weak10": 6,
+  "ours": 20,
+  "top5": [
+   "Gravl: KI Personal Trainer(35)",
+   "GymStreak: KI Fitness Trai(364)",
+   "With Max: KI Personal Trai(0)",
+   "Gloox: KI Personal Trainer(0)",
+   "Gymigo: KI Personal Traine(0)"
+  ]
+ },
+ {
+  "c": "at",
+  "t": "KI Personal Trainer",
+  "n": 47,
+  "weak10": 8,
+  "ours": 18,
+  "top5": [
+   "Gravl: KI Personal Trainer(32)",
+   "GymStreak: KI Fitness Trai(244)",
+   "With Max: KI Personal Trai(0)",
+   "Gloox: KI Personal Trainer(0)",
+   "Gymigo: KI Personal Traine(0)"
+  ]
+ },
+ {
+  "c": "pt",
+  "t": "personal trainer IA",
+  "n": 47,
+  "weak10": 5,
+  "ours": null,
+  "top5": [
+   "Personal Trainer IA – BCAA(0)",
+   "Gravl: Personal Trainer co(34)",
+   "GymStreak: Plano de Treino(574)",
+   "IRONIQ – Personal Trainer (1)",
+   "Gloox: Personal Trainer de(0)"
+  ]
+ },
+ {
+  "c": "ar",
+  "t": "entrenador personal IA",
+  "n": 49,
+  "weak10": 9,
+  "ours": 17,
+  "top5": [
+   "Gravl: Entrenador Personal(1848)",
+   "BodBot: Entrenador Persona(92)",
+   "Trika: Entrenador Personal(4)",
+   "Gymigo: Entrenador Persona(0)",
+   "Saga Entrenador Personal I(1)"
+  ]
+ },
+ {
+  "c": "co",
+  "t": "entrenador personal IA",
+  "n": 49,
+  "weak10": 8,
+  "ours": 12,
+  "top5": [
+   "BodBot: Entrenador Persona(176)",
+   "Trika: Entrenador Personal(2)",
+   "Saga Entrenador Personal I(1)",
+   "GymStreak: Entrenador con (409)",
+   "Gymigo: Entrenador Persona(0)"
+  ]
+ },
+ {
+  "c": "cl",
+  "t": "entrenador personal IA",
+  "n": 49,
+  "weak10": 7,
+  "ours": 11,
+  "top5": [
+   "Gravl: Entrenador Personal(2562)",
+   "BodBot: Entrenador Persona(101)",
+   "Trika: Entrenador Personal(4)",
+   "GymStreak: Entrenador con (320)",
+   "Gymigo: Entrenador Persona(0)"
+  ]
+ },
+ {
+  "c": "us",
+  "t": "entrenador personal IA",
+  "n": 50,
+  "weak10": 6,
+  "ours": 14,
+  "top5": [
+   "Gravl: AI Personal Trainer(6759)",
+   "Saga: AI Personal Trainer(740)",
+   "GymStreak: AI Personal Tra(15907)",
+   "BodBot AI Workout Planner(2907)",
+   "Gymigo: AI Personal Traine(2)"
+  ]
+ },
+ {
+  "c": "us",
+  "t": "coach sportif IA",
+  "n": 48,
+  "weak10": 8,
+  "ours": 23,
+  "top5": [
+   "GymStreak: AI Personal Tra(15907)",
+   "AI Personal Trainer - RepZ(0)",
+   "AI Fitness Coach: FitCraft(30)",
+   "MotionFit: Workout Coach(0)",
+   "Fynto: AI Fitness Coach(0)"
+  ]
+ },
+ {
+  "c": "us",
+  "t": "personal trainer IA",
+  "n": 48,
+  "weak10": 3,
+  "ours": null,
+  "top5": [
+   "GymStreak: AI Personal Tra(15907)",
+   "Gravl: AI Personal Trainer(6759)",
+   "Workout Trainer AI(7674)",
+   "AI Personal Trainer - RepZ(0)",
+   "SHRED: Fitness & Gym Worko(40381)"
+  ]
+ }
+]
