@@ -47,6 +47,10 @@ ev AS (
   UNION ALL SELECT 'paywall_required_view', FLOOR(TIMESTAMPDIFF(SECOND, e.created_at, UTC_TIMESTAMP()) / 86400), e.user_id
     FROM app_events e WHERE e.name = 'paywall_view' AND e.params LIKE '%onboarding_required%'
      AND COALESCE(e.user_id, 0) <> 22 AND COALESCE(e.test_device, 0) = 0
+  -- 온보딩 끝에서 떠난 사람이 기기 알림(다음 날·사흘 뒤, 앱 1.1.61~)을 눌러 돌아옴
+  UNION ALL SELECT 'onboarding_return_tap', FLOOR(TIMESTAMPDIFF(SECOND, e.created_at, UTC_TIMESTAMP()) / 86400), e.user_id
+    FROM app_events e WHERE e.name = 'onboarding_start' AND e.params LIKE '%return_reminder%'
+     AND COALESCE(e.user_id, 0) <> 22 AND COALESCE(e.test_device, 0) = 0
   -- 매출: 실제 결제(금액>0, 샌드박스 제외). 체험 시작은 금액 0 결제 행으로 들어온다
   UNION ALL SELECT CONCAT('paid_', ph.currency), FLOOR(TIMESTAMPDIFF(SECOND, ph.payment_date, UTC_TIMESTAMP()) / 86400), ph.id
     FROM payment_history ph WHERE ph.amount > 0 AND ph.status = 'SUCCESS' AND ph.payment_method NOT LIKE 'SANDBOX%' AND ph.user_id <> 22
