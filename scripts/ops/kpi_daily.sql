@@ -9,10 +9,14 @@ WITH tu AS (SELECT DISTINCT user_id FROM app_events WHERE test_device = 1 AND us
 ev AS (
   SELECT 'signups_all' m, FLOOR(TIMESTAMPDIFF(SECOND, u.join_date, UTC_TIMESTAMP()) / 86400) d, u.id k
     FROM users u WHERE u.id <> 22
+  -- 앱 이벤트가 하나도 없는 프로필 계정은 뺀다(2026-12-05): 시뮬레이터 통합 테스트가 남긴 기기 계정(454)이
+  -- 이벤트 없이 프로필만 있어 tu 로 못 걸러 '실가입'으로 세졌다. 실사용자는 온보딩에서 반드시 이벤트를 남긴다.
   UNION ALL SELECT 'signups_onboarded', FLOOR(TIMESTAMPDIFF(SECOND, u.join_date, UTC_TIMESTAMP()) / 86400), u.id
     FROM users u JOIN user_profiles p ON p.user_id = u.id WHERE u.id <> 22 AND u.id NOT IN (SELECT user_id FROM tu)
+     AND EXISTS (SELECT 1 FROM app_events ev WHERE ev.user_id = u.id)
   UNION ALL SELECT CONCAT('signups_onboarded_', COALESCE(s.language, 'none')), FLOOR(TIMESTAMPDIFF(SECOND, u.join_date, UTC_TIMESTAMP()) / 86400), u.id
     FROM users u JOIN user_profiles p ON p.user_id = u.id LEFT JOIN user_settings s ON s.user_id = u.id WHERE u.id <> 22 AND u.id NOT IN (SELECT user_id FROM tu)
+     AND EXISTS (SELECT 1 FROM app_events ev WHERE ev.user_id = u.id)
   UNION ALL SELECT 'deleted_accounts', FLOOR(TIMESTAMPDIFF(SECOND, u.deleted_at, UTC_TIMESTAMP()) / 86400), u.id
     FROM users u WHERE u.deleted_at IS NOT NULL AND u.id <> 22
   -- 활성화: 처음으로 세트를 완료한 사용자(그 날짜 기준)

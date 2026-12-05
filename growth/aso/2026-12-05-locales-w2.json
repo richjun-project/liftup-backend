@@ -1,0 +1,758 @@
+{
+ "se:AI personlig tränare": {
+  "pos": 8,
+  "n": 35,
+  "weak_top10": 9,
+  "top": [
+   [
+    "GymStreak: AI-tränare & PT",
+    854
+   ],
+   [
+    "BodBot Personlig Tränare",
+    25
+   ],
+   [
+    "Cora - Personlig tränare",
+    5
+   ],
+   [
+    "Trainera - Personlig Tränare",
+    0
+   ],
+   [
+    "Gloox: Fitness & AI-tränare",
+    0
+   ]
+  ]
+ },
+ "se:AI tränare": {
+  "pos": null,
+  "n": 45,
+  "weak_top10": 9,
+  "top": [
+   [
+    "GymStreak: AI-tränare & PT",
+    854
+   ],
+   [
+    "Gloox: Fitness & AI-tränare",
+    0
+   ],
+   [
+    "Motra AI Fitness Tränare",
+    122
+   ],
+   [
+    "Cora - Personlig tränare",
+    5
+   ],
+   [
+    "ArcheryBuddy: AI Tränare",
+    0
+   ]
+  ]
+ },
+ "se:träningsprogram": {
+  "pos": null,
+  "n": 48,
+  "weak_top10": 3,
+  "top": [
+   [
+    "DailyLift – Träningsprogram",
+    11
+   ],
+   [
+    "StrengthLog – Workout Tracker",
+    14815
+   ],
+   [
+    "Lyfta: Träningsapp för Gym",
+    739
+   ],
+   [
+    "RepCount Träningsdagbok Gym",
+    3489
+   ],
+   [
+    "Fitness: Träning för gym|Hemma",
+    264
+   ]
+  ]
+ },
+ "dk:AI personlig træner": {
+  "pos": 4,
+  "n": 29,
+  "weak_top10": 9,
+  "top": [
+   [
+    "BodBot AI Personal Trainer",
+    29
+   ],
+   [
+    "GymStreak: AI Personal Trainer",
+    480
+   ],
+   [
+    "Gloox: AI Personal Trainer",
+    0
+   ],
+   [
+    "LiftUp AI: Personal Trainer",
+    0
+   ],
+   [
+    "TrainRec: AI Personal Trainer",
+    0
+   ]
+  ]
+ },
+ "dk:AI træner": {
+  "pos": null,
+  "n": 48,
+  "weak_top10": 9,
+  "top": [
+   [
+    "Motra AI Workout Fitness Coach",
+    60
+   ],
+   [
+    "Gloox: AI Personal Trainer",
+    0
+   ],
+   [
+    "BodBot AI Personal Trainer",
+    29
+   ],
+   [
+    "GymStreak: AI Personal Trainer",
+    480
+   ],
+   [
+    "SportsReflector: Train Better",
+    0
+   ]
+  ]
+ },
+ "dk:træningsprogram": {
+  "pos": null,
+  "n": 47,
+  "weak_top10": 8,
+  "top": [
+   [
+    "Wall Pilates by Fit & Lean",
+    40
+   ],
+   [
+    "Pilates Workouts by @Pilates",
+    11
+   ],
+   [
+    "Workout Daily with SlimQueen",
+    187
+   ],
+   [
+    "Fitness for Women at Home|Gym",
+    16
+   ],
+   [
+    "Fitness: Workout for Gym|Home",
+    196
+   ]
+  ]
+ },
+ "no:AI personlig trener": {
+  "pos": 12,
+  "n": 35,
+  "weak_top10": 10,
+  "top": [
+   [
+    "BodBot AI Personal Trainer",
+    23
+   ],
+   [
+    "Gloox: AI Personal Trainer",
+    0
+   ],
+   [
+    "Plynt: AI Personal Trainer",
+    0
+   ],
+   [
+    "TrainRec: AI Personal Trainer",
+    0
+   ],
+   [
+    "With Max: AI Personal Trainer",
+    0
+   ]
+  ]
+ },
+ "no:AI trener": {
+  "pos": null,
+  "n": 43,
+  "weak_top10": 10,
+  "top": [
+   [
+    "Wellness Project: AI Coaches",
+    1
+   ],
+   [
+    "Motra AI Workout Fitness Coach",
+    49
+   ],
+   [
+    "BodBot AI Personal Trainer",
+    23
+   ],
+   [
+    "Gloox: AI Personal Trainer",
+    0
+   ],
+   [
+    "FormCaddie - AI Golf Coach",
+    2
+   ]
+  ]
+ },
+ "no:treningsprogram": {
+  "pos": null,
+  "n": 47,
+  "weak_top10": 2,
+  "top": [
+   [
+    "Fitness: Workout for Gym|Home",
+    253
+   ],
+   [
+    "Gymtone - Gym Workout Planner",
+    11
+   ],
+   [
+    "Gym Workout Tracker Log - Wise",
+    21
+   ],
+   [
+    "Gym Workout App & Fitness Plan",
+    610
+   ],
+   [
+    "Lyfta: Gym Tracker Workout Log",
+    684
+   ]
+  ]
+ },
+ "fi:AI valmentaja": {
+  "pos": 21,
+  "n": 43,
+  "weak_top10": 10,
+  "top": [
+   [
+    "Gloox: AI Personal Trainer",
+    1
+   ],
+   [
+    "Motra AI Workout Fitness Coach",
+    41
+   ],
+   [
+    "AI Coach & Training - AIRoshi",
+    0
+   ],
+   [
+    "Kaski.ai - Personalized Coach",
+    13
+   ],
+   [
+    "RoxHype: Your AI HYROX Coach",
+    2
+   ]
+  ]
+ },
+ "fi:AI personal trainer": {
+  "pos": null,
+  "n": 44,
+  "weak_top10": 8,
+  "top": [
+   [
+    "GymStreak: AI Personal Trainer",
+    186
+   ],
+   [
+    "Gravl: AI Personal Trainer",
+    6
+   ],
+   [
+    "Fitbod Workout & Gym Planner",
+    537
+   ],
+   [
+    "Zing AI: Home & Gym Workouts",
+    63
+   ],
+   [
+    "Fitness AI Gym Workout Planner",
+    24
+   ]
+  ]
+ },
+ "fi:treeniohjelma": {
+  "pos": null,
+  "n": 49,
+  "weak_top10": 7,
+  "top": [
+   [
+    "AITOFIT - Gym Workout Coach",
+    3207
+   ],
+   [
+    "Fitness: Workout for Gym|Home",
+    52
+   ],
+   [
+    "Daily Workouts - Home Fitness",
+    1030
+   ],
+   [
+    "GymStreak: AI Personal Trainer",
+    186
+   ],
+   [
+    "Fitness for Women at Home|Gym",
+    8
+   ]
+  ]
+ },
+ "pl:trener personalny AI": {
+  "pos": 7,
+  "n": 25,
+  "weak_top10": 10,
+  "top": [
+   [
+    "Gravl: AI Personal Trainer",
+    165
+   ],
+   [
+    "Trainera: Personal Trainer App",
+    0
+   ],
+   [
+    "Symmetry: Gym Workout Tracker",
+    104
+   ],
+   [
+    "GymFit: AI Personal Trainer",
+    0
+   ],
+   [
+    "RoxHype: Your AI HYROX Coach",
+    3
+   ]
+  ]
+ },
+ "pl:trener AI": {
+  "pos": null,
+  "n": 50,
+  "weak_top10": 8,
+  "top": [
+   [
+    "Gravl: AI Personal Trainer",
+    165
+   ],
+   [
+    "Grynd - AI Coach & Dietitian",
+    5
+   ],
+   [
+    "Zing AI: Home & Gym Workouts",
+    145
+   ],
+   [
+    "Workout Trainer AI",
+    125
+   ],
+   [
+    "RestOrTrain: AI Coach",
+    284
+   ]
+  ]
+ },
+ "pl:plan treningowy": {
+  "pos": null,
+  "n": 43,
+  "weak_top10": 0,
+  "top": [
+   [
+    "Gymlify - workout tracker",
+    571
+   ],
+   [
+    "Gym Tracker & Log - Strive",
+    2111
+   ],
+   [
+    "Hevy - Gym Tracker Workout Log",
+    5035
+   ],
+   [
+    "Gym Workout App & Fitness Plan",
+    5657
+   ],
+   [
+    "Fitness Planner Gym・Workout AI",
+    481
+   ]
+  ]
+ },
+ "cz:osobní trenér": {
+  "pos": 7,
+  "n": 45,
+  "weak_top10": 9,
+  "top": [
+   [
+    "GymStreak: AI Personal Trainer",
+    210
+   ],
+   [
+    "Gravl: AI Personal Trainer",
+    5
+   ],
+   [
+    "FitnessGrid: AI Workout Coach",
+    0
+   ],
+   [
+    "Symmetry: Gym Workout Tracker",
+    57
+   ],
+   [
+    "OsobniTrener.HR",
+    0
+   ]
+  ]
+ },
+ "cz:AI trenér": {
+  "pos": null,
+  "n": 45,
+  "weak_top10": 9,
+  "top": [
+   [
+    "Judo AI: Training Coach",
+    1
+   ],
+   [
+    "Athlete Space: AI Coach",
+    0
+   ],
+   [
+    "CheckForm Gymnastics: AI Coach",
+    0
+   ],
+   [
+    "Pose Camera, AI Coach: Voxmera",
+    0
+   ],
+   [
+    "GymStreak: AI Personal Trainer",
+    210
+   ]
+  ]
+ },
+ "cz:tréninkový plán": {
+  "pos": null,
+  "n": 48,
+  "weak_top10": 8,
+  "top": [
+   [
+    "Gymtone - Gym Workout Planner",
+    27
+   ],
+   [
+    "Lyfta: Gym Tracker Workout Log",
+    183
+   ],
+   [
+    "hardr. Gym Workout Planner",
+    0
+   ],
+   [
+    "Workout Tracker - SmartWorkout",
+    0
+   ],
+   [
+    "Liftly: Gym Tracker & Programs",
+    5
+   ]
+  ]
+ },
+ "tr:yapay zeka antrenör": {
+  "pos": 5,
+  "n": 47,
+  "weak_top10": 10,
+  "top": [
+   [
+    "Formfall: AI Personal Trainer",
+    0
+   ],
+   [
+    "KiloAI: AI Fitness Trainer",
+    0
+   ],
+   [
+    "Reprafit: Yapay Zeka Spor Koçu",
+    36
+   ],
+   [
+    "AI-Boxing",
+    0
+   ],
+   [
+    "LiftUp AI: Personal Trainer",
+    0
+   ]
+  ]
+ },
+ "tr:kişisel antrenör": {
+  "pos": 36,
+  "n": 45,
+  "weak_top10": 10,
+  "top": [
+   [
+    "PTWith - Personal Trainer",
+    21
+   ],
+   [
+    "Trainera: Personal Trainer App",
+    0
+   ],
+   [
+    "Gymlog — Personal Trainer",
+    8
+   ],
+   [
+    "Orsino: AI Fitness Trainer",
+    1
+   ],
+   [
+    "Personal Trainer & Coach App",
+    0
+   ]
+  ]
+ },
+ "tr:spor salonu programı": {
+  "pos": null,
+  "n": 45,
+  "weak_top10": 7,
+  "top": [
+   [
+    "Gym Workout Planner & Gym Log",
+    145
+   ],
+   [
+    "MAC+: Gym & Home Workouts",
+    46337
+   ],
+   [
+    "Fitness: Workout for Gym|Home",
+    1313
+   ],
+   [
+    "Gym Workout App & Fitness Plan",
+    8454
+   ],
+   [
+    "AI Workout Plan - Pump Coach",
+    11
+   ]
+  ]
+ },
+ "sa:مدرب شخصي": {
+  "pos": 34,
+  "n": 48,
+  "weak_top10": 9,
+  "top": [
+   [
+    "المدرب الشخصي-خطة تدريب وتغذية",
+    1
+   ],
+   [
+    "With Max: AI Personal Trainer",
+    5
+   ],
+   [
+    "TrainX: Gym & Personal Trainer",
+    0
+   ],
+   [
+    "FitnessGrid: AI Workout Coach",
+    0
+   ],
+   [
+    "WorkoutGen: AI Workout Planner",
+    2
+   ]
+  ]
+ },
+ "sa:مدرب ذكاء اصطناعي": {
+  "pos": 10,
+  "n": 46,
+  "weak_top10": 9,
+  "top": [
+   [
+    "AI Home Workout: FitCraft",
+    0
+   ],
+   [
+    "GymStreak: AI Personal Trainer",
+    1278
+   ],
+   [
+    "Artlink - AI Coach for Artists",
+    0
+   ],
+   [
+    "Speakfloe - AI English Tutor",
+    4
+   ],
+   [
+    "Fluenzy: AI English Tutor",
+    10
+   ]
+  ]
+ },
+ "nl:AI fitness coach": {
+  "pos": null,
+  "n": 49,
+  "weak_top10": 4,
+  "top": [
+   [
+    "AI Fitness Coach: Basic Fit",
+    2
+   ],
+   [
+    "Zing AI: Workouts Thuis & Gym",
+    173
+   ],
+   [
+    "Fitness AI Gym Workout Planner",
+    265
+   ],
+   [
+    "Fitify: Thuistraining",
+    2441
+   ],
+   [
+    "Workout Trainer AI",
+    187
+   ]
+  ]
+ },
+ "nl:AI personal trainer": {
+  "pos": null,
+  "n": 45,
+  "weak_top10": 7,
+  "top": [
+   [
+    "GymStreak: AI Fitness Trainer",
+    868
+   ],
+   [
+    "Gravl: AI Personal Trainer",
+    24
+   ],
+   [
+    "Fitbod Workout & Gym Planner",
+    1411
+   ],
+   [
+    "Zing AI: Workouts Thuis & Gym",
+    173
+   ],
+   [
+    "Fitness AI Gym Workout Planner",
+    265
+   ]
+  ]
+ },
+ "nl:trainingsschema": {
+  "pos": null,
+  "n": 47,
+  "weak_top10": 4,
+  "top": [
+   [
+    "Fitness App—GYM Workout, Sport",
+    3787
+   ],
+   [
+    "Sportschool Krachttraining",
+    38
+   ],
+   [
+    "Fitness Trainingsschema: Adapt",
+    89
+   ],
+   [
+    "Lyfta: Gym & Workout Tracker",
+    481
+   ],
+   [
+    "Workouts voor Thuis",
+    2854
+   ]
+  ]
+ },
+ "ca:entraîneur personnel IA": {
+  "pos": 2,
+  "n": 47,
+  "weak_top10": 8,
+  "top": [
+   [
+    "Plynt: AI Personal Trainer",
+    0
+   ],
+   [
+    "LiftUp AI: Personal Trainer",
+    0
+   ],
+   [
+    "Centre Umanovo",
+    7
+   ],
+   [
+    "360Player",
+    101
+   ],
+   [
+    "AI Workout Planner: Ironclub",
+    34
+   ]
+  ]
+ },
+ "ca:entraîneur IA": {
+  "pos": null,
+  "n": 46,
+  "weak_top10": 7,
+  "top": [
+   [
+    "GymStreak: AI Personal Trainer",
+    2193
+   ],
+   [
+    "Motra AI Workout Fitness Coach",
+    788
+   ],
+   [
+    "GTO Preflop: Poker Trainer",
+    38
+   ],
+   [
+    "GTO Poker Trainer: Postflop",
+    10
+   ],
+   [
+    "FitnessGrid: AI Workout Coach",
+    0
+   ]
+  ]
+ }
+}
