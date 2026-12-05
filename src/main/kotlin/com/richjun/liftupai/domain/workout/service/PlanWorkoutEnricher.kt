@@ -361,6 +361,23 @@ class PlanWorkoutEnricher(
     }
 
     /**
+     * 추천 v3 하루 상세용: 종목마다 대체 후보(v2 하루 상세와 같은 순위·규칙). 한 종목이 실패해도 그 종목만 빈 목록.
+     */
+    fun substitutesFor(
+        exercises: Collection<Exercise>,
+        ctx: UserTrainingContextResolver.Context,
+        locale: String,
+        limit: Int = 3,
+    ): Map<Long, List<SubstituteExerciseDto>> = exercises.associate { ex ->
+        ex.id to try {
+            findSubstitutes(ex.id, limit, ex, ctx, locale)
+        } catch (e: Exception) {
+            log.warn("substitutes failed exercise={}: {}", ex.id, e.toString())
+            emptyList()
+        }
+    }
+
+    /**
      * 대체 운동 후보(최대 [limit]개). 대체 후보 API(ProgramService.getExerciseSubstitutes)와 같은 순위 함수
      * [SubstituteRanker.rankForUser] 를 쓰므로 같은 사용자·같은 운동이면 같은 후보가 나온다 — 보유 장비, 부상 부위, 수준(철봉·너무 어려운 동작)을 지킨다.
      * 이름은 사용자 언어로 내려 준다(예전엔 영어 이름이 그대로 나갔다).

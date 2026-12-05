@@ -59,6 +59,8 @@ class WorkoutSessionService(
     private val trainerMessageService: com.richjun.liftupai.domain.chat.service.TrainerMessageService? = null,
     /** 세션 데이터 품질 표시를 코드값 이벤트로 남긴다(없으면 생략 — 단위 테스트) */
     private val appEventService: com.richjun.liftupai.domain.analytics.AppEventService? = null,
+    /** 추천 v3: 저장 뒤 처방 연결·수정 판별(v3 사용자만, 커밋 뒤 따로). 없으면 하지 않는다 — 단위 테스트 */
+    private val reco3Linker: com.richjun.liftupai.domain.reco3.facade.Reco3SessionLinker? = null,
 ) {
     private val logger = LoggerFactory.getLogger(this::class.java)
 
@@ -619,6 +621,8 @@ class WorkoutSessionService(
             logger.error("Failed to send workout completion notification for user $userId", e)
         }
 
+        reco3Linker?.afterSave(userId, session.id)
+
         return CompleteWorkoutResponseV2(
             success = true,
             summary = WorkoutSummaryV2(
@@ -693,6 +697,8 @@ class WorkoutSessionService(
             )
             personalRecordRepository.save(newRecord)
         }
+
+        reco3Linker?.afterSave(userId, session.id)
 
         return UpdateSetResponse(
             success = true,
@@ -800,6 +806,8 @@ class WorkoutSessionService(
         session.totalVolume = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(sessionId)
             .sumOf { it.totalVolume ?: 0.0 }
         workoutSessionRepository.save(session)
+
+        reco3Linker?.afterSave(userId, sessionId)
 
         return UpdateSessionResponse(
             success = true,

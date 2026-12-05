@@ -37,7 +37,10 @@ class ProgramService(
     private val exerciseSearchIndexService: ExerciseSearchIndexService,
     private val exerciseCatalogCache: ExerciseCatalogCache,
     private val userTrainingContextResolver: UserTrainingContextResolver,
-    private val injuryFilterService: InjuryFilterService
+    private val injuryFilterService: InjuryFilterService,
+    /** 추천 v3 사용자에게만 대체 후보마다 처방(무게·횟수·세트)을 붙인다. 없거나 v2 면 지금 그대로 */
+    private val reco3Switch: com.richjun.liftupai.domain.reco3.facade.Reco3Switch? = null,
+    private val reco3Facade: com.richjun.liftupai.domain.reco3.facade.Reco3Facade? = null,
 ) {
     private val log = org.slf4j.LoggerFactory.getLogger(ProgramService::class.java)
 
@@ -331,8 +334,29 @@ class ProgramService(
             exerciseName = localizationService.displayName(exercise, normalizedLocale, translations),
             category = exercise.category.name,
             muscleGroups = exercise.muscleGroups.map { it.name },
-            substitutes = substitutes
+            substitutes = reco3Substitutes(userId, normalizedLocale, substitutes)
         )
+    }
+
+    /** 추천 v3: 후보로 바꿨을 때의 처방(하루 화면·채팅과 같은 엔진 숫자). 실패하면 후보만 그대로(ERROR 로그) */
+    private fun reco3Substitutes(userId: Long?, locale: String, list: List<SubstituteResponse>): List<SubstituteResponse> {
+        val sw = reco3Switch
+        val facade = reco3Facade
+        if (userId == null || sw == null || facade == null || list.isEmpty() || !sw.isV3(userId)) return list
+        return try {
+            val loaded = facade.load(userId, locale, list.map { it.exerciseId })
+            list.map { s ->
+                facade.exerciseOf(loaded, s.exerciseId)?.rx?.let { rx ->
+                    s.copy(
+                        suggestedWeight = com.richjun.liftupai.domain.reco3.facade.Reco3DayAssembler.suggestedWeight(rx),
+                        targetReps = rx.targetReps, sets = rx.sets, loadUnit = rx.loadUnit.name,
+                    )
+                } ?: s
+            }
+        } catch (e: Exception) {
+            log.error("[RECO3] substitutes rx failed → v2 user={}", userId, e)
+            list
+        }
     }
 
     // ── Exercise Search & List ───────────────────────────────────────────────

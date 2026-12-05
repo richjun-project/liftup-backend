@@ -22,7 +22,9 @@ class UserPlanController(
     private val userPlanService: UserPlanService,
     private val templateService: TemplateService,
     private val aiPlanGenerationService: AIPlanGenerationService,
-    private val templateRecommendationService: TemplateRecommendationService
+    private val templateRecommendationService: TemplateRecommendationService,
+    /** 하루 운동 API 의 v2 / shadow / v3 갈림길(reco.engine). 기본 v2 — 응답이 지금과 같다 */
+    private val reco3DayRouter: com.richjun.liftupai.domain.reco3.facade.Reco3DayRouter,
 ) {
     // --- Templates ---
     @GetMapping("/templates")
@@ -81,9 +83,11 @@ class UserPlanController(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
         @PathVariable dayNumber: Int,
         @RequestParam(required = false) readiness: Int? = null,
-        @RequestParam(required = false, defaultValue = "ko") locale: String
+        // 없으면 v2 는 예전처럼 ko, v3 는 Accept-Language → 사용자 설정 언어
+        @RequestParam(required = false) locale: String? = null,
+        @RequestHeader(name = "Accept-Language", required = false) acceptLanguage: String? = null
     ): ResponseEntity<Map<String, Any>> {
-        val workout = userPlanService.getDayWorkout(userDetails.getId(), dayNumber, readiness, locale)
+        val workout = reco3DayRouter.dayWorkout(userDetails.getId(), dayNumber, readiness, locale, acceptLanguage)
         return ResponseEntity.ok(mapOf("success" to true, "data" to workout))
     }
 

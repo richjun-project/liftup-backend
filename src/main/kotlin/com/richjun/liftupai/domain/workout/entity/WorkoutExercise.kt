@@ -25,5 +25,20 @@ data class WorkoutExercise(
     val sets: MutableList<ExerciseSet> = mutableListOf(),
 
     @Column
-    var totalVolume: Double? = null  // kg
+    var totalVolume: Double? = null,  // kg
+
+    /** 이 세션의 이 종목에 연결된 추천 v3 처방(reco_prescriptions.id). 서버가 세션 저장 때 채운다. v2 는 읽지 않는다 */
+    @Column(name = "prescription_id")
+    var prescriptionId: Long? = null,
+
+    /** 종목 피드백(1 쉬움 / 2 적당 / 3 힘듦) */
+    @Column(name = "effort")
+    var effort: Int? = null,
+
+    /** 첫 세트 확인 답(1 쉬움 / 2 적당 / 3 힘듦) */
+    @Column(name = "first_set_effort")
+    var firstSetEffort: Int? = null,
+
+    @Column(name = "effort_at")
+    var effortAt: java.time.LocalDateTime? = null,
 )

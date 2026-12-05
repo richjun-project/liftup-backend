@@ -259,7 +259,12 @@ data class WorkoutDetailResponse(
     val totalVolume: Double?,
 
     @JsonProperty("calories_burned")
-    val caloriesBurned: Int?
+    val caloriesBurned: Int?,
+
+    /** 추천 v3 사용자에게만(그 밖에는 키 없음) */
+    @JsonProperty("engine_version")
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    val engineVersion: String? = null
 )
 
 data class WorkoutExerciseDto(
