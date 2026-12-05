@@ -12,47 +12,54 @@ class Reco3DesignExamplesTest {
     // ── 5.3 숫자 예시 ────────────────────────────────────────────────
 
     @Test
-    fun `5_3 초보 남성 69kg 172cm 바벨 벤치는 25kg x 10, 쉬웠어요면 30kg`() {
+    fun `5_3 초보 남성 69kg 172cm 바벨 벤치는 계산값 25kg 보다 가볍게 빈 봉 20kg x 10, 쉬웠어요면 25kg`() {
+        // 13장 5-2(2026-12-06): 5.3 의 25kg 은 "계산값"으로 남고, 첫 처방은 그보다 36% 가볍게(16.6kg → 빈 봉 20kg) 낸다.
         val rx = cold(ProfileSnapshot(Sex.MALE, 29, 69.0, 172.0, Level.BEGINNER), "barbell-bench-press")
-        assertEquals(25.0, rx.loadKg)
+        assertEquals(20.0, rx.loadKg)
         assertEquals(10, rx.targetReps)
         assertEquals(ReasonCode.COLD_START, rx.reason.code)
         assertEquals(4.0, rx.rirTarget)
         assertEquals(37.95, rx.estE1rm!!, 0.01)
         assertTrue(rx.askFirstSet)
-        assertEquals(30.0, rx.adjust!!.easyKg)
-        assertEquals(22.5, rx.adjust!!.hardKg)
+        assertEquals(25.0, rx.adjust!!.easyKg)
+        assertEquals(null, rx.adjust!!.hardKg) // 빈 봉 아래 칸은 없다
+        assertFalse(rx.belowLadder)
     }
 
     @Test
-    fun `5_3 입문 여성 51kg 스쿼트 자리는 e1RM 31, 빈 봉 20kg 가능, 고블릿 스쿼트는 한 개 7kg x 10`() {
+    fun `5_3 입문 여성 51kg 스쿼트 자리는 e1RM 31, 첫 처방은 빈 봉도 무거워 다른 종목을 권하고, 고블릿 스쿼트는 한 개 4kg x 10`() {
+        // 13장 5-2: 가볍게 낸 첫 처방(약 12kg)이 빈 봉의 85% 에 못 미친다 → belowLadder. 고블릿은 계산값 7kg 에서 4kg(쉬웠어요면 6kg).
         val p = ProfileSnapshot(Sex.FEMALE, 27, 51.0, null, Level.NOVICE)
         val squat = cold(p, "barbell-full-squat")
         assertEquals(31.08, squat.estE1rm!!, 0.01)
         assertEquals(20.0, squat.loadKg)
         assertEquals(10, squat.targetReps)
-        assertFalse(squat.belowLadder)
+        assertTrue(squat.belowLadder)
         val goblet = cold(p, "dumbbell-goblet-squat")
-        assertEquals(7.0, goblet.loadKg)
+        assertEquals(4.0, goblet.loadKg)
+        assertEquals(6.0, goblet.adjust!!.easyKg)
         assertEquals(10, goblet.targetReps)
         assertEquals(LoadUnit.TOTAL, goblet.loadUnit) // 덤벨 한 개를 드는 종목
     }
 
     @Test
-    fun `5_3 초보 남성 94kg 175cm 는 유효 체중 83 으로 바벨 벤치 30kg x 10`() {
+    fun `5_3 초보 남성 94kg 175cm 는 유효 체중 83 으로 계산값 30kg, 첫 처방은 빈 봉 20kg x 10 이고 쉬웠어요면 30kg`() {
         val p = ProfileSnapshot(Sex.MALE, 31, 94.0, 175.0, Level.BEGINNER)
         assertEquals(82.69, Rules.effectiveBodyWeight(p), 0.01)
         val rx = cold(p, "barbell-bench-press")
         assertEquals(45.48, rx.estE1rm!!, 0.01)
-        assertEquals(30.0, rx.loadKg)
+        assertEquals(20.0, rx.loadKg) // 13장 5-2: 계산값 30kg 보다 36% 가볍게
+        assertEquals(30.0, rx.adjust!!.easyKg)
         assertEquals(10, rx.targetReps)
     }
 
     @Test
-    fun `5_3 상급 남성 63kg 바벨 로우는 45kg x 8 과 첫 세트 확인`() {
+    fun `5_3 상급 남성 63kg 바벨 로우는 계산값 45kg, 첫 처방은 20kg x 8 과 첫 세트 확인(쉬웠어요면 30kg)`() {
+        // 13장 5-2: 자기 신고 수준은 첫 처방에 42%만 반영한다(과신한 초보 보호). 수준이 맞다면 첫 세트 답으로 그 자리에서 올라간다.
         val rx = cold(ProfileSnapshot(Sex.MALE, 33, 63.0, null, Level.ADVANCED), "barbell-bent-over-row-pronated-grip")
         assertEquals(63.0, rx.estE1rm!!, 0.01)
-        assertEquals(45.0, rx.loadKg)
+        assertEquals(20.0, rx.loadKg)
+        assertEquals(30.0, rx.adjust!!.easyKg)
         assertEquals(8, rx.targetReps)
         assertTrue(rx.askFirstSet)
     }

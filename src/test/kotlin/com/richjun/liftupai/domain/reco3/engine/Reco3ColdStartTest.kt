@@ -90,10 +90,11 @@ class Reco3ColdStartTest {
 
     @Test
     fun `첫 세트 확인의 두 갈래는 실제 칸이다`() {
-        val rx = cold(base.copy(level = Level.INTERMEDIATE), bench)
+        val rx = cold(base.copy(level = Level.EXPERT), bench)
         val a = rx.adjust!!
-        assertTrue(a.easyKg!! > rx.loadKg!! && a.easyKg!! <= rx.loadKg!! * 1.2 + 0.01, "$a")
-        assertTrue(a.hardKg!! < rx.loadKg!! && a.hardKg!! >= rx.loadKg!! * 0.85, "$a")
+        // 13장 5-2: 첫 처방은 가볍게 내므로 "쉬웠다"면 표로 계산한 무게 쪽으로 최대 1.6배까지 올린다. "힘들었다"는 25% 안에서.
+        assertTrue(a.easyKg!! > rx.loadKg!! && a.easyKg!! <= rx.loadKg!! * 1.6 + 0.01, "$a")
+        assertTrue(a.hardKg!! < rx.loadKg!! && a.hardKg!! >= rx.loadKg!! * 0.75, "$a")
         assertEquals(0.0, a.easyKg!! % 2.5)
         assertEquals(0.0, a.hardKg!! % 2.5)
     }

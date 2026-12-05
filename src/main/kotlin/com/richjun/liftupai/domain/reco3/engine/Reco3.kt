@@ -3,6 +3,7 @@ package com.richjun.liftupai.domain.reco3.engine
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
@@ -88,7 +89,7 @@ internal class Prescriber(private val input: EngineInput) {
         val lo = Rules.repLo(p.role, profile)
         val sessions = ev.accepted(id)
         val last = sessions.lastOrNull()
-        val famLast = ev.familyLastTrained(p.family)
+        val famLast = ev.familyLastEvidence(p.family)
         val est = strength.estimate(id, p)
         val conf = strength.confidence(id)
         val cautious = Rules.isCautiousAge(profile.age)
@@ -99,7 +100,11 @@ internal class Prescriber(private val input: EngineInput) {
 
         var load: Double
         var target: Int
-        val code: ReasonCode
+        var code: ReasonCode
+        var finding = false
+        // 표 기본값(자기 신고 수준 그대로)으로 계산한 무게. 첫 처방은 이보다 가볍게 내고, "쉬웠다"가 이어지면 여기까지는 크게 올린다.
+        val prior = strength.table(p.family) * ratio / (1 + (lo + 4.0) / 30.0)
+        var coldPlanned: Double? = null
         val params = LinkedHashMap<String, String>()
         var baseLoad: Double? = null
         var ask = conf < 0.5
@@ -117,11 +122,18 @@ internal class Prescriber(private val input: EngineInput) {
             // 처음 하는 종목: 표 기본값으로 계산한 여유 2회 무게의 1.3배 이하
             val cap = 1.3 * strength.table(p.family) * ratio / (1 + (lo + 2) / 30.0)
             val pct = if (famEvidence) Break.pct(famGap) else 0.0
-            val raw = min(est / (1 + (lo + rir) / 30.0), cap) * (1 - pct)
+            val planned = min(est / (1 + (lo + rir) / 30.0), cap) * (1 - pct)
+            // 첫 처방은 계산값보다 더 가볍게 낸다(13장 5-2). 표 기본값은 사람마다 ±30% 넘게 빗나가고 자기 신고 수준은 더 빗나간다 —
+            // 계산값 그대로 내면 여섯 명 중 한 명에게는 10회도 못 드는 무게다. 가볍게 시작하고 첫 세트 답으로 그 자리에서 올린다.
+            val discount = if (famEvidence) TRANSFER_DISCOUNT
+            else 1 - (1 - BLIND_DISCOUNT) * Rules.levelMultiplier(profile.level).pow(LEVEL_TRUST - 1)
+            val raw = planned * (1 - discount)
+            finding = true
+            coldPlanned = planned
             val snapped = ladder.snap(raw)
             load = snapped ?: ladder.min ?: raw
             // 계산 무게가 가장 가벼운 칸의 85% 미만이면(바벨 17kg 미만) 그 칸으로 올려 주지 말고 다른 종목을 권해야 한다(4.2-5).
-            below = snapped == null && raw < load * BELOW_LADDER_RATIO
+            below = snapped == null && raw < load * COLD_BELOW_LADDER_RATIO
             target = lo
             // 쉰 탓에 더 낮춘 경우에만 '원래 무게'를 기억한다. 처음이라 둔 여유는 감량이 아니다(첫 세트 답과 다음 세션의 한 걸음으로 맞춘다).
             if (pct > 0) ladder.snap(raw / (1 - pct))?.let { if (it > load + 0.005) baseLoad = it }
@@ -146,15 +158,24 @@ internal class Prescriber(private val input: EngineInput) {
             val pct = Break.pct(gap)
             val exGap = daysBetween(last.date, today)
             val l0 = onLadder(ladder, Progression.effectiveBase(base))
-            val step = if (exGap <= RECENT_DAYS) Progression.step(base, sessions, lo, ladder, gentle) else null
+            // 이 종목만 오랜만이고 같은 계열은 최근에 했으면(감량 없음) 지난번에서 한 걸음을 그대로 잇는다. 단 내리는 걸음은 잇지 않는다.
+            val step = (if (exGap <= RECENT_DAYS || (pct == 0.0 && exGap <= STALE_DAYS)) Progression.step(base, sessions, lo, ladder, gentle, prior) else null)
+                ?.takeIf { exGap <= RECENT_DAYS || it.load > base.load + 0.005 }
             if (step != null && (pct == 0.0 || step.code == ReasonCode.TOO_HEAVY_DOWN || step.code == ReasonCode.STALL_RESET)) {
                 // [A] 지난번에서 한 걸음
-                load = step.load
+                // 지난 무게가 그 사람 칸에 없으면(장비의 가장 가벼운 칸보다 가볍게 적힌 옛 기록 등) 칸 위의 무게로 옮긴다.
+                load = onLadder(ladder, step.load)
                 target = step.target
                 code = step.code
                 baseLoad = step.baseLoad
                 quiet = step.quietCheck
-                below = step.variant == "no_lower"
+                below = step.variant == "no_lower" || step.load < load * BELOW_LADDER_RATIO
+                // 그 종목 첫 몇 번은 아직 무게를 찾는 중이다: 못 채웠거나 힘들었던 적이 없으면 첫 세트 확인을 계속 켜 둔다.
+                // "적당했다"가 두 번이면 자리를 잡은 것이다(한 번은 잘못 누른 것일 수 있다).
+                val ceiling = sessions.any { !it.workingWeight && (it.verdict == Effort.HARD || !it.hitTarget || it.choseOwn) } ||
+                    sessions.count { !it.workingWeight && it.verdict == Effort.OK } >= 2
+                finding = step.finding || (realCount < FINDING_SESSIONS && !ceiling && !base.workingWeight)
+                ask = ask || finding
                 params["load"] = kg(if (code == ReasonCode.PROGRESS_REPS || code == ReasonCode.RETRY) step.prevLoad else load)
                 params["reps"] = step.prevReps.toString()
                 params["target"] = target.toString()
@@ -183,11 +204,30 @@ internal class Prescriber(private val input: EngineInput) {
             }
         }
 
+        // 가장 최근 기록이 근거에서 빠졌고(평소와 너무 다른 무게, 교체하며 남은 숫자) 처방이 그보다 10% 넘게 가벼우면 그 까닭을 말한다.
+        val dropped = ev.discardedLatest(id)?.takeIf { it.discard != Discard.LOW && load < it.load * 0.9 - EPS && base?.workingWeight != true }
+        if (dropped != null && code !in EXPLAINED_DROPS) {
+            code = ReasonCode.TOO_HEAVY_DOWN
+            params["variant"] = "unverified"
+            params["record"] = kg(dropped.load)
+            params["load"] = kg(load)
+        }
+
+        val tappedLoad = if (dropped == null) ev.tappedLatest(id)?.takeIf { load < it * 0.9 - EPS && base?.workingWeight != true } else null
+        if (tappedLoad != null && code !in EXPLAINED_DROPS) {
+            code = ReasonCode.TOO_HEAVY_DOWN
+            params["variant"] = "tapped"
+            params["record"] = kg(tappedLoad)
+            params["load"] = kg(load)
+        }
+
         target = target.coerceIn(1, Progression.MAX_TARGET)
         val up1 = ladder.up(load)
         val hi = max(Load.repHi(lo, load, up1), target)
-        val easy = ladder.up(load, 2)?.takeIf { it <= load * 1.2 + EPS } ?: up1
-        val hard = ladder.lowerBy(load, 0.10)
+        // 첫 세트 확인의 두 갈래. 무게를 찾는 중이면 "쉬웠다"에 크게 올리고, 한 칸이 너무 크면(5kg 핀의 5 → 10kg) 그 자리에서는 옮기지 않는다.
+        val easy = (if (finding) Progression.raiseWithin(ladder, load, max(FIRST_SET_FINDING_RATIO, min(Progression.TOWARD_PRIOR_RATIO, prior / load))) else ladder.up(load, 2)?.takeIf { it <= load * 1.2 + EPS } ?: up1)
+            ?.takeIf { it <= load * FIRST_SET_MAX_RATIO + EPS || (coldPlanned != null && it <= coldPlanned * 1.03 + EPS) }
+        val hard = Progression.lowerWithin(ladder, load, load * 0.90)
         val loadKg = space.fromEff(load)
         val neighbors = listOfNotNull(up1, ladder.down(load)).map { space.fromEff(it) }
         val warmups = if (warmup && p.role == Role.MAIN) Load.warmups(p, ladder, load, profile.age).map { Warmup(space.fromEff(it.first), it.second) } else emptyList()
@@ -309,7 +349,7 @@ internal class Prescriber(private val input: EngineInput) {
         val lastDate = real.lastOrNull()?.date
         val latestReal = real.lastOrNull()
         val base = Progression.baseSession(accepted, Rules.repLo(p.role, profile), today)
-        val suspect = latestReal?.takeIf { it.discard == Discard.PEER && base?.workingWeight != true }
+        val suspect = latestReal?.takeIf { (it.discard == Discard.PEER || it.discard == Discard.COPY) && base?.workingWeight != true }
             ?: all.lastOrNull()?.takeIf { base == null }
         if (suspect != null) {
             // 근거에서 뺀 기록을 그대로 보여 주고 확인을 받는다("한 손 기준이 맞나요?").
@@ -328,6 +368,21 @@ internal class Prescriber(private val input: EngineInput) {
     companion object {
         /** 이 안에 그 종목을 했으면 [A] 지난번에서 한 걸음, 아니면 [B]. */
         const val RECENT_DAYS = 28L
+        /** 같은 계열을 최근에 했다면 이 종목이 이만큼 오래돼도 올리는 걸음은 잇는다. */
+        const val STALE_DAYS = 84L
+        const val FINDING_SESSIONS = 6
         const val BELOW_LADDER_RATIO = 0.85
+        /** 첫 처방은 이미 계산값보다 36% 가볍게 낸 값이라, 가장 가벼운 칸이 무겁다는 판정은 조금 더 너그럽게 한다(계산값의 약 51% 미만). */
+        const val COLD_BELOW_LADDER_RATIO = 0.80
+        /** 근거 없는 첫 처방을 계산값에서 더 낮추는 비율(13장 5-2). */
+        const val BLIND_DISCOUNT = 0.36
+        /** 같은 계열 기록에서 환산한 첫 처방을 더 낮추는 비율(환산 비율은 종목·기구마다 ±20% 빗나간다). */
+        const val TRANSFER_DISCOUNT = 0.10
+        /** 자기 신고 수준을 첫 처방에 반영하는 정도(1 = 표 그대로, 0 = 초보와 같게). */
+        const val LEVEL_TRUST = 0.42
+        /** 무게를 찾는 중 첫 세트가 쉬웠을 때 그 자리에서 올리는 비율. */
+        const val FIRST_SET_FINDING_RATIO = 1.35
+        const val FIRST_SET_MAX_RATIO = 1.5
+        private val EXPLAINED_DROPS = setOf(ReasonCode.RETURN_AFTER_BREAK, ReasonCode.TOO_HEAVY_DOWN, ReasonCode.STALL_RESET, ReasonCode.USER_SET)
     }
 }

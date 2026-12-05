@@ -43,10 +43,15 @@ class Reco3ProgressionTest {
     }
 
     @Test
-    fun `쉬웠다고 하면 한 칸 올린다 — 맞추는 중(기록 2회 이하)에는 두 칸`() {
-        val calibrating = next(S("2026-12-02", 40.0, 10, effort = Effort.EASY))
-        assertEquals(ReasonCode.EASY_UP, calibrating.reason.code)
-        assertEquals(45.0, calibrating.loadKg)
+    fun `쉬웠다고 하면 10퍼센트 안에서 올린다 — 첫 세트도 끝도 쉬웠으면 크게`() {
+        // 13장 5-3: "쉬웠다" 한 번은 잘못 누른 것일 수 있어 10% 안(최소 한 칸). 두 신호가 겹치면 아직 무게를 찾는 중이다 → 35% 안.
+        val once = next(S("2026-12-02", 40.0, 10, effort = Effort.EASY))
+        assertEquals(ReasonCode.EASY_UP, once.reason.code)
+        assertEquals(42.5, once.loadKg)
+        val twice = next(S("2026-12-02", 40.0, 10, effort = Effort.EASY, first = Effort.EASY))
+        assertEquals(ReasonCode.EASY_UP, twice.reason.code)
+        assertEquals(52.5, twice.loadKg)
+        assertTrue(twice.askFirstSet)
         val settled = next(S("2026-11-26", 40.0, 10), S("2026-11-29", 40.0, 11), S("2026-12-02", 40.0, 12, effort = Effort.EASY))
         assertEquals(ReasonCode.EASY_UP, settled.reason.code)
         assertEquals(42.5, settled.loadKg)
@@ -86,10 +91,11 @@ class Reco3ProgressionTest {
     }
 
     @Test
-    fun `힘들었고 목표도 못 채웠으면 10퍼센트 낮춘다`() {
+    fun `힘들었고 첫 세트부터 목표를 못 채웠으면 첫 세트 횟수로 계산한 무게로 낮춘다`() {
+        // 13장 5-1: 고정 10% 가 아니라 한 만큼으로 계산한다. 40kg × 10회가 한계 → 10회를 여유 2회로 할 무게 38.1kg → 37.5kg.
         val rx = next(S("2026-12-02", 40.0, 10, target = 12, effort = Effort.HARD))
         assertEquals(ReasonCode.TOO_HEAVY_DOWN, rx.reason.code)
-        assertEquals(35.0, rx.loadKg)
+        assertEquals(37.5, rx.loadKg)
         assertEquals(10, rx.targetReps)
     }
 

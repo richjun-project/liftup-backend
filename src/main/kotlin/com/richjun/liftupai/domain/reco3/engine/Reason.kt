@@ -31,6 +31,7 @@ object ReasonText {
                     "bw_top", "hold_top" -> "가장 높은 단계까지 왔어요. 오늘도 ${v("target")}$unit 유지해요"
                     "quiet" -> "지난번 ${v("load")} × ${v("reps")}회 성공 → 같은 무게로 ${v("target")}회"
                     "top" -> "지난번 ${v("load")} × ${v("reps")}회 성공 → 가장 무거운 칸이라 ${v("target")}회로"
+                    "coarse" -> "쉬웠다고 하셨지만 다음 칸이 한참 무거워요 → 같은 무게로 ${v("target")}회까지 늘려요"
                     else -> "지난번 ${v("load")} × ${v("reps")}회 성공 → 오늘은 ${v("target")}회"
                 }
                 ReasonCode.PROGRESS_LOAD -> when (variant) {
@@ -48,6 +49,9 @@ object ReasonText {
                 ReasonCode.RETRY -> "지난번 ${v("reps")}${unit}까지 했어요. 오늘 ${v("target")}${unit}에 다시 도전"
                 ReasonCode.TOO_HEAVY_DOWN -> when (variant) {
                     "no_lower" -> "지난번 무게가 무거웠어요 → 가장 가벼운 칸이라 ${v("target")}회만 목표로 해요"
+                    "coarse" -> "지난번 무게가 무거웠어요 → 한 칸 내리면 너무 가벼워서, 같은 무게로 ${v("target")}회만 목표로 해요"
+                    "unverified" -> "지난번에 적힌 ${v("record")}은 평소 무게와 차이가 커서 계산에서 뺐어요 → 오늘은 ${v("load")}. 그 무게가 맞다면 '내 무게'에 알려 주세요"
+                    "tapped" -> "지난번 ${v("record")} 기록은 몇 초 만에 눌린 것이라 운동 기록으로 치지 않았어요 → 오늘은 ${v("load")}. 그 무게가 맞다면 '내 무게'에 알려 주세요"
                     "bw_down" -> "지난번 동작이 아직 어려웠어요 → 한 단계 쉬운 ${v("exercise")}부터 해요"
                     "bw_tempo_off" -> "천천히 내려가기가 아직 어려웠어요 → 평소 속도로 ${v("target")}회부터"
                     else -> "지난번 무게가 무거웠어요 → ${v("load")}로 낮춰 자세부터"
@@ -79,6 +83,7 @@ object ReasonText {
                     "bw_top", "hold_top" -> "いちばん上の段階まで来ました。今日も ${v("target")}$unit をキープ"
                     "quiet" -> "前回 ${v("load")} × ${v("reps")}回 達成 → 同じ重さで ${v("target")}回"
                     "top" -> "前回 ${v("load")} × ${v("reps")}回 達成 → いちばん重い設定なので ${v("target")}回に"
+                    "coarse" -> "楽だったとのことですが、次の重さはかなり重くなります → 同じ重さで ${v("target")}回まで増やします"
                     else -> "前回 ${v("load")} × ${v("reps")}回 達成 → 今日は ${v("target")}回"
                 }
                 ReasonCode.PROGRESS_LOAD -> when (variant) {
@@ -96,6 +101,9 @@ object ReasonText {
                 ReasonCode.RETRY -> "前回は ${v("reps")}${unit}まででした。今日は ${v("target")}${unit}に再挑戦"
                 ReasonCode.TOO_HEAVY_DOWN -> when (variant) {
                     "no_lower" -> "前回は重すぎました → いちばん軽い設定なので ${v("target")}回だけを目標に"
+                    "coarse" -> "前回は重すぎました → 一段下げると軽すぎるので、同じ重さで ${v("target")}回だけを目標に"
+                    "unverified" -> "前回記録された ${v("record")} はふだんの重さと差が大きいため計算から外しました → 今日は ${v("load")}。その重さで合っていれば「マイ重量」で教えてください"
+                    "tapped" -> "前回の ${v("record")} は数秒で押された記録のため、トレーニング記録として数えていません → 今日は ${v("load")}。その重さで合っていれば「マイ重量」で教えてください"
                     "bw_down" -> "前回の動きはまだ難しかったです → 一段階やさしい${v("exercise")}から"
                     "bw_tempo_off" -> "ゆっくり下ろすのはまだ難しかったです → ふつうの速さで ${v("target")}回から"
                     else -> "前回は重すぎました → ${v("load")}に下げてフォームから"
@@ -127,6 +135,7 @@ object ReasonText {
                     "bw_top", "hold_top" -> "You're at the top step. Keep ${v("target")}$unit today"
                     "quiet" -> "Last time you hit ${v("load")} × ${v("reps")} → same weight for ${v("target")} reps"
                     "top" -> "Last time you hit ${v("load")} × ${v("reps")} → that's the heaviest setting, so ${v("target")} reps"
+                    "coarse" -> "You said it was easy, but the next weight is a big jump → same weight, up to ${v("target")} reps"
                     else -> "Last time you hit ${v("load")} × ${v("reps")} → today ${v("target")} reps"
                 }
                 ReasonCode.PROGRESS_LOAD -> when (variant) {
@@ -144,6 +153,9 @@ object ReasonText {
                 ReasonCode.RETRY -> "Last time you got ${v("reps")}$unit. Try ${v("target")}$unit again today"
                 ReasonCode.TOO_HEAVY_DOWN -> when (variant) {
                     "no_lower" -> "Last time was too heavy → it's the lightest setting, so aim for just ${v("target")} reps"
+                    "coarse" -> "Last time was too heavy → one step down would be too light, so same weight, aiming for just ${v("target")} reps"
+                    "unverified" -> "The ${v("record")} logged last time is far from your usual weight, so we left it out → ${v("load")} today. If that weight was right, tell us in My Weights"
+                    "tapped" -> "Last time's ${v("record")} was tapped through in seconds, so it doesn't count as a workout record → ${v("load")} today. If that weight was right, tell us in My Weights"
                     "bw_down" -> "That move was still too hard → start with the easier ${v("exercise")}"
                     "bw_tempo_off" -> "The slow lowering was still too hard → normal speed, starting at ${v("target")} reps"
                     else -> "Last time was too heavy → down to ${v("load")} to build your form"
