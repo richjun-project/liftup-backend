@@ -1,0 +1,1421 @@
+{
+ "version": 1,
+ "note": "scripts/reco3/gen_exercise_load.py 가 만든 파일. 직접 고치지 말고 스크립트의 표를 고친다.",
+ "exercises": [
+  {
+   "slug": "ab-mat-sit-up",
+   "family": "CORE",
+   "loadUnit": "NONE",
+   "role": "CORE"
+  },
+  {
+   "slug": "abdominal-crunches",
+   "family": "CORE",
+   "loadUnit": "NONE",
+   "role": "CORE"
+  },
+  {
+   "slug": "alternating-oblique-sit-ups",
+   "family": "CORE",
+   "loadUnit": "NONE",
+   "role": "CORE"
+  },
+  {
+   "slug": "archer-push-up",
+   "family": "PUSH_H",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "PUSH",
+   "bwRank": 7
+  },
+  {
+   "slug": "assisted-dip-machine",
+   "family": "PUSH_H",
+   "loadUnit": "ASSIST",
+   "role": "ACCESSORY",
+   "ratio": 1.2,
+   "ladder": "ASSIST",
+   "contributes": false
+  },
+  {
+   "slug": "assisted-pull-up",
+   "family": "PULL_V",
+   "loadUnit": "ASSIST",
+   "role": "ACCESSORY",
+   "ratio": 1.0,
+   "ladder": "ASSIST"
+  },
+  {
+   "slug": "assisted-pull-up-wide-grip",
+   "family": "PULL_V",
+   "loadUnit": "ASSIST",
+   "role": "ACCESSORY",
+   "ratio": 1.0,
+   "ladder": "ASSIST"
+  },
+  {
+   "slug": "back-extension-machine",
+   "family": "HINGE",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY"
+  },
+  {
+   "slug": "band-assisted-chin-up-from-knee",
+   "family": "PULL_V",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "PULL_BAR",
+   "bwRank": 4
+  },
+  {
+   "slug": "band-close-grip-row",
+   "family": "PULL_H",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY"
+  },
+  {
+   "slug": "barbell-bench-press",
+   "family": "PUSH_H",
+   "loadUnit": "TOTAL",
+   "role": "MAIN",
+   "ratio": 1.0,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "barbell-bench-press-decline",
+   "family": "PUSH_H",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 1.05,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "barbell-bent-over-row-pronated-grip",
+   "family": "PULL_H",
+   "loadUnit": "TOTAL",
+   "role": "MAIN",
+   "ratio": 1.0,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "barbell-bent-over-row-supinated-grip",
+   "family": "PULL_H",
+   "loadUnit": "TOTAL",
+   "role": "MAIN",
+   "ratio": 1.0,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "barbell-biceps-curl",
+   "family": "BICEPS",
+   "loadUnit": "TOTAL",
+   "role": "ISOLATION",
+   "ratio": 1.0,
+   "ladder": "EZ_BAR"
+  },
+  {
+   "slug": "barbell-close-grip-bench-press",
+   "family": "PUSH_H",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 0.9,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "barbell-deadlift",
+   "family": "HINGE",
+   "loadUnit": "TOTAL",
+   "role": "MAIN",
+   "ratio": 1.0,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "barbell-front-raise",
+   "family": "DELT_RAISE",
+   "loadUnit": "TOTAL",
+   "role": "ISOLATION",
+   "ratio": 2.2,
+   "ladder": "EZ_BAR"
+  },
+  {
+   "slug": "barbell-front-squats",
+   "family": "SQUAT",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 0.82,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "barbell-full-squat",
+   "family": "SQUAT",
+   "loadUnit": "TOTAL",
+   "role": "MAIN",
+   "ratio": 1.0,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "barbell-glute-bridge",
+   "family": "HINGE",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 1.05,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "barbell-good-morning",
+   "family": "HINGE",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 0.45,
+   "ladder": "BARBELL",
+   "contributes": false
+  },
+  {
+   "slug": "barbell-hip-thrust",
+   "family": "HINGE",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 1.0,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "barbell-incline-bench-press",
+   "family": "PUSH_H",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 0.82,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "barbell-low-bar-squat",
+   "family": "SQUAT",
+   "loadUnit": "TOTAL",
+   "role": "MAIN",
+   "ratio": 1.05,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "barbell-lunge",
+   "family": "SQUAT",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 0.55,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "barbell-lying-triceps-skull-crusher",
+   "family": "TRICEPS",
+   "loadUnit": "TOTAL",
+   "role": "ISOLATION",
+   "ratio": 0.75,
+   "ladder": "EZ_BAR"
+  },
+  {
+   "slug": "barbell-preacher-curl",
+   "family": "BICEPS",
+   "loadUnit": "TOTAL",
+   "role": "ISOLATION",
+   "ratio": 0.85,
+   "ladder": "EZ_BAR"
+  },
+  {
+   "slug": "barbell-rollout",
+   "family": "CORE",
+   "loadUnit": "TOTAL",
+   "role": "CORE",
+   "ratio": 1.5,
+   "ladder": "BARBELL",
+   "contributes": false
+  },
+  {
+   "slug": "barbell-romanian-deadlift",
+   "family": "HINGE",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 0.75,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "barbell-seated-overhead-press",
+   "family": "PUSH_V",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 1.0,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "barbell-shrugs",
+   "family": "PULL_H",
+   "loadUnit": "TOTAL",
+   "role": "ISOLATION",
+   "ratio": 1.3,
+   "ladder": "BARBELL",
+   "contributes": false
+  },
+  {
+   "slug": "barbell-split-squat",
+   "family": "SQUAT",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 0.55,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "barbell-standing-military-press",
+   "family": "PUSH_V",
+   "loadUnit": "TOTAL",
+   "role": "MAIN",
+   "ratio": 1.0,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "barbell-stiff-leg-deadlift",
+   "family": "HINGE",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 0.7,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "barbell-sumo-deadlift",
+   "family": "HINGE",
+   "loadUnit": "TOTAL",
+   "role": "MAIN",
+   "ratio": 1.0,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "barbell-upright-row",
+   "family": "PUSH_V",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 0.7,
+   "ladder": "EZ_BAR",
+   "contributes": false
+  },
+  {
+   "slug": "barbell-wide-bench-press",
+   "family": "PUSH_H",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 0.95,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "bent-knee-lying-twist",
+   "family": "CORE",
+   "loadUnit": "NONE",
+   "role": "CORE"
+  },
+  {
+   "slug": "bent-over-rear-delt-fly-dumbbell",
+   "family": "DELT_RAISE",
+   "loadUnit": "PER_HAND",
+   "role": "ISOLATION",
+   "ratio": 0.8,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "biceps-curl-cable",
+   "family": "BICEPS",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 1.0,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "biceps-curl-resistance-band",
+   "family": "BICEPS",
+   "loadUnit": "NONE",
+   "role": "ISOLATION"
+  },
+  {
+   "slug": "bird-dog",
+   "family": "CORE",
+   "loadUnit": "NONE",
+   "role": "CORE"
+  },
+  {
+   "slug": "bodyweight-forward-lunge",
+   "family": "SQUAT",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "SQUAT",
+   "bwRank": 3
+  },
+  {
+   "slug": "bodyweight-glute-bridge",
+   "family": "HINGE",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "HIP",
+   "bwRank": 1
+  },
+  {
+   "slug": "bodyweight-hip-thrust",
+   "family": "HINGE",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "HIP",
+   "bwRank": 3
+  },
+  {
+   "slug": "bodyweight-rear-lunge",
+   "family": "SQUAT",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "SQUAT",
+   "bwRank": 4
+  },
+  {
+   "slug": "bodyweight-single-leg-deadlift",
+   "family": "HINGE",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY"
+  },
+  {
+   "slug": "bodyweight-squat",
+   "family": "SQUAT",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "SQUAT",
+   "bwRank": 2
+  },
+  {
+   "slug": "bodyweight-standing-calf-raise",
+   "family": "CALF",
+   "loadUnit": "NONE",
+   "role": "ISOLATION"
+  },
+  {
+   "slug": "bodyweight-wall-squat",
+   "family": "SQUAT",
+   "loadUnit": "TIME",
+   "role": "ACCESSORY"
+  },
+  {
+   "slug": "bulgarian-split-squat",
+   "family": "SQUAT",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "SQUAT",
+   "bwRank": 5
+  },
+  {
+   "slug": "burpee",
+   "family": "CONDITIONING",
+   "loadUnit": "NONE",
+   "role": "CARDIO"
+  },
+  {
+   "slug": "cable-bar-lateral-pulldown",
+   "family": "PULL_V",
+   "loadUnit": "STACK",
+   "role": "ACCESSORY",
+   "ratio": 1.0,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "cable-close-grip-front-lat-pulldown",
+   "family": "PULL_V",
+   "loadUnit": "STACK",
+   "role": "ACCESSORY",
+   "ratio": 1.0,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "cable-crunch",
+   "family": "CORE",
+   "loadUnit": "STACK",
+   "role": "CORE",
+   "ratio": 1.0,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "cable-face-pull",
+   "family": "DELT_RAISE",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 3.0,
+   "ladder": "STACK",
+   "contributes": false
+  },
+  {
+   "slug": "cable-lateral-raises",
+   "family": "DELT_RAISE",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 0.9,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "cable-low-seated-row",
+   "family": "PULL_H",
+   "loadUnit": "STACK",
+   "role": "ACCESSORY",
+   "ratio": 1.05,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "cable-middle-fly",
+   "family": "CHEST_FLY",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 1.0,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "cable-overhead-extension-rope",
+   "family": "TRICEPS",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 0.75,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "cable-preacher-curl",
+   "family": "BICEPS",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 0.9,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "cable-pulldown",
+   "family": "PULL_V",
+   "loadUnit": "STACK",
+   "role": "ACCESSORY",
+   "ratio": 1.0,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "cable-pushdown",
+   "family": "TRICEPS",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 1.0,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "cable-rear-delt-fly",
+   "family": "DELT_RAISE",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 0.8,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "cable-reverse-grip-pushdown",
+   "family": "TRICEPS",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 0.75,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "cable-rope-hammer-curl",
+   "family": "BICEPS",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 1.0,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "cable-seated-row",
+   "family": "PULL_H",
+   "loadUnit": "STACK",
+   "role": "ACCESSORY",
+   "ratio": 1.05,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "cable-seated-row-with-v-bar",
+   "family": "PULL_H",
+   "loadUnit": "STACK",
+   "role": "ACCESSORY",
+   "ratio": 1.05,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "cable-straight-arm-pulldown",
+   "family": "PULL_V",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 0.4,
+   "ladder": "STACK",
+   "contributes": false
+  },
+  {
+   "slug": "cable-triceps-rope-pushdown",
+   "family": "TRICEPS",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 0.9,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "cable-twist",
+   "family": "CORE",
+   "loadUnit": "STACK",
+   "role": "CORE",
+   "ratio": 0.5,
+   "ladder": "STACK",
+   "contributes": false
+  },
+  {
+   "slug": "chair-elevated-single-leg-glute-bridge",
+   "family": "HINGE",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "HIP",
+   "bwRank": 2
+  },
+  {
+   "slug": "chest-dip-machine",
+   "family": "PUSH_H",
+   "loadUnit": "STACK",
+   "role": "ACCESSORY",
+   "ratio": 1.1,
+   "ladder": "STACK",
+   "contributes": false
+  },
+  {
+   "slug": "chest-dip-on-bench",
+   "family": "PUSH_H",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY"
+  },
+  {
+   "slug": "chest-press-front-resistance-band",
+   "family": "PUSH_H",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY"
+  },
+  {
+   "slug": "chest-press-machine",
+   "family": "PUSH_H",
+   "loadUnit": "STACK",
+   "role": "ACCESSORY",
+   "ratio": 1.0,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "chin-up",
+   "family": "PULL_V",
+   "loadUnit": "NONE",
+   "role": "MAIN",
+   "bwLadder": "PULL_BAR",
+   "bwRank": 5
+  },
+  {
+   "slug": "chin-up-isometric-and-negative",
+   "family": "PULL_V",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "PULL_BAR",
+   "bwRank": 3
+  },
+  {
+   "slug": "close-grip-push-up",
+   "family": "PUSH_H",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "PUSH",
+   "bwRank": 5
+  },
+  {
+   "slug": "cossack-squat",
+   "family": "SQUAT",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY"
+  },
+  {
+   "slug": "counterbalanced-skater-squat",
+   "family": "SQUAT",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "SQUAT",
+   "bwRank": 6
+  },
+  {
+   "slug": "curtsy-lunge-bodyweight",
+   "family": "SQUAT",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY"
+  },
+  {
+   "slug": "dead-bug",
+   "family": "CORE",
+   "loadUnit": "NONE",
+   "role": "CORE",
+   "bwLadder": "CORE",
+   "bwRank": 1
+  },
+  {
+   "slug": "decline-push-up",
+   "family": "PUSH_H",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "PUSH",
+   "bwRank": 6
+  },
+  {
+   "slug": "decline-sit-up",
+   "family": "CORE",
+   "loadUnit": "NONE",
+   "role": "CORE"
+  },
+  {
+   "slug": "deep-push-up",
+   "family": "PUSH_H",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "PUSH",
+   "bwRank": 5
+  },
+  {
+   "slug": "diamond-push-up",
+   "family": "PUSH_H",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "PUSH",
+   "bwRank": 5
+  },
+  {
+   "slug": "donkey-kicks-bodyweight",
+   "family": "HINGE",
+   "loadUnit": "NONE",
+   "role": "ISOLATION"
+  },
+  {
+   "slug": "dumbbell-alternate-shoulder-press",
+   "family": "PUSH_V",
+   "loadUnit": "PER_HAND",
+   "role": "ACCESSORY",
+   "ratio": 0.4,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-bench-press",
+   "family": "PUSH_H",
+   "loadUnit": "PER_HAND",
+   "role": "ACCESSORY",
+   "ratio": 0.4,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-bent-over-face-pull",
+   "family": "DELT_RAISE",
+   "loadUnit": "PER_HAND",
+   "role": "ISOLATION",
+   "ratio": 0.9,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-bent-over-row",
+   "family": "PULL_H",
+   "loadUnit": "PER_HAND",
+   "role": "ACCESSORY",
+   "ratio": 0.42,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-curls",
+   "family": "BICEPS",
+   "loadUnit": "PER_HAND",
+   "role": "ISOLATION",
+   "ratio": 0.42,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-decline-bench-press",
+   "family": "PUSH_H",
+   "loadUnit": "PER_HAND",
+   "role": "ACCESSORY",
+   "ratio": 0.42,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-fly-flat-bench",
+   "family": "CHEST_FLY",
+   "loadUnit": "PER_HAND",
+   "role": "ISOLATION",
+   "ratio": 1.0,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-front-raise",
+   "family": "DELT_RAISE",
+   "loadUnit": "PER_HAND",
+   "role": "ISOLATION",
+   "ratio": 1.0,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-front-squat",
+   "family": "SQUAT",
+   "loadUnit": "PER_HAND",
+   "role": "ACCESSORY",
+   "ratio": 0.22,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-goblet-squat",
+   "family": "SQUAT",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 0.35,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-hammer-curl",
+   "family": "BICEPS",
+   "loadUnit": "PER_HAND",
+   "role": "ISOLATION",
+   "ratio": 0.45,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-hip-thrust",
+   "family": "HINGE",
+   "loadUnit": "PER_HAND",
+   "role": "ACCESSORY",
+   "ratio": 0.3,
+   "ladder": "DUMBBELL",
+   "contributes": false
+  },
+  {
+   "slug": "dumbbell-incline-bench-press",
+   "family": "PUSH_H",
+   "loadUnit": "PER_HAND",
+   "role": "ACCESSORY",
+   "ratio": 0.34,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-incline-fly",
+   "family": "CHEST_FLY",
+   "loadUnit": "PER_HAND",
+   "role": "ISOLATION",
+   "ratio": 0.9,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-incline-row",
+   "family": "PULL_H",
+   "loadUnit": "PER_HAND",
+   "role": "ACCESSORY",
+   "ratio": 0.4,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-lunge",
+   "family": "SQUAT",
+   "loadUnit": "PER_HAND",
+   "role": "ACCESSORY",
+   "ratio": 0.2,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-lying-triceps-extension",
+   "family": "TRICEPS",
+   "loadUnit": "PER_HAND",
+   "role": "ISOLATION",
+   "ratio": 0.28,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-one-arm-row-rack-support",
+   "family": "PULL_H",
+   "loadUnit": "PER_HAND",
+   "role": "ACCESSORY",
+   "ratio": 0.5,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-rear-lunge",
+   "family": "SQUAT",
+   "loadUnit": "PER_HAND",
+   "role": "ACCESSORY",
+   "ratio": 0.2,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-reverse-fly",
+   "family": "DELT_RAISE",
+   "loadUnit": "PER_HAND",
+   "role": "ISOLATION",
+   "ratio": 0.8,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-romanian-deadlift",
+   "family": "HINGE",
+   "loadUnit": "PER_HAND",
+   "role": "ACCESSORY",
+   "ratio": 0.3,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-seated-bench-extension",
+   "family": "TRICEPS",
+   "loadUnit": "PER_HAND",
+   "role": "ISOLATION",
+   "ratio": 0.5,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-seated-curl",
+   "family": "BICEPS",
+   "loadUnit": "PER_HAND",
+   "role": "ISOLATION",
+   "ratio": 0.42,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-seated-lateral-raise",
+   "family": "DELT_RAISE",
+   "loadUnit": "PER_HAND",
+   "role": "ISOLATION",
+   "ratio": 0.95,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-seated-shoulder-press",
+   "family": "PUSH_V",
+   "loadUnit": "PER_HAND",
+   "role": "ACCESSORY",
+   "ratio": 0.4,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-shrugs",
+   "family": "PULL_H",
+   "loadUnit": "PER_HAND",
+   "role": "ISOLATION",
+   "ratio": 0.55,
+   "ladder": "DUMBBELL",
+   "contributes": false
+  },
+  {
+   "slug": "dumbbell-single-arm-row",
+   "family": "PULL_H",
+   "loadUnit": "PER_HAND",
+   "role": "ACCESSORY",
+   "ratio": 0.5,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-split-squat",
+   "family": "SQUAT",
+   "loadUnit": "PER_HAND",
+   "role": "ACCESSORY",
+   "ratio": 0.2,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-squats",
+   "family": "SQUAT",
+   "loadUnit": "PER_HAND",
+   "role": "ACCESSORY",
+   "ratio": 0.25,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-standing-calf-raise",
+   "family": "CALF",
+   "loadUnit": "PER_HAND",
+   "role": "ISOLATION",
+   "ratio": 0.3,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-standing-overhead-press",
+   "family": "PUSH_V",
+   "loadUnit": "PER_HAND",
+   "role": "ACCESSORY",
+   "ratio": 0.4,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-standing-triceps-extension",
+   "family": "TRICEPS",
+   "loadUnit": "PER_HAND",
+   "role": "ISOLATION",
+   "ratio": 0.5,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "dumbbell-static-lunge",
+   "family": "SQUAT",
+   "loadUnit": "PER_HAND",
+   "role": "ACCESSORY",
+   "ratio": 0.2,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "ez-barbell-curl",
+   "family": "BICEPS",
+   "loadUnit": "TOTAL",
+   "role": "ISOLATION",
+   "ratio": 1.0,
+   "ladder": "EZ_BAR"
+  },
+  {
+   "slug": "fire-hydrant-bodyweight",
+   "family": "HINGE",
+   "loadUnit": "NONE",
+   "role": "ISOLATION"
+  },
+  {
+   "slug": "glute-bridge-with-abduction-bodyweight",
+   "family": "HINGE",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "HIP",
+   "bwRank": 1
+  },
+  {
+   "slug": "glute-kickback-machine",
+   "family": "HINGE",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 0.25,
+   "ladder": "STACK",
+   "contributes": false
+  },
+  {
+   "slug": "goblet-kettlebell-squats",
+   "family": "SQUAT",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 0.35,
+   "ladder": "KETTLEBELL"
+  },
+  {
+   "slug": "hack-squat-machine",
+   "family": "SQUAT",
+   "loadUnit": "STACK",
+   "role": "ACCESSORY",
+   "ratio": 1.2,
+   "ladder": "PLATE"
+  },
+  {
+   "slug": "hanging-knee-raises",
+   "family": "CORE",
+   "loadUnit": "NONE",
+   "role": "CORE"
+  },
+  {
+   "slug": "high-plank",
+   "family": "CORE",
+   "loadUnit": "TIME",
+   "role": "CORE",
+   "bwLadder": "CORE",
+   "bwRank": 2
+  },
+  {
+   "slug": "hip-adductor-machine",
+   "family": "SQUAT",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 0.45,
+   "ladder": "STACK",
+   "contributes": false
+  },
+  {
+   "slug": "hollow-hold",
+   "family": "CORE",
+   "loadUnit": "TIME",
+   "role": "CORE",
+   "bwLadder": "CORE",
+   "bwRank": 4
+  },
+  {
+   "slug": "incline-dumbbell-curl",
+   "family": "BICEPS",
+   "loadUnit": "PER_HAND",
+   "role": "ISOLATION",
+   "ratio": 0.36,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "incline-push-up",
+   "family": "PUSH_H",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "PUSH",
+   "bwRank": 2
+  },
+  {
+   "slug": "inverted-row",
+   "family": "PULL_H",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "PULL_NOBAR",
+   "bwRank": 3
+  },
+  {
+   "slug": "inverted-rows-on-smith-machine",
+   "family": "PULL_H",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "PULL_NOBAR",
+   "bwRank": 3
+  },
+  {
+   "slug": "iso-lateral-shoulder-press-both-arms",
+   "family": "PUSH_V",
+   "loadUnit": "STACK",
+   "role": "ACCESSORY",
+   "ratio": 1.05,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "jump-squats-bodyweight",
+   "family": "CONDITIONING",
+   "loadUnit": "NONE",
+   "role": "CARDIO"
+  },
+  {
+   "slug": "jumping-jack",
+   "family": "CONDITIONING",
+   "loadUnit": "NONE",
+   "role": "CARDIO"
+  },
+  {
+   "slug": "kettlebell-swing",
+   "family": "HINGE",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 0.25,
+   "ladder": "KETTLEBELL",
+   "contributes": false
+  },
+  {
+   "slug": "knee-push-up",
+   "family": "PUSH_H",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "PUSH",
+   "bwRank": 3
+  },
+  {
+   "slug": "lateral-raises-dumbbell",
+   "family": "DELT_RAISE",
+   "loadUnit": "PER_HAND",
+   "role": "ISOLATION",
+   "ratio": 1.0,
+   "ladder": "DUMBBELL"
+  },
+  {
+   "slug": "leg-extension-machine",
+   "family": "KNEE_EXT",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 1.0,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "leg-press-machine-close-stance",
+   "family": "SQUAT",
+   "loadUnit": "STACK",
+   "role": "ACCESSORY",
+   "ratio": 1.9,
+   "ladder": "PLATE"
+  },
+  {
+   "slug": "leg-press-machine-normal-stance",
+   "family": "SQUAT",
+   "loadUnit": "STACK",
+   "role": "ACCESSORY",
+   "ratio": 2.0,
+   "ladder": "PLATE"
+  },
+  {
+   "slug": "leg-raises-straight-legs",
+   "family": "CORE",
+   "loadUnit": "NONE",
+   "role": "CORE"
+  },
+  {
+   "slug": "lunge-reverse-with-resistance-band",
+   "family": "SQUAT",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY"
+  },
+  {
+   "slug": "lying-back-extension",
+   "family": "HINGE",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY"
+  },
+  {
+   "slug": "lying-leg-curl-machine",
+   "family": "KNEE_FLEX",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 1.0,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "lying-leg-raise",
+   "family": "CORE",
+   "loadUnit": "NONE",
+   "role": "CORE"
+  },
+  {
+   "slug": "machine-lateral-raise",
+   "family": "DELT_RAISE",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 3.0,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "mountain-climbers",
+   "family": "CORE",
+   "loadUnit": "NONE",
+   "role": "CORE"
+  },
+  {
+   "slug": "overhead-extension-resistance-band-both-arms",
+   "family": "TRICEPS",
+   "loadUnit": "NONE",
+   "role": "ISOLATION"
+  },
+  {
+   "slug": "pec-deck-fly-machine",
+   "family": "CHEST_FLY",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 3.2,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "pike-push-up",
+   "family": "PUSH_V",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY"
+  },
+  {
+   "slug": "plank-on-elbows",
+   "family": "CORE",
+   "loadUnit": "TIME",
+   "role": "CORE",
+   "bwLadder": "CORE",
+   "bwRank": 2
+  },
+  {
+   "slug": "preacher-curl-machine",
+   "family": "BICEPS",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 1.0,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "pull-up-normal-grip",
+   "family": "PULL_V",
+   "loadUnit": "NONE",
+   "role": "MAIN",
+   "bwLadder": "PULL_BAR",
+   "bwRank": 5
+  },
+  {
+   "slug": "pull-up-wide-grip",
+   "family": "PULL_V",
+   "loadUnit": "NONE",
+   "role": "MAIN",
+   "bwLadder": "PULL_BAR",
+   "bwRank": 6
+  },
+  {
+   "slug": "push-ups-bodyweight",
+   "family": "PUSH_H",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "PUSH",
+   "bwRank": 4
+  },
+  {
+   "slug": "resistance-band-face-pull",
+   "family": "DELT_RAISE",
+   "loadUnit": "NONE",
+   "role": "ISOLATION"
+  },
+  {
+   "slug": "resistance-band-glute-bridge",
+   "family": "HINGE",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY"
+  },
+  {
+   "slug": "resistance-band-leg-curl",
+   "family": "KNEE_FLEX",
+   "loadUnit": "NONE",
+   "role": "ISOLATION"
+  },
+  {
+   "slug": "resistance-band-pull-apart",
+   "family": "DELT_RAISE",
+   "loadUnit": "NONE",
+   "role": "ISOLATION"
+  },
+  {
+   "slug": "resistance-band-squat",
+   "family": "SQUAT",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY"
+  },
+  {
+   "slug": "russian-twist",
+   "family": "CORE",
+   "loadUnit": "NONE",
+   "role": "CORE"
+  },
+  {
+   "slug": "seated-calf-machine",
+   "family": "CALF",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 0.6,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "seated-leg-curl-machine",
+   "family": "KNEE_FLEX",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 1.05,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "seated-row-machine",
+   "family": "PULL_H",
+   "loadUnit": "STACK",
+   "role": "ACCESSORY",
+   "ratio": 1.05,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "seated-shoulder-press-barbell",
+   "family": "PUSH_V",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 1.0,
+   "ladder": "BARBELL"
+  },
+  {
+   "slug": "shoulder-press-machine",
+   "family": "PUSH_V",
+   "loadUnit": "STACK",
+   "role": "ACCESSORY",
+   "ratio": 1.05,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "side-lateral-raise-resistance-band",
+   "family": "DELT_RAISE",
+   "loadUnit": "NONE",
+   "role": "ISOLATION"
+  },
+  {
+   "slug": "side-lunges-bodyweight",
+   "family": "SQUAT",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY"
+  },
+  {
+   "slug": "side-plank",
+   "family": "CORE",
+   "loadUnit": "TIME",
+   "role": "CORE",
+   "bwLadder": "CORE",
+   "bwRank": 3
+  },
+  {
+   "slug": "single-kettlebell-deadlift",
+   "family": "HINGE",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 0.45,
+   "ladder": "KETTLEBELL"
+  },
+  {
+   "slug": "smith-machine-bench-press",
+   "family": "PUSH_H",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 0.95,
+   "ladder": "PLATE"
+  },
+  {
+   "slug": "smith-machine-squat",
+   "family": "SQUAT",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 0.95,
+   "ladder": "PLATE"
+  },
+  {
+   "slug": "standing-calf-raise-machine",
+   "family": "CALF",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 1.0,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "standing-y-raise",
+   "family": "PULL_H",
+   "loadUnit": "NONE",
+   "role": "ISOLATION",
+   "bwLadder": "PULL_NOBAR",
+   "bwRank": 2
+  },
+  {
+   "slug": "step-up-on-chair-bodyweight",
+   "family": "SQUAT",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY"
+  },
+  {
+   "slug": "superman",
+   "family": "CORE",
+   "loadUnit": "NONE",
+   "role": "CORE"
+  },
+  {
+   "slug": "superman-pulls",
+   "family": "CORE",
+   "loadUnit": "NONE",
+   "role": "CORE"
+  },
+  {
+   "slug": "t-bar-row",
+   "family": "PULL_H",
+   "loadUnit": "TOTAL",
+   "role": "ACCESSORY",
+   "ratio": 1.0,
+   "ladder": "PLATE",
+   "contributes": false
+  },
+  {
+   "slug": "tricep-extension-machine",
+   "family": "TRICEPS",
+   "loadUnit": "STACK",
+   "role": "ISOLATION",
+   "ratio": 1.0,
+   "ladder": "STACK"
+  },
+  {
+   "slug": "walking-lunge",
+   "family": "SQUAT",
+   "loadUnit": "NONE",
+   "role": "ACCESSORY",
+   "bwLadder": "SQUAT",
+   "bwRank": 4
+  }
+ ]
+}
