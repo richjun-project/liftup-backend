@@ -1,0 +1,333 @@
+package com.richjun.liftupai.domain.reco3.engine
+
+import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/**
+ * 운동 추천 v3 엔진의 진입점. 순수 함수 — 같은 입력이면 같은 출력이고, DB·시계·난수를 읽지 않는다.
+ * 상태를 따로 쌓지 않는다. 처방은 매번 기록(input.history)에서 다시 계산한다.
+ */
+object Reco3 {
+    /** 오늘 할 Day 와 그 처방 전체. dayNumber 를 주면 그 Day 를 처방한다. */
+    fun session(input: EngineInput, dayNumber: Int? = null): SessionRx {
+        val pr = Prescriber(input)
+        val locale = input.profile.locale
+        val queued = Rotation.next(pr.ev, locale)
+        val chosen = dayNumber ?: queued.dayNumber
+        val reason = if (chosen == queued.dayNumber) queued.reason else ReasonText.day(DayReasonCode.USER_PICK, locale)
+        val day = input.plan?.days?.firstOrNull { it.dayNumber == chosen }
+            ?: return SessionRx(RECO3_ENGINE_VERSION, chosen, if (input.plan == null) ReasonText.day(DayReasonCode.NO_PLAN, locale) else reason, emptyList(), emptyList(), 0)
+
+        val catchUp = Rotation.catchUp(pr.ev, day)
+        val planned = day.exercises.sortedBy { it.order }.filter { it.exerciseId != catchUp?.removeExerciseId }
+        // 웜업은 주력 복합 첫 종목에만 붙인다.
+        val firstMain = planned.firstOrNull { pr.ev.profileOf(it.exerciseId)?.role == Role.MAIN }?.exerciseId
+        val out = ArrayList<ExerciseRx>()
+        if (catchUp != null) out += pr.rx(catchUp.exerciseId, catchUp = catchUp, warmup = true)
+        for (pe in planned) out += pr.rx(pe.exerciseId, warmup = pe.exerciseId == firstMain, planned = pe)
+        return SessionRx(
+            engineVersion = RECO3_ENGINE_VERSION, dayNumber = chosen, dayReason = reason, exercises = out,
+            removedExerciseIds = listOfNotNull(catchUp?.removeExerciseId), estimatedMinutes = estimateMinutes(out),
+        )
+    }
+
+    /** 종목 하나의 처방(교체, 종목 추가, 채팅 질문용). 플랜에 없는 종목도 된다. */
+    fun exercise(input: EngineInput, exerciseId: Long): ExerciseRx = Prescriber(input).rx(exerciseId, warmup = true)
+
+    /** 다음에 할 Day 와 이유. */
+    fun nextDay(input: EngineInput): DayChoice = Rotation.next(Evidence(input), input.profile.locale)
+
+    /** 내 무게 화면·통계·채팅용: 기록이 있는 무게 종목마다 엔진이 기준으로 삼는 무게. */
+    fun strength(input: EngineInput): List<StrengthView> = Prescriber(input).strengthViews()
+
+    private fun estimateMinutes(list: List<ExerciseRx>): Int {
+        var sec = 180.0
+        for (x in list) {
+            val work = x.targetSeconds ?: 40
+            sec += x.sets * (work + x.restSeconds) + x.warmups.size * 60 + 30
+        }
+        return ceil(sec / 60.0).toInt()
+    }
+}
+
+/** 한 번의 호출 동안 근거·근력 계산을 공유하며 종목별 처방을 만든다. */
+internal class Prescriber(private val input: EngineInput) {
+    val ev = Evidence(input)
+    val strength = Strength(ev)
+    private val profile = input.profile
+    private val today = input.today
+    private val locale = profile.locale
+
+    fun rx(exerciseId: Long, catchUp: CatchUpPlan? = null, warmup: Boolean = false, planned: PlanExercise? = null): ExerciseRx {
+        val ref = input.exercises[exerciseId]
+            ?: throw IllegalArgumentException("EngineInput.exercises 에 종목 $exerciseId 가 없습니다")
+        val p = input.catalog.resolve(ref)
+        val rx = when (p.loadUnit) {
+            LoadUnit.TIME -> timed(ref, p, planned)
+            LoadUnit.NONE -> bodyweight(ref, p)
+            else -> weighted(ref, p, warmup)
+        }
+        if (catchUp == null) return rx
+        val params = linkedMapOf(
+            "part" to ReasonText.part(catchUp.type, locale), "weeks" to catchUp.weeks.toString(),
+            "exercise" to ref.name, "loadReason" to rx.reason.code.name,
+        )
+        return rx.copy(sets = min(rx.sets, 2), catchUp = true, reason = ReasonText.build(ReasonCode.CATCH_UP, params, locale))
+    }
+
+    // ── 무게 있는 종목 ───────────────────────────────────────────────
+
+    private fun weighted(ref: ExerciseRef, p: LoadProfile, warmup: Boolean): ExerciseRx {
+        val id = ref.id
+        val ratio = p.ratio!!
+        val space = ev.space(p)
+        val ladder = ev.ladder(p)
+        fun kg(eff: Double) = ReasonText.kg(space.fromEff(eff))
+        val lo = Rules.repLo(p.role, profile)
+        val sessions = ev.accepted(id)
+        val last = sessions.lastOrNull()
+        val famLast = ev.familyLastTrained(p.family)
+        val est = strength.estimate(id, p)
+        val conf = strength.confidence(id)
+        val cautious = Rules.isCautiousAge(profile.age)
+        var sets = Rules.sets(p.role, profile, input.context.sessionMinutes, ev.trustedSessionCount)
+        val realCount = sessions.count { !it.workingWeight }
+        // 초보의 스쿼트·데드리프트 첫 4회는 여유를 넉넉히(4.6)
+        val gentle = profile.level == Level.BEGINNER && p.role == Role.MAIN && (p.family == Family.SQUAT || p.family == Family.HINGE) && realCount < 4
+
+        var load: Double
+        var target: Int
+        val code: ReasonCode
+        val params = LinkedHashMap<String, String>()
+        var baseLoad: Double? = null
+        var ask = conf < 0.5
+        var rir = Rules.RIR_DEFAULT
+        var below = false
+        var quiet = false
+
+        val base = Progression.baseSession(sessions, lo, today)
+        if (base == null || last == null) {
+            // [B] 기록 없음: 근력 추정에서 계산(계열 환산 또는 표 기본값)
+            val famEvidence = strength.familyHasEvidence(p.family)
+            val famGap = famLast?.let { daysBetween(it, today) }
+            rir = 2.0 + (if (famEvidence) 1 else 2) + (if (famEvidence && famGap != null && famGap > 21) 1 else 0) + (if (cautious) 1 else 0)
+            rir = min(5.0, rir)
+            // 처음 하는 종목: 표 기본값으로 계산한 여유 2회 무게의 1.3배 이하
+            val cap = 1.3 * strength.table(p.family) * ratio / (1 + (lo + 2) / 30.0)
+            val pct = if (famEvidence) Break.pct(famGap) else 0.0
+            val raw = min(est / (1 + (lo + rir) / 30.0), cap) * (1 - pct)
+            val snapped = ladder.snap(raw)
+            load = snapped ?: ladder.min ?: raw
+            // 계산 무게가 가장 가벼운 칸의 85% 미만이면(바벨 17kg 미만) 그 칸으로 올려 주지 말고 다른 종목을 권해야 한다(4.2-5).
+            below = snapped == null && raw < load * BELOW_LADDER_RATIO
+            target = lo
+            // 쉰 탓에 더 낮춘 경우에만 '원래 무게'를 기억한다. 처음이라 둔 여유는 감량이 아니다(첫 세트 답과 다음 세션의 한 걸음으로 맞춘다).
+            if (pct > 0) ladder.snap(raw / (1 - pct))?.let { if (it > load + 0.005) baseLoad = it }
+            val source = if (famEvidence) strength.transferSource(p.family, id) else null
+            val sourceBase = source?.let { Progression.baseSession(ev.accepted(it), 1, today) }
+            if (source != null && sourceBase != null) {
+                code = ReasonCode.TRANSFER
+                params["source"] = input.exercises[source]?.name ?: source.toString()
+                params["sourceLoad"] = ReasonText.kg(sourceBase.loadKg)
+                params["sourceExerciseId"] = source.toString()
+            } else code = ReasonCode.COLD_START
+            if (pct > 0) { params["pct"] = pctText(pct); sets = Break.sets(sets, famGap) }
+            ask = true
+        } else {
+            // 쉰 기간은 같은 계열을 마지막으로 한 날부터. 직접 입력한 무게가 더 최근이면 그날부터.
+            val refDate = when {
+                famLast == null -> base.date
+                base.workingWeight && base.date.isAfter(famLast) -> base.date
+                else -> famLast
+            }
+            val gap = daysBetween(refDate, today)
+            val pct = Break.pct(gap)
+            val exGap = daysBetween(last.date, today)
+            val l0 = onLadder(ladder, Progression.effectiveBase(base))
+            val step = if (exGap <= RECENT_DAYS) Progression.step(base, sessions, lo, ladder, gentle) else null
+            if (step != null && (pct == 0.0 || step.code == ReasonCode.TOO_HEAVY_DOWN || step.code == ReasonCode.STALL_RESET)) {
+                // [A] 지난번에서 한 걸음
+                load = step.load
+                target = step.target
+                code = step.code
+                baseLoad = step.baseLoad
+                quiet = step.quietCheck
+                below = step.variant == "no_lower"
+                params["load"] = kg(if (code == ReasonCode.PROGRESS_REPS || code == ReasonCode.RETRY) step.prevLoad else load)
+                params["reps"] = step.prevReps.toString()
+                params["target"] = target.toString()
+                params["hi"] = step.hi.toString()
+                params["lo"] = lo.toString()
+                params["prevLoad"] = kg(step.prevLoad)
+                (step.baseLoad ?: base.rxBase)?.let { params["base"] = kg(it) }
+                step.variant?.let { params["variant"] = it }
+                if (step.userSet) params["userSet"] = "true"
+            } else {
+                // 쉬고 돌아옴(또는 이 종목만 오랜만). 지난번에 증명된 무게에서 달력 기준으로 조금만 낮춘다.
+                load = if (pct > 0) Load.snapReturn(ladder, l0 * (1 - pct), l0) else l0
+                val lowered = load < l0 - 0.005
+                val prevTarget = base.rx?.targetReps ?: base.reps
+                target = if (lowered && step == null) lo else min(base.reps, prevTarget).coerceIn(lo, Load.repHi(lo, load, ladder.up(load)))
+                code = ReasonCode.RETURN_AFTER_BREAK
+                if (lowered) baseLoad = l0
+                params["weeks"] = Break.weeks(if (pct > 0) gap else exGap).toString()
+                params["pct"] = if (pct > 0 && lowered) pctText(pct) else ((1 - load / l0) * 100).roundToInt().toString()
+                params["base"] = kg(l0)
+                params["load"] = kg(load)
+                params["target"] = target.toString()
+                if (!lowered) params["variant"] = "same"
+                if (pct > 0) sets = Break.sets(sets, gap)
+                ask = ask || Break.askFirstSet(gap)
+            }
+        }
+
+        target = target.coerceIn(1, Progression.MAX_TARGET)
+        val up1 = ladder.up(load)
+        val hi = max(Load.repHi(lo, load, up1), target)
+        val easy = ladder.up(load, 2)?.takeIf { it <= load * 1.2 + EPS } ?: up1
+        val hard = ladder.lowerBy(load, 0.10)
+        val loadKg = space.fromEff(load)
+        val neighbors = listOfNotNull(up1, ladder.down(load)).map { space.fromEff(it) }
+        val warmups = if (warmup && p.role == Role.MAIN) Load.warmups(p, ladder, load, profile.age).map { Warmup(space.fromEff(it.first), it.second) } else emptyList()
+        return ExerciseRx(
+            exerciseId = id, slug = ref.slug, family = p.family, role = p.role,
+            sets = sets, targetReps = target, repLo = min(lo, target), repHi = hi, targetSeconds = null,
+            loadKg = loadKg, loadUnit = p.loadUnit,
+            loadSteps = ladder.around(load).map { space.fromEff(it) }.sorted(),
+            stepDownKg = neighbors.filter { it < loadKg }.maxOrNull(), stepUpKg = neighbors.filter { it > loadKg }.minOrNull(),
+            restSeconds = Rules.restSeconds(p.role, profile.level), warmups = warmups,
+            reason = ReasonText.build(code, params, locale),
+            adjust = Adjust(easy?.let { space.fromEff(it) }, hard?.let { space.fromEff(it) }),
+            askFirstSet = ask, confidence = conf,
+            baseLoadKg = baseLoad?.let { space.fromEff(it) }, estE1rm = r2(est), rirTarget = rir,
+            belowLadder = below, quietCheck = quiet, isCompound = p.role == Role.MAIN || p.role == Role.ACCESSORY,
+        )
+    }
+
+    private fun onLadder(ladder: Ladder, x: Double): Double = if (ladder.contains(x)) x else ladder.snap(x) ?: ladder.min ?: x
+
+    private fun pctText(pct: Double) = (pct * 100).roundToInt().toString()
+
+    // ── 무게 없는 종목 ───────────────────────────────────────────────
+
+    private fun softConfidence(sessions: List<SessionEv>): Double {
+        val n = sessions.takeLast(3).sumOf { it.weight * Strength.recency(it.date, today) }
+        return n / (n + 1)
+    }
+
+    private fun nameOf(slug: String): String =
+        input.exercises.values.firstOrNull { it.slug == slug }?.name ?: slug.replace('-', ' ')
+
+    private fun swapHint(target: LoadProfile?, dir: SwapDirection?): SwapHint? {
+        if (target == null || dir == null) return null
+        return SwapHint(target.slug, input.exercises.values.firstOrNull { it.slug == target.slug }?.id, dir)
+    }
+
+    /** 단계 표에서 바로 아래·위 단계. */
+    private fun neighbors(p: LoadProfile): Pair<LoadProfile?, LoadProfile?> {
+        val ladder = p.bwLadder ?: return null to null
+        val rank = p.bwRank ?: return null to null
+        val steps = input.catalog.bwSteps(ladder)
+        return steps.lastOrNull { it.bwRank!! < rank } to steps.firstOrNull { it.bwRank!! > rank }
+    }
+
+    private fun bodyweight(ref: ExerciseRef, p: LoadProfile): ExerciseRx {
+        val (lo, hi) = Bodyweight.range(p.role)
+        val sessions = ev.accepted(ref.id)
+        val last = sessions.lastOrNull()
+        val gap = last?.let { daysBetween(it.date, today) }
+        val (easier, harder) = neighbors(p)
+        var step = Bodyweight.reps(last, lo, hi, gap, easier != null, harder != null)
+        var swapTo = when (step.swap) { SwapDirection.EASIER -> easier; SwapDirection.HARDER -> harder; null -> null }
+        // 처음인데 플랜의 동작이 시작 단계보다 높으면 시작 단계의 동작을 권한다.
+        if (last == null && p.bwLadder != null && p.bwRank != null) {
+            val steps = input.catalog.bwSteps(p.bwLadder)
+            val start = Bodyweight.startRank(profile, p.bwLadder, steps.maxOf { it.bwRank!! })
+            val startStep = steps.lastOrNull { it.bwRank!! <= start }
+            if (startStep != null && startStep.bwRank!! < p.bwRank) {
+                swapTo = startStep
+                step = step.copy(swap = SwapDirection.EASIER, variant = "bw_down")
+            }
+        }
+        return unweighted(ref, p, step, swapTo, lo, hi, seconds = false, sessions = sessions)
+    }
+
+    private fun timed(ref: ExerciseRef, p: LoadProfile, planned: PlanExercise?): ExerciseRx {
+        if (p.role == Role.CARDIO) {
+            // 유산소·스트레칭은 지금처럼 시간만 정한다(플랜에 저장된 값, 없으면 기본값).
+            val seconds = (planned?.seconds ?: if (p.family == Family.MOBILITY) 30 else 600).coerceIn(10, Evidence.MAX_SECONDS)
+            val reps = if (seconds <= 60) seconds else (seconds / 60).coerceIn(1, 60)
+            return ExerciseRx(
+                exerciseId = ref.id, slug = ref.slug, family = p.family, role = p.role,
+                sets = (planned?.sets ?: 1).coerceIn(1, 5), targetReps = reps, repLo = reps, repHi = reps, targetSeconds = seconds,
+                loadKg = null, loadUnit = LoadUnit.TIME, loadSteps = emptyList(), stepDownKg = null, stepUpKg = null,
+                restSeconds = Rules.restSeconds(p.role, profile.level), warmups = emptyList(),
+                reason = ReasonText.build(ReasonCode.USER_SET, mapOf("variant" to "plan_time"), locale),
+                adjust = null, askFirstSet = false, confidence = 1.0,
+            )
+        }
+        val sessions = ev.accepted(ref.id)
+        val last = sessions.lastOrNull()
+        val (easier, harder) = neighbors(p)
+        val step = Bodyweight.hold(last, last?.let { daysBetween(it.date, today) }, easier != null, harder != null)
+        val swapTo = when (step.swap) { SwapDirection.EASIER -> easier; SwapDirection.HARDER -> harder; null -> null }
+        return unweighted(ref, p, step, swapTo, Bodyweight.HOLD_LO, Bodyweight.HOLD_HI, seconds = true, sessions = sessions)
+    }
+
+    private fun unweighted(ref: ExerciseRef, p: LoadProfile, step: BwStep, swapTo: LoadProfile?, lo: Int, hi: Int, seconds: Boolean, sessions: List<SessionEv>): ExerciseRx {
+        val params = LinkedHashMap<String, String>()
+        params["variant"] = step.variant
+        params["target"] = step.target.toString()
+        params["lo"] = lo.toString()
+        params["hi"] = hi.toString()
+        step.prevReps?.let { params["reps"] = it.toString() }
+        step.weeks?.let { params["weeks"] = it.toString() }
+        swapTo?.let { params["exercise"] = nameOf(it.slug) }
+        return ExerciseRx(
+            exerciseId = ref.id, slug = ref.slug, family = p.family, role = p.role,
+            sets = Rules.sets(p.role, profile, input.context.sessionMinutes, ev.trustedSessionCount).coerceAtLeast(2),
+            targetReps = step.target, repLo = min(lo, step.target), repHi = max(hi, step.target),
+            targetSeconds = if (seconds) step.target else null,
+            loadKg = null, loadUnit = p.loadUnit, loadSteps = emptyList(), stepDownKg = null, stepUpKg = null,
+            restSeconds = Rules.restSeconds(p.role, profile.level), warmups = emptyList(),
+            reason = ReasonText.build(step.code, params, locale),
+            adjust = null, askFirstSet = sessions.isEmpty(), confidence = softConfidence(sessions),
+            tempo = step.tempo, swap = swapHint(swapTo, step.swap),
+            isCompound = p.role == Role.MAIN || p.role == Role.ACCESSORY,
+        )
+    }
+
+    // ── 내 무게 ──────────────────────────────────────────────────────
+
+    fun strengthViews(): List<StrengthView> = ev.sessions.keys.sorted().mapNotNull { id ->
+        val p = ev.profileOf(id)?.takeIf { it.weighted } ?: return@mapNotNull null
+        val all = ev.sessions[id].orEmpty()
+        val real = all.filter { !it.workingWeight }
+        val accepted = all.filter { !it.discarded }
+        val lastDate = real.lastOrNull()?.date
+        val latestReal = real.lastOrNull()
+        val base = Progression.baseSession(accepted, Rules.repLo(p.role, profile), today)
+        val suspect = latestReal?.takeIf { it.discard == Discard.PEER && base?.workingWeight != true }
+            ?: all.lastOrNull()?.takeIf { base == null }
+        if (suspect != null) {
+            // 근거에서 뺀 기록을 그대로 보여 주고 확인을 받는다("한 손 기준이 맞나요?").
+            return@mapNotNull StrengthView(id, suspect.loadKg, suspect.reps, p.loadUnit, StrengthSource.HISTORY, lastDate, true, r2(suspect.e1rm), 0.0, suspect.loadKg)
+        }
+        base ?: return@mapNotNull null
+        StrengthView(
+            exerciseId = id, loadKg = base.loadKg, reps = base.reps, loadUnit = p.loadUnit,
+            source = if (base.workingWeight) StrengthSource.WORKING_WEIGHT else StrengthSource.HISTORY,
+            lastPerformedAt = lastDate, isOutlier = false, // 계열 계산에서만 빠진 종목(기구마다 저항이 다른 머신 등)은 사용자에게 이상값으로 묻지 않는다
+            e1rm = strength.ownE1rm(id)?.let { r2(it) }, confidence = strength.confidence(id),
+            discardedLoadKg = all.lastOrNull { it.discarded }?.loadKg,
+        )
+    }
+
+    companion object {
+        /** 이 안에 그 종목을 했으면 [A] 지난번에서 한 걸음, 아니면 [B]. */
+        const val RECENT_DAYS = 28L
+        const val BELOW_LADDER_RATIO = 0.85
+    }
+}

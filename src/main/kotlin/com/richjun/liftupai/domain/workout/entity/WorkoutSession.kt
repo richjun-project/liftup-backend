@@ -55,5 +55,16 @@ data class WorkoutSession(
 
     /** 데이터 품질 표시(2026-11-14). IMPLAUSIBLE_SPEED: 사람이 할 수 없는 속도로 끝난 세션 — PR·첫 운동 판정에서 뺀다 */
     @Column(name = "data_quality", length = 30)
-    var dataQuality: String? = null
+    var dataQuality: String? = null,
+
+    /** 추천 v3: 이 세션이 어느 플랜의 몇 번째 Day 였는지(처방 연결 때 서버가 채움) */
+    @Column(name = "plan_id")
+    var planId: Long? = null,
+
+    @Column(name = "plan_day_number")
+    var planDayNumber: Int? = null,
+
+    /** USER_FINISH / AUTO_IDLE / EMPTY — 자동 종료는 다음 라운드(컬럼만) */
+    @Column(name = "close_reason", length = 20)
+    var closeReason: String? = null,
 )

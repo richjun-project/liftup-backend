@@ -47,7 +47,12 @@ data class StartWorkoutResponseV2(
     val restTimerSettings: RestTimerSettings,
 
     @JsonProperty("exercise_sets")
-    val exerciseSets: List<ExerciseWithSets>? = null  // Optional, for continue workout
+    val exerciseSets: List<ExerciseWithSets>? = null,  // Optional, for continue workout
+
+    /** 추천 v3 사용자에게만(그 밖에는 키 없음) — 앱이 이 세션을 v3 처방으로 이어 가게 한다 */
+    @JsonProperty("engine_version")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    val engineVersion: String? = null
 )
 
 data class RestTimerSettings(

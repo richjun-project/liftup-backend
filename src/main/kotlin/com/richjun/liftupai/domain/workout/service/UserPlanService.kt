@@ -40,6 +40,8 @@ class UserPlanService(
     /** 장비·부상·경험·나이·세션 시간·집중 부위의 단일 출처 (요청 값은 이 위에 덮어쓴다) */
     private val trainingContext: UserTrainingContextResolver = UserTrainingContextResolver(userSettingsRepository, userProfileRepository),
     private val trainingProfileResolver: ExerciseTrainingProfileResolver = ExerciseTrainingProfileResolver(ExercisePatternClassifier()),
+    /** 추천 v3 사용자에게만 엔진 숫자를 끼워 넣는다(reco.engine / reco.v3.users). 없거나 v2 사용자면 지금 그대로 */
+    private val reco3Bridge: com.richjun.liftupai.domain.reco3.facade.Reco3PlanBridge? = null,
 ) {
     private val log = LoggerFactory.getLogger(UserPlanService::class.java)
 
@@ -80,10 +82,8 @@ class UserPlanService(
         return WorkoutLocalization.maybeMessage("template.${plan.sourceId}.description", locale) ?: plan.planDescription
     }
 
-    private fun translatedPlanDayName(plan: UserWorkoutPlan, dayNumber: Int, fallback: String, locale: String): String {
-        if (plan.sourceType != PlanSourceType.TEMPLATE) return fallback
-        return WorkoutLocalization.maybeMessage("template.${plan.sourceId}.day.$dayNumber.name", locale) ?: fallback
-    }
+    private fun translatedPlanDayName(plan: UserWorkoutPlan, dayNumber: Int, fallback: String, locale: String): String =
+        PlanDayNames.of(plan, dayNumber, fallback, locale)
 
     /**
      * 부상 부위를 피하는 대체 운동. 실제 규칙은 TemplatePlanAdapter 에 있고(추천기와 공유), 여기는 기존 호출부용 얇은 위임이다.
@@ -113,7 +113,14 @@ class UserPlanService(
         focusGoals = null, sessionMinutes = request?.sessionDuration, age = request?.age,
     )
 
+    /** 대시보드. 추천 v3 사용자는 오늘 Day·Day 별 분·종목 수가 엔진 값(형식은 같다, 실패하면 v2 값 그대로) */
     fun getPlanDashboard(userId: Long, locale: String = "en"): PlanDashboardResponse {
+        val dashboard = planDashboardV2(userId, locale)
+        val bridge = reco3Bridge ?: return dashboard
+        return if (bridge.isV3(userId)) bridge.dashboard(userId, dashboard, locale) else dashboard
+    }
+
+    private fun planDashboardV2(userId: Long, locale: String): PlanDashboardResponse {
         val plan = getActivePlan(userId)
             ?: throw ResourceNotFoundException("No active plan found")
 
@@ -187,7 +194,19 @@ class UserPlanService(
         return SessionFit.minutes(SessionFit.fit(slots, target, allowGrow = !deloadWeek).slots)
     }
 
+    /**
+     * 하루 운동(서버 안 호출자용: 트레이너 메시지·알림·채팅). 추천 v3 사용자는 엔진 숫자로 같은 모양을 돌려준다 —
+     * dayNumber 가 저장된 오늘 Day 면 v3 의 오늘 Day 로 본다(Reco3PlanBridge). 실패하면 v2 그대로.
+     * 앱의 하루 상세 API 는 Reco3DayRouter 가 갈라 준다.
+     */
     fun getDayWorkout(userId: Long, dayNumber: Int, subjectiveReadiness: Int? = null, locale: String = "ko"): DayWorkoutResponse {
+        val bridge = reco3Bridge
+        if (bridge != null && bridge.isV3(userId)) bridge.legacyDay(userId, dayNumber, locale)?.let { return it }
+        return getDayWorkoutV2(userId, dayNumber, subjectiveReadiness, locale)
+    }
+
+    /** 추천 v2 하루 운동(지금 그대로). v2 사용자와 v3 실패 시 되돌아오는 길 */
+    fun getDayWorkoutV2(userId: Long, dayNumber: Int, subjectiveReadiness: Int? = null, locale: String = "ko"): DayWorkoutResponse {
         val plan = getActivePlan(userId)
             ?: throw ResourceNotFoundException("No active plan found")
 
@@ -742,6 +761,8 @@ class UserPlanService(
 
         plan.currentDay = request.dayNumber
         plan.updatedAt = LocalDateTime.now()
+        // 추천 v3: 이 시각 뒤로 운동한 세션이 없으면 고른 Day 를 오늘로 본다(v2 는 읽지 않음)
+        plan.currentDaySetAt = com.richjun.liftupai.global.time.AppTime.utcNow()
         userWorkoutPlanRepository.save(plan)
     }
 

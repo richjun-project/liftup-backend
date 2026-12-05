@@ -53,6 +53,12 @@ interface CoachTool {
     /** Gemini functionDeclarations 한 항목(name·description·parameters) */
     fun declaration(): Map<String, Any>
     fun run(ctx: CoachToolContext, args: JsonNode): Map<String, Any?>
+
+    /** 일부 사용자에게만 보이는 도구(추천 v3 전용 등). 사용자를 모르는 목록([CoachToolbox.declarations] 인자 없음)에서는 빠진다 */
+    val conditional: Boolean get() = false
+
+    /** [conditional] 도구를 이 사용자에게 보여 줄지. 예외 없이 답해야 한다 */
+    fun availableFor(user: User): Boolean = true
 }
 
 /** 도구를 이름으로 찾아 실행한다. 모르는 이름·잘못된 인자·예외는 모델이 읽을 수 있는 실패 결과로 바꾼다. */
@@ -67,11 +73,16 @@ class CoachToolbox(
 
     data class Outcome(val name: String, val ok: Boolean, val changed: Boolean, val result: Map<String, Any?>, val elapsedMs: Long)
 
-    fun declarations(): List<Map<String, Any>> = byName.values.sortedBy { it.name }.map { it.declaration() }
+    /** 모델에 알려 줄 도구. [user] 를 모르면 조건부 도구(추천 v3 전용 등)는 뺀다 */
+    fun declarations(user: User? = null): List<Map<String, Any>> = byName.values
+        .filter { !it.conditional || (user != null && available(it, user)) }
+        .sortedBy { it.name }.map { it.declaration() }
+
+    private fun available(tool: CoachTool, user: User): Boolean = runCatching { tool.availableFor(user) }.getOrDefault(false)
 
     fun execute(name: String, args: JsonNode, ctx: CoachToolContext): Outcome {
         val started = System.currentTimeMillis()
-        val tool = byName[name]
+        val tool = byName[name]?.takeIf { !it.conditional || available(it, ctx.user) }
             ?: return Outcome(name, false, false, mapOf("ok" to false, "error" to "unknown_tool"), 0)
         // 되돌릴 수 있게 바꾸기 전 상태를 잡는다 — 잡지 못해도 도구는 그대로 실행한다(기록만 빠진다)
         val rec = recorder
@@ -163,6 +174,31 @@ private fun JsonNode.requireText(name: String, maxLength: Int = 200): String =
     textArg(name, maxLength) ?: throw ToolArgumentException("$name is required")
 
 internal fun kg(v: Double): String = if (v % 1.0 == 0.0) v.toLong().toString() else "%.1f".format(Locale.ROOT, v)
+
+/**
+ * 추천 v3 처방 하나를 모델이 그대로 인용할 사실로(get_today_workout·explain_recommendation 공용).
+ * 무게는 표기 단위 그대로 — PER_HAND 는 한 손 무게, ASSIST 는 보조 무게(클수록 쉬움).
+ */
+internal fun reco3ExerciseFacts(rx: com.richjun.liftupai.domain.reco3.engine.ExerciseRx, name: String): Map<String, Any?> = linkedMapOf(
+    "exercise_id" to rx.exerciseId,
+    "name" to name,
+    "sets" to rx.sets,
+    "reps" to "${rx.targetReps}",
+    "rep_range" to "${rx.repLo}-${rx.repHi}",
+    "target_seconds" to rx.targetSeconds,
+    "suggested_kg" to rx.loadKg?.takeIf { it > 0 }?.let { kg(it) },
+    "load_unit" to rx.loadUnit.name,
+    "weight_note" to when (rx.loadUnit) {
+        com.richjun.liftupai.domain.reco3.engine.LoadUnit.PER_HAND -> "kg per hand (each dumbbell)"
+        com.richjun.liftupai.domain.reco3.engine.LoadUnit.ASSIST -> "assistance kg (more = easier)"
+        com.richjun.liftupai.domain.reco3.engine.LoadUnit.STACK -> "machine stack pin"
+        else -> null
+    },
+    "rest_seconds" to rx.restSeconds,
+    "warmup_sets" to rx.warmups.map { "${kg(it.loadKg)}kg x ${it.reps}" }.takeIf { it.isNotEmpty() },
+    "why" to rx.reason.text,
+    "catch_up" to rx.catchUp.takeIf { it },
+).filterValues { it != null }
 
 /** Epley 추정 1RM (1회면 그대로). 12회 넘는 세트는 추정이 틀어지므로 null */
 internal fun estimatedOneRm(weight: Double, reps: Int): Double? = when {
@@ -300,6 +336,9 @@ class TodayWorkoutTool(
     private val exerciseRepository: ExerciseRepository,
     private val localization: ExerciseCatalogLocalizationService,
     private val trainingContext: com.richjun.liftupai.domain.workout.service.UserTrainingContextResolver,
+    /** 추천 v3 사용자는 엔진 처방을 그대로(앱 하루 화면과 같은 숫자 + 이유). 없으면 v2 */
+    private val reco3Switch: com.richjun.liftupai.domain.reco3.facade.Reco3Switch? = null,
+    private val reco3Facade: com.richjun.liftupai.domain.reco3.facade.Reco3Facade? = null,
 ) : CoachTool {
     override val name = "get_today_workout"
     override val mutating = false
@@ -334,10 +373,43 @@ class TodayWorkoutTool(
         }
     }
 
+    /**
+     * 추천 v3: 앱 하루 화면과 같은 엔진 처방(오늘 Day = 회전 순서 또는 사용자가 고른 Day). 숫자는 엔진 값 그대로, 이유 문장 포함.
+     * 무엇이든 실패하면 null(ERROR 로그) → v2 로 답한다. 예외를 밖으로 던지지 않는다(채팅 트랜잭션 보호).
+     */
+    private fun reco3Today(ctx: CoachToolContext, planName: String, facade: com.richjun.liftupai.domain.reco3.facade.Reco3Facade): Map<String, Any?>? = try {
+        val loaded = facade.load(ctx.user.id, ctx.locale)
+        val dayNumber = facade.effectiveDay(loaded)
+        val day = dayNumber?.let { loaded.day(it) }
+        if (day == null) null else {
+            val r = facade.sessionOf(loaded, day.dayNumber)
+            val ladder = runCatching { ladderHints(r.session.exercises.map { it.exerciseId }, ctx) }.getOrDefault(emptyMap())
+            mapOf(
+                "ok" to true,
+                "has_plan" to true,
+                "plan" to planName,
+                "day" to day.dayNumber,
+                "day_name" to day.name,
+                "why_this_day" to r.session.dayReason.text,
+                "estimated_minutes" to r.session.estimatedMinutes,
+                "deload_week" to false,
+                "engine" to "v3",
+                "exercises" to r.session.exercises.map { rx -> reco3ExerciseFacts(rx, loaded.name(rx.exerciseId)) + ladder[rx.exerciseId].orEmpty() },
+            )
+        }
+    } catch (e: Exception) {
+        LoggerFactory.getLogger(javaClass).error("[RECO3] get_today_workout failed → v2 user={}", ctx.user.id, e)
+        null
+    }
+
     override fun run(ctx: CoachToolContext, args: JsonNode): Map<String, Any?> {
         val plan = userPlanService.getActivePlan(ctx.user.id)
             ?: return mapOf("ok" to true, "has_plan" to false, "note" to "no active plan — suggest choosing one (OPEN_PLAN)")
-        val day = userPlanService.getDayWorkout(ctx.user.id, plan.currentDay, locale = ctx.locale)
+        if (reco3Switch?.isV3(ctx.user.id) == true && reco3Facade != null) {
+            reco3Today(ctx, plan.planName, reco3Facade)?.let { return it }
+        }
+        // v2(또는 v3 실패): 저장된 플랜 + 예전 추천
+        val day = userPlanService.getDayWorkoutV2(ctx.user.id, plan.currentDay, locale = ctx.locale)
         val ladder = runCatching { ladderHints(day.exercises.map { it.exerciseId }, ctx) }
             .onFailure { LoggerFactory.getLogger(javaClass).warn("[AI-AGENT] ladder hints failed user={}: {}", ctx.user.id, it.message) }
             .getOrDefault(emptyMap())

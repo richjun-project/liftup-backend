@@ -121,7 +121,12 @@ data class SubstituteResponse(
     val category: String? = null,
     val equipment: String? = null,
     val muscleGroups: List<String>? = null,
-    val imageUrl: String? = null
+    val imageUrl: String? = null,
+    // 추천 v3 사용자에게만(그 밖에는 키 없음): 그 후보로 바꿨을 때의 처방 — 하루 화면·채팅과 같은 숫자
+    val suggestedWeight: Double? = null,
+    val targetReps: Int? = null,
+    val sets: Int? = null,
+    val loadUnit: String? = null,
 )
 data class WeeklyVolumeStatusDto(
     val muscleGroup: String,

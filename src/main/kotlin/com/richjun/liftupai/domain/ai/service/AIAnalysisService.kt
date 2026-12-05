@@ -75,7 +75,12 @@ class AIAnalysisService(
     private val coachAgentService: com.richjun.liftupai.domain.ai.agent.CoachAgentService,
     /** 유료 여부로 오늘 운동 추천 모델을 고른다(없으면 무료로 본다 — 테스트 생성자 호환) */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private val subscriptionService: com.richjun.liftupai.domain.subscription.service.SubscriptionService? = null
+    private val subscriptionService: com.richjun.liftupai.domain.subscription.service.SubscriptionService? = null,
+    /** 추천 v3 사용자에게만 채팅 추천의 세트·횟수·휴식·무게를 엔진 처방으로(없거나 v2 면 지금 그대로) */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private val reco3Switch: com.richjun.liftupai.domain.reco3.facade.Reco3Switch? = null,
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private val reco3Facade: com.richjun.liftupai.domain.reco3.facade.Reco3Facade? = null,
 ) {
 
 
@@ -519,10 +524,37 @@ class AIAnalysisService(
         val insights = parseAIInsights(aiResponse, locale)
 
         return AIWorkoutRecommendationResponse(
-            recommendation = recommendation,
+            recommendation = applyReco3(userId, locale, recommendation),
             alternatives = alternatives,
             aiInsights = insights
         )
+    }
+
+    /**
+     * 추천 v3 사용자: 고른 종목은 그대로 두고 세트·횟수·휴식·무게만 엔진 처방으로 바꾼다(앱 하루 화면·대체 후보·채팅 도구와 같은 숫자).
+     * 이 추천으로 바로 운동을 시작하므로 처방을 남긴다(저장 때 연결). 무엇이든 실패하면 원래 추천 그대로(ERROR 로그).
+     */
+    internal fun applyReco3(userId: Long, locale: String, rec: AIWorkoutDetail): AIWorkoutDetail {
+        val sw = reco3Switch ?: return rec
+        val facade = reco3Facade ?: return rec
+        if (!sw.isV3(userId)) return rec
+        return try {
+            val ids = rec.exercises.mapNotNull { it.exerciseId.toLongOrNull() }
+            if (ids.isEmpty()) return rec
+            val loaded = facade.load(userId, locale, ids)
+            val rxs = ids.distinct().mapNotNull { id -> facade.exerciseOf(loaded, id)?.rx }.associateBy { it.exerciseId }
+            facade.record(loaded, null, rxs.values.toList(), shadow = false)
+            rec.copy(exercises = rec.exercises.map { e ->
+                val rx = e.exerciseId.toLongOrNull()?.let { rxs[it] } ?: return@map e
+                e.copy(
+                    sets = rx.sets, reps = rx.targetReps.toString(), rest = rx.restSeconds,
+                    suggestedWeight = com.richjun.liftupai.domain.reco3.facade.Reco3DayAssembler.suggestedWeight(rx),
+                )
+            })
+        } catch (e: Exception) {
+            log.error("[RECO3] chat recommendation failed → v2 user={}", userId, e)
+            rec
+        }
     }
 
     private fun resolveRecommendationProgramContext(

@@ -20,9 +20,17 @@ class WorkoutControllerV2(
     private val workoutRecommendationServiceV2: WorkoutRecommendationServiceV2,
     private val workoutService: com.richjun.liftupai.domain.workout.service.WorkoutService,
     private val workoutPlanService: com.richjun.liftupai.domain.workout.service.WorkoutPlanService,
-    private val progressService: com.richjun.liftupai.domain.progress.service.ProgressService
+    private val progressService: com.richjun.liftupai.domain.progress.service.ProgressService,
+    /** 추천 v3 사용자에게만 세션 응답에 engine_version 을 붙인다(없으면 붙이지 않음) */
+    private val reco3Switch: com.richjun.liftupai.domain.reco3.facade.Reco3Switch? = null,
 ) {
     private val logger = LoggerFactory.getLogger(this::class.java)
+
+    private fun engineVersionFor(userId: Long): String? =
+        if (reco3Switch?.isV3(userId) == true) com.richjun.liftupai.domain.reco3.engine.RECO3_ENGINE_VERSION else null
+
+    private fun StartWorkoutResponseV2.withEngine(userId: Long): StartWorkoutResponseV2 =
+        engineVersionFor(userId)?.let { copy(engineVersion = it) } ?: this
 
     // 기존 운동 세션 시작 (호환성 유지 - 진행 중인 세션이 있으면 반환, 없으면 새로 생성)
     @PostMapping("/start")
@@ -30,7 +38,7 @@ class WorkoutControllerV2(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
         @Valid @RequestBody request: StartWorkoutRequestV2
     ): ResponseEntity<ApiResponse<StartWorkoutResponseV2>> {
-        val response = workoutSessionService.startWorkout(userDetails.getId(), request)
+        val response = workoutSessionService.startWorkout(userDetails.getId(), request).withEngine(userDetails.getId())
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(ApiResponse.success(response))
     }
@@ -41,7 +49,7 @@ class WorkoutControllerV2(
         @AuthenticationPrincipal userDetails: CustomUserDetails,
         @Valid @RequestBody request: StartWorkoutRequestV2
     ): ResponseEntity<ApiResponse<StartWorkoutResponseV2>> {
-        val response = workoutSessionService.startNewWorkout(userDetails.getId(), request)
+        val response = workoutSessionService.startNewWorkout(userDetails.getId(), request).withEngine(userDetails.getId())
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(ApiResponse.success(response))
     }
@@ -51,7 +59,7 @@ class WorkoutControllerV2(
     fun continueWorkout(
         @AuthenticationPrincipal userDetails: CustomUserDetails
     ): ResponseEntity<ApiResponse<StartWorkoutResponseV2>> {
-        val response = workoutSessionService.continueWorkout(userDetails.getId())
+        val response = workoutSessionService.continueWorkout(userDetails.getId()).withEngine(userDetails.getId())
         return ResponseEntity.ok(ApiResponse.success(response))
     }
 
@@ -61,6 +69,7 @@ class WorkoutControllerV2(
         @AuthenticationPrincipal userDetails: CustomUserDetails
     ): ResponseEntity<ApiResponse<WorkoutDetailResponse?>> {
         val response = workoutService.getCurrentSession(userDetails.getId())
+            ?.let { r -> engineVersionFor(userDetails.getId())?.let { r.copy(engineVersion = it) } ?: r }
         return ResponseEntity.ok(ApiResponse.success(response))
     }
 

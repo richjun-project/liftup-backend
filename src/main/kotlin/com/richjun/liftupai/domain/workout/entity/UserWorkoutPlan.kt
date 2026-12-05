@@ -56,5 +56,9 @@ class UserWorkoutPlan(
     val createdAt: LocalDateTime = LocalDateTime.now(),
 
     @Column(name = "updated_at", nullable = false)
-    var updatedAt: LocalDateTime = LocalDateTime.now()
+    var updatedAt: LocalDateTime = LocalDateTime.now(),
+
+    /** 사용자가 오늘 할 Day 를 직접 고른 시각(UTC). 추천 v3 는 이 뒤에 운동이 없으면 고른 Day 를 따른다. v2 는 읽지 않는다 */
+    @Column(name = "current_day_set_at")
+    var currentDaySetAt: LocalDateTime? = null,
 )
