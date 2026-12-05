@@ -178,7 +178,8 @@ internal object Progression {
             // 셋·넷째 신호에 폭을 더 키우는 것은 측정에서 넘침만 늘렸다(13장 6-1 표).
             // 위쪽에 아직 유효한 천장(힘들었거나 못 채운 무게)이 있으면 그 무게를 넘지 않는다.
             // 가속은 아직 한 번도 확인되지 않은 무게에서만 한다: 이 근처에서 실제로 횟수를 못 채운 적이 있으면 맞는 무게는 멀지 않다.
-            val n = if (!easy) 0 else if (missedNear(real, base)) 1 else easySignals(real, base)
+            // "적당했다"·"힘들었다"가 이 근처에서 두 번 넘게 나왔어도 마찬가지다(한 번은 잘못 누른 것일 수 있어 두 번부터 믿는다).
+            val n = if (!easy) 0 else if (missedNear(real, base) || confirmedNear(real, base)) 1 else easySignals(real, base)
             val cap = ceiling(real, base)
             val twice = n >= 2
             // 다음 칸이 한참 무거우면(5kg → 10kg) "쉬웠다" 한 번으로는 건너뛰지 않는다. 횟수를 범위 끝까지 먼저 늘린다.
@@ -276,6 +277,17 @@ internal object Progression {
         if (open.isEmpty()) return null
         val missed = real.takeLast(4).flatMap { misses(it) }
         return open.minOf { m -> if (missed.any { same(it, m) }) m - 0.01 else m }
+    }
+
+    /** 최근 90일 안에, 지금 무게 근처(1.6배 이내 아래쪽 포함)에서 "적당했다"·"힘들었다"는 답이 두 번 이상 있었는가. */
+    fun confirmedNear(real: List<SessionEv>, base: SessionEv): Boolean {
+        var n = 0
+        for (s in real) {
+            if (daysBetween(s.date, base.date) !in 0..90) continue
+            if ((s.effort == Effort.OK || s.effort == Effort.HARD) && s.load >= base.load / TOWARD_PRIOR_RATIO - EPS) n++
+            if ((s.firstSetEffort == Effort.OK || s.firstSetEffort == Effort.HARD) && s.firstLoad >= base.load / TOWARD_PRIOR_RATIO - EPS) n++
+        }
+        return n >= 2
     }
 
     /** 최근 90일 안에, 크게 올리면 닿는 범위(1.6배) 이하의 무게에서 횟수를 못 채운 적이 있는가. */

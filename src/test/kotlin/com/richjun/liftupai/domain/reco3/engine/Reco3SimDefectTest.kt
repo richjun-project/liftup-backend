@@ -310,4 +310,115 @@ class Reco3SimDefectTest {
         val top = Kit.history { session("2026-12-02") { ex(bench, 30.0, 14, rx = Kit.rx(30.0, 14, 10, 14)) } }
         assertEquals(32.5, rx("2026-12-05", top, bench).loadKg)
     }
+
+    // ── 2라운드(13장 6) ─────────────────────────────────────────────────────────
+
+    @Test
+    fun `2R 잘못 누른 힘듦 한 번은 그 뒤 그 무게를 쉽게 해내면 지워진다 - 큰 걸음이 다시 열린다`() {
+        val h = Kit.history {
+            session("2026-11-29") { ex(bench, 40.0, 10, rx = Kit.rx(40.0, 10, 10, 12), effort = Effort.HARD) }
+            session("2026-12-02") { ex(bench, 40.0, 10, rx = Kit.rx(40.0, 10, 10, 12), effort = Effort.EASY, first = Effort.EASY) }
+        }
+        val r = rx("2026-12-05", h, bench, profile = Kit.beginnerMale.copy(level = Level.INTERMEDIATE, weightKg = 80.0))
+        assertEquals(ReasonCode.EASY_UP, r.reason.code)
+        assertTrue(r.loadKg!! >= 50.0, "${r.loadKg}") // 한 칸(42.5)이 아니라 35% 안의 큰 걸음
+        assertTrue(r.askFirstSet)
+    }
+
+    @Test
+    fun `2R 이 근처에서 적당·힘듦이 두 번 넘게 나왔으면 쉬움이 이어져도 한 걸음씩만 올린다`() {
+        // u348: 45kg 에서 힘듦·적당이 여러 번 → 쉬움 두 번에 47.5 → 62.5kg 으로 뛰었다가 실패하던 것.
+        val h = Kit.history {
+            session("2026-11-20") { ex(squat, 45.0, 10, rx = Kit.rx(45.0, 10, 10, 12), effort = Effort.HARD) }
+            session("2026-11-23") { ex(squat, 45.0, 10, rx = Kit.rx(45.0, 10, 10, 12), effort = Effort.OK) }
+            session("2026-11-26") { ex(squat, 45.0, 12, rx = Kit.rx(45.0, 12, 10, 12), effort = Effort.EASY) }
+            session("2026-11-29") { ex(squat, 47.5, 10, rx = Kit.rx(47.5, 10, 10, 12), effort = Effort.EASY) }
+        }
+        val r = rx("2026-12-02", h, squat, profile = Kit.beginnerMale.copy(level = Level.INTERMEDIATE))
+        assertEquals(ReasonCode.EASY_UP, r.reason.code)
+        assertTrue(r.loadKg!! <= 52.5, "${r.loadKg}")
+        assertTrue(r.loadKg!! > 47.5, "${r.loadKg}")
+    }
+
+    @Test
+    fun `2R 같은 세션에서 된 무게와 안 된 무게가 있으면 그 사이로 처방한다 - 완료 못 한 세트도 본다`() {
+        val failed = Kit.history {
+            session("2026-12-02") {
+                ex(bench, 40.0, 10, sets = 1, rx = Kit.rx(40.0, 10, 10, 12), first = Effort.EASY, effort = Effort.HARD)
+                ex(bench, 55.0, 4, sets = 1, rx = Kit.rx(40.0, 10, 10, 12), first = Effort.EASY, effort = Effort.HARD)
+            }
+        }
+        // 한 세트씩이면 나중 무게(55kg × 4회)가 기준 → 너무 무거움: 쉬웠던 40 과 못 든 55 의 가운데부터.
+        val a = rx("2026-12-05", failed, bench)
+        assertEquals(47.5, a.loadKg)
+        val unfinished = Kit.history {
+            session("2026-12-02") {
+                ex(bench, 40.0, 10, sets = 1, rx = Kit.rx(40.0, 10, 10, 12), first = Effort.EASY, effort = Effort.HARD)
+                ex(bench, 55.0, 0, sets = 2, completed = false, rx = Kit.rx(40.0, 10, 10, 12), first = Effort.EASY, effort = Effort.HARD)
+            }
+        }
+        // 올린 무게를 끝내지 못했다(완료 표시 없음): 40kg 은 됐고 55kg 은 안 됐다 → 47.5kg. 종목 끝의 "힘들었다"는 55kg 에 대한 말이다.
+        val b = rx("2026-12-05", unfinished, bench)
+        assertEquals(47.5, b.loadKg)
+        assertEquals(ReasonCode.EASY_UP, b.reason.code)
+        assertEquals("between", b.reason.params["variant"])
+        assertTrue(b.reason.text.contains("40kg") && b.reason.text.contains("47.5kg"), b.reason.text)
+    }
+
+    @Test
+    fun `2R 첫 세트가 힘들어 낮췄는데 낮춘 무게가 쉬웠으면 적어도 원래 처방 무게로 돌아간다`() {
+        val h = Kit.history {
+            session("2026-12-02") {
+                ex(bench, 40.0, 10, sets = 1, rx = Kit.rx(40.0, 10, 10, 12), first = Effort.HARD, effort = Effort.EASY)
+                ex(bench, 35.0, 10, sets = 2, rx = Kit.rx(40.0, 10, 10, 12), first = Effort.HARD, effort = Effort.EASY)
+            }
+        }
+        val r = rx("2026-12-05", h, bench)
+        assertEquals(40.0, r.loadKg)
+        assertEquals(ReasonCode.EASY_UP, r.reason.code)
+    }
+
+    @Test
+    fun `2R 계열 기록이 한 번뿐이면 환산 처방을 더 가볍게 낸다 - 기록이 쌓이면 환산 할인 10퍼센트에 가까워진다`() {
+        fun history(n: Int) = Kit.history {
+            for (d in listOf("2026-11-26", "2026-11-29", "2026-12-02").takeLast(n)) session(d) { ex(bench, 60.0, 10, rx = Kit.rx(60.0, 10, 10, 12), effort = Effort.OK) }
+        }
+        val one = rx("2026-12-05", history(1), dbBench)
+        val three = rx("2026-12-05", history(3), dbBench)
+        assertEquals(ReasonCode.TRANSFER, one.reason.code)
+        assertTrue(one.loadKg!! < three.loadKg!!, "${one.loadKg} ${three.loadKg}")
+        assertTrue(one.loadKg!! > rx("2026-12-05", emptyList(), dbBench).loadKg!!, "${one.loadKg}")
+        // 추정 근력 자체는 할인과 무관하다(G8: 기록 없는 종목 사이의 환산은 그대로 일치).
+        assertTrue(one.estE1rm!! > 0 && three.estE1rm!! >= one.estE1rm!!)
+    }
+
+    @Test
+    fun `2R 쉬웠다고 하면서도 더 무거운 처방을 따르지 않았으면 한 번으로 그 위 칸을 뺀다`() {
+        val curl = "dumbbell-curls"
+        val h = Kit.history {
+            session("2026-11-29") { ex(curl, 10.0, 12, rx = Kit.rx(10.0, 12, 10, 12), effort = Effort.EASY) }
+            session("2026-12-02") { ex(curl, 10.0, 12, rx = Kit.rx(12.0, 10, 10, 12), effort = Effort.EASY) }
+        }
+        val r = rx("2026-12-05", h, curl)
+        assertEquals(10.0, r.loadKg)
+        assertTrue(r.loadSteps.none { it > 10.0 }, "${r.loadSteps}")
+        assertTrue(r.targetReps > 12, "${r.targetReps}")
+    }
+
+    @Test
+    fun `2R G6 완료 표시 없이 피드백만 남긴 날도 그 계열을 한 날이다 - 낮춘 무게를 오랜만이라며 또 낮추지 않는다`() {
+        // u2610: 50 → 47.5(쉬고 옴)로 마친 뒤, 다음 세션은 세트를 완료 표시 없이 하고 "힘들었어요"만 남겼다.
+        // 그날을 안 세면 쉰 기간이 65일로 보여 50kg 의 85% = 42.5kg 을 낸다(낮춘 47.5kg 보다 또 낮음).
+        fun history(withUnticked: Boolean) = Kit.history {
+            session("2026-09-01") { ex(bench, 50.0, 10, rx = Kit.rx(50.0, 10, 10, 12), effort = Effort.OK) }
+            session("2026-10-01") { ex(bench, 47.5, 10, rx = Kit.rx(47.5, 10, 10, 12, ReasonCode.RETURN_AFTER_BREAK, base = 50.0), effort = Effort.OK) }
+            if (withUnticked) session("2026-11-25") { ex(bench, 50.0, 10, completed = false, rx = Kit.rx(50.0, 10, 10, 12, ReasonCode.RETURN_UP), effort = Effort.HARD) }
+        }
+        val r = rx("2026-12-05", history(true), bench)
+        assertTrue(r.loadKg!! >= 47.5, "${r.loadKg}")
+        val away = rx("2026-12-05", history(false), bench) // 정말 65일을 쉰 사람은 설계대로 15% 낮춘다
+        assertEquals(ReasonCode.RETURN_AFTER_BREAK, away.reason.code)
+        assertEquals(42.5, away.loadKg)
+        assertEquals(50.0, away.baseLoadKg) // 낮춘 47.5 가 아니라 원래 50 에서 계산한다
+    }
 }

@@ -72,7 +72,7 @@ internal class Strength(private val ev: Evidence) {
         return fam.n / (fam.n + 2) * fam.e1rm + 2 / (fam.n + 2) * prior
     }
 
-    /** 계열 기록을 얼마나 믿을 만한가(0~1). 유효 근거 수 n 에 대해 n/(n+0.5): 한 세션이면 약 2/3, 세 세션이면 약 6/7. */
+    /** 계열 기록을 얼마나 믿을 만한가(0~1). 유효 근거 수 n 에 대해 n/(n+1): 한 세션이면 절반, 세 세션이면 3/4. */
     fun familyTrust(f: Family): Double = families[f]?.let { it.n / (it.n + FAMILY_TRUST_K) } ?: 0.0
 
     /** 그 종목 자체의 e1RM(기록이 없으면 null). */
@@ -108,7 +108,7 @@ internal class Strength(private val ev: Evidence) {
         const val G_MAX = 2.0
 
         /** 최근성 = 0.5 ^ (경과일 / 42) */
-        const val FAMILY_TRUST_K = 0.5
+        const val FAMILY_TRUST_K = 1.0
 
         fun recency(date: LocalDate, today: LocalDate): Double = 0.5.pow(daysBetween(date, today).coerceAtLeast(0) / HALF_LIFE_DAYS)
 

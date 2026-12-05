@@ -143,6 +143,15 @@ internal class Evidence(val input: EngineInput) {
             val cur = out[f]
             if (cur == null || t.set.date.isAfter(cur)) out[f] = t.set.date
         }
+        // 완료 표시는 안 했지만 "힘들었어요" 같은 피드백을 남긴 종목: 무게 근거는 아니어도 그날 그 계열을 한 것은 맞다.
+        // 이것을 안 세면 쉰 적 없는 사람의 무게를 "오랜만"이라며 또 낮추게 된다(13장 6-6).
+        for (s in input.history) {
+            if (s.completed || (s.effort == null && s.firstSetEffort == null)) continue
+            if (s.date.isAfter(today) || s.date.isBefore(today.minusDays(HISTORY_DAYS)) || s.sessionId == input.activeSessionId) continue
+            val f = profileOf(s.exerciseId)?.family ?: continue
+            val cur = out[f]
+            if (cur == null || s.date.isAfter(cur)) out[f] = s.date
+        }
         out
     }
 
