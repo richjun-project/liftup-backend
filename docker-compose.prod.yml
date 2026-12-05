@@ -65,6 +65,9 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       AWS_ACCESS_KEY: ${AWS_ACCESS_KEY}
       AWS_SECRET_KEY: ${AWS_SECRET_KEY}
+      # 운동 추천 엔진 스위치(docs/reco-v3): v2(기본)|shadow|v3, RECO_V3_USERS=쉼표 user id(그 사용자만 v3). 되돌리기 = v2 + 재시작
+      RECO_ENGINE: ${RECO_ENGINE:-v2}
+      RECO_V3_USERS: ${RECO_V3_USERS:-}
       QDRANT_HOST: qdrant
       QDRANT_PORT: 6334
       REVENUECAT_WEBHOOK_SECRET: ${REVENUECAT_WEBHOOK_SECRET}
