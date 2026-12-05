@@ -45,6 +45,10 @@ internal class SessionEv(
     val uniform: Boolean = false,
     /** 같은 세션에서 더 가벼운 무게로 목표 횟수를 채운 세트가 있으면 그중 가장 무거운 무게(실제로 드는 무게 기준). */
     val provenBelow: Double? = null,
+    /** 같은 세션에서 더 무거운 무게로 목표 횟수를 못 채운 세트가 있으면 그중 가장 가벼운 무게(실제로 드는 무게 기준). */
+    val failedAbove: Double? = null,
+    /** 첫 세트를 실제로 한 무게(실제로 드는 무게 기준). 첫 세트 답은 이 무게에 대한 말이다. */
+    val firstLoad: Double = load,
 ) {
     var discard: Discard? = null
     val discarded: Boolean get() = discard != null
@@ -238,6 +242,9 @@ internal class Evidence(val input: EngineInput) {
 
     private fun buildSessions(): Map<Long, List<SessionEv>> {
         val out = HashMap<Long, MutableList<SessionEv>>()
+        // 완료하지 못한 세트는 근거가 아니지만, "그 무게를 해 보다가 그만뒀다"는 사실은 남는다(13장 6-2).
+        val unfinished = input.history.filter { !it.completed && it.loadKg.isFinite() && it.loadKg > 0 && it.loadKg <= MAX_LOAD_KG }
+            .groupBy { it.sessionId to it.exerciseId }
         for ((exId, bySession) in trusted.groupBy { it.set.exerciseId }) {
             val profile = profileOf(exId) ?: continue
             val space = space(profile)
@@ -280,6 +287,12 @@ internal class Evidence(val input: EngineInput) {
                     uniform = sets.all { same(it.loadKg, sets.first().loadKg) && count(it) == count(sets.first()) },
                     provenBelow = if (profile.weighted) sets.filter { space.toEff(it.loadKg) < load - 0.005 && count(it) >= (rx?.targetReps ?: reps) }
                         .maxOfOrNull { space.toEff(it.loadKg) } else null,
+                    firstLoad = if (profile.weighted) space.toEff(sets.first().loadKg) else 0.0,
+                    // 더 무거운 무게로 목표를 못 채운 세트. 첫 세트가 쉬워 올렸다가 끝내지 못한(완료 표시가 없는) 세트도 여기에 넣는다.
+                    failedAbove = if (profile.weighted && rx != null) (
+                        sets.filter { count(it) < rx.targetReps } +
+                            (if (firstEffort == Effort.EASY) unfinished[sid to exId].orEmpty().filter { it.reps < rx.targetReps } else emptyList())
+                        ).map { space.toEff(it.loadKg) }.filter { it > load + 0.005 }.minOrNull() else null,
                 )
             }
         }
@@ -364,7 +377,11 @@ internal class Evidence(val input: EngineInput) {
                 var bounced = 0
                 for ((id, ss) in sessions) {
                     if (profileOf(id)?.takeIf { it.weighted }?.ladder != kind) continue
-                    bounced += ss.count { s -> !s.discarded && s.choseOwn && same(s.loadKg, top) && (s.rx?.loadKg ?: 0.0) > top + 0.005 }
+                    // 쉬웠다고 하면서도 더 무거운 처방을 따르지 않았으면 한 번으로 충분하다 — 더 무거운 것이 없다는 뜻이다.
+                    for (s in ss) {
+                        if (s.discarded || !s.choseOwn || !same(s.loadKg, top) || (s.rx?.loadKg ?: 0.0) <= top + 0.005) continue
+                        bounced += if (s.effort == Effort.EASY && s.hitTarget) 2 else 1
+                    }
                 }
                 if (bounced >= 2) drop += base.filter { it > top + 0.005 }
             }

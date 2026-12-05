@@ -43,6 +43,7 @@ object ReasonText {
                 ReasonCode.EASY_UP -> when (variant) {
                     "bw", "hold" -> "지난번에 쉬웠다고 하셔서 ${v("target")}${unit}로 늘렸어요"
                     "by_reps" -> "지난번에 ${v("reps")}회나 하셔서 ${v("load")}로 올렸어요"
+                    "between" -> "지난번 ${v("prevLoad")}은 쉬웠고 더 올린 무게는 무거웠어요. 오늘은 그 사이 ${v("load")}"
                     else -> "지난번에 쉬웠다고 하셔서 ${v("load")}로 올렸어요"
                 }
                 ReasonCode.HARD_HOLD -> if (variant == "bw" || variant == "hold") "지난번에 힘들었으니 같은 목표로 한 번 더" else "지난번에 힘들었으니 같은 무게로 한 번 더"
@@ -95,6 +96,7 @@ object ReasonText {
                 ReasonCode.EASY_UP -> when (variant) {
                     "bw", "hold" -> "前回は楽だったとのことなので ${v("target")}${unit}に増やしました"
                     "by_reps" -> "前回 ${v("reps")}回もできたので ${v("load")}に上げました"
+                    "between" -> "前回 ${v("prevLoad")}は楽で、上げた重さは重すぎました。今日はその間の ${v("load")}"
                     else -> "前回は楽だったとのことなので ${v("load")}に上げました"
                 }
                 ReasonCode.HARD_HOLD -> if (variant == "bw" || variant == "hold") "前回はきつかったので、同じ目標でもう一度" else "前回はきつかったので、同じ重さでもう一度"
@@ -147,6 +149,7 @@ object ReasonText {
                 ReasonCode.EASY_UP -> when (variant) {
                     "bw", "hold" -> "You said last time was easy, so it's up to ${v("target")}$unit"
                     "by_reps" -> "You did ${v("reps")} reps last time, so it's up to ${v("load")}"
+                    "between" -> "Last time ${v("prevLoad")} was easy and the heavier try was too much, so today is in between: ${v("load")}"
                     else -> "You said last time was easy, so it's up to ${v("load")}"
                 }
                 ReasonCode.HARD_HOLD -> if (variant == "bw" || variant == "hold") "Last time was hard, so the same target once more" else "Last time was hard, so the same weight once more"

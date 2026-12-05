@@ -20,6 +20,8 @@ internal data class Step(
     val variant: String? = null,
     /** 아직 맞는 무게를 찾는 중(연달아 쉬웠다) — 첫 세트 확인을 계속 켠다. */
     val finding: Boolean = false,
+    /** 이어진 "쉬웠다" 신호의 수(13장 6-1). */
+    val signals: Int = 0,
 )
 
 /**
@@ -42,8 +44,6 @@ internal object Progression {
     const val FINDING_RATIO = 1.35
     /** 초보의 스쿼트·데드리프트 첫 4회는 이 비율까지만. */
     const val GENTLE_RATIO = 1.15
-    /** 이미 두 번 크게 올린 뒤의 비율. */
-    const val LATE_FINDING_RATIO = 1.25
     /** 표로 계산한 무게에 못 미치는 동안 "쉬웠다"가 이어지면 이 비율까지 올린다. */
     const val TOWARD_PRIOR_RATIO = 1.60
     /** 낮춘 무게가 쉬웠으면 이 비율 안에서 원래 무게로. */
@@ -98,9 +98,9 @@ internal object Progression {
         val rx = base.rx
         // 처방이 없으면(옛 기록·교체 종목·직접 입력) 실제로 한 횟수를 목표로 본다.
         val target = rx?.targetReps ?: r.coerceIn(lo, hi)
-        fun out(code: ReasonCode, newLoad: Double, newTarget: Int, baseLoad: Double? = null, quiet: Boolean = false, variant: String? = null, finding: Boolean = false): Step {
+        fun out(code: ReasonCode, newLoad: Double, newTarget: Int, baseLoad: Double? = null, quiet: Boolean = false, variant: String? = null, finding: Boolean = false, signals: Int = 0): Step {
             val shown = if (base.choseOwn && code in HOLD_CODES) ReasonCode.USER_SET else code
-            return Step(shown, newLoad, newTarget, load, r, hi, baseLoad?.takeIf { it > newLoad + 0.005 }, base.choseOwn, quiet, variant, finding)
+            return Step(shown, newLoad, newTarget, load, r, hi, baseLoad?.takeIf { it > newLoad + 0.005 }, base.choseOwn, quiet, variant, finding, signals)
         }
         if (base.workingWeight) {
             // 알려 준 그대로 처방한다. 1~2회짜리(최대 무게)는 그 무게로 여러 번 들 수 없으니 범위 시작 횟수의 무게로 바꾼다.
@@ -115,6 +115,16 @@ internal object Progression {
         val reducedBase = base.rxBase?.takeIf { base.reduced }
         val floorTarget = min(lo, target)
         val holdTarget = target.coerceIn(floorTarget, max(floorTarget, hi))
+
+        // 같은 세션에서 된 무게와 안 된 무게가 둘 다 있다(첫 세트가 쉬워 올렸다가 못 채웠다): 맞는 무게는 그 사이다(13장 6-2).
+        // 이때 종목 끝의 "힘들었다"는 올린 무게에 대한 말이다.
+        val failed = base.failedAbove
+        if (failed != null && base.hitTarget && r1 >= target && base.firstSetEffort != Effort.HARD) {
+            val mid = ladder.steps.lastOrNull { it > load + 0.005 && it < failed - 0.005 && it <= (load + failed) / 2 + 0.005 }
+                ?: ladder.steps.firstOrNull { it > load + 0.005 && it < failed - 0.005 }
+            if (mid != null && reducedBase == null) return out(ReasonCode.EASY_UP, mid, lo, variant = "between")
+            if (r < hi) return out(ReasonCode.PROGRESS_REPS, load, (max(target, r) + 1).coerceIn(floorTarget, max(floorTarget, hi)), reducedBase)
+        }
 
         // 너무 무거움은 첫 세트로 본다(13장 5-1): 지치기 전인데도 범위 시작보다 2회 넘게 모자랐거나, 힘들었고 첫 세트부터 목표를 못 채웠다.
         // 뒤 세트에서 1~2회 빠지는 것은 무게가 맞을 때도 생기는 피로다 — 같은 무게로 다시 한다.
@@ -164,11 +174,13 @@ internal object Progression {
         val easy = effort == Effort.EASY && finished
         if (easy || repsUp != null) {
             if (next == null) return out(ReasonCode.PROGRESS_REPS, load, min(MAX_TARGET, r + 1), variant = "top")
-            // 얼마나 쉬웠는지는 모른다. 첫 세트 확인으로 이미 올렸는데도 쉬웠거나 두 번 연달아 쉬웠으면 아직 무게를 찾는 중이다 → 크게 올린다.
-            // 단, 최근에 이 근처 무게가 힘들었거나 못 채운 적이 있으면 찾는 중이 아니다 — 한 걸음씩만 올린다.
-            val endEasy = base.effort == Effort.EASY
-            val firstEasy = base.firstSetEffort == Effort.EASY
-            val twice = easy && ((endEasy && firstEasy) || previousEasy(real, base)) && !ceilingNear(real, base)
+            // 얼마나 쉬웠는지는 모른다. 신호 하나(누름 한 번)는 10%, 둘 이상 이어지면 아직 무게를 찾는 중이다 → 35%(표로 계산한 무게 쪽으로는 60%)까지(13장 6-1).
+            // 셋·넷째 신호에 폭을 더 키우는 것은 측정에서 넘침만 늘렸다(13장 6-1 표).
+            // 위쪽에 아직 유효한 천장(힘들었거나 못 채운 무게)이 있으면 그 무게를 넘지 않는다.
+            // 가속은 아직 한 번도 확인되지 않은 무게에서만 한다: 이 근처에서 실제로 횟수를 못 채운 적이 있으면 맞는 무게는 멀지 않다.
+            val n = if (!easy) 0 else if (missedNear(real, base)) 1 else easySignals(real, base)
+            val cap = ceiling(real, base)
+            val twice = n >= 2
             // 다음 칸이 한참 무거우면(5kg → 10kg) "쉬웠다" 한 번으로는 건너뛰지 않는다. 횟수를 범위 끝까지 먼저 늘린다.
             if (!twice && repsUp == null && next > load * COARSE_RATIO + EPS && r < hi) {
                 val t = min(hi, max(target, r) + max(1, (hi - lo) / 2))
@@ -176,14 +188,20 @@ internal object Progression {
             }
             var up = next
             if (easy) {
-                // 이미 두 번 크게 올린 뒤에는 맞는 무게가 멀지 않다 — 폭을 줄인다.
-                val raised = real.count { it !== base && it.rx?.reasonCode == ReasonCode.EASY_UP }
-                var ratio = when { !twice -> EASY_RATIO; raised >= 2 -> LATE_FINDING_RATIO; else -> findingRatio(load, prior) }
+                var ratio = when {
+                    n <= 1 -> EASY_RATIO
+                    else -> findingRatio(load, prior)
+                }
                 if (gentle) ratio = min(ratio, GENTLE_RATIO)
                 up = raiseWithin(ladder, load, ratio) ?: next
+                // 첫 세트가 힘들어 낮췄는데 낮춘 무게는 쉬웠다: 맞는 무게는 적어도 처방했던 무게다.
+                val back = base.firstLoad.takeIf { base.firstSetEffort == Effort.HARD && it > load + 0.005 }
+                if (back != null) up = max(up, ladder.steps.lastOrNull { it <= back + 0.005 } ?: up)
             }
             if (repsUp != null) up = max(up, repsUp)
-            return out(ReasonCode.EASY_UP, up, lo, variant = if (easy) null else "by_reps", finding = twice)
+            // 천장은 큰 걸음만 막는다. 한 칸 위는 언제나 다시 해 볼 수 있다(지난번 못 채운 무게라도 오늘 쉬웠으면 다시 간다).
+            if (cap != null && up > cap + 0.005) up = max(next, ladder.steps.lastOrNull { it > load + 0.005 && it <= cap + 0.005 } ?: next)
+            return out(ReasonCode.EASY_UP, up, lo, variant = if (easy) null else "by_reps", finding = twice && cap == null, signals = n)
         }
         if (effort == Effort.HARD) return out(ReasonCode.HARD_HOLD, load, holdTarget, reducedBase)
         // 범위 끝 달성 → 한 칸 위, 처음 횟수로
@@ -208,19 +226,61 @@ internal object Progression {
     fun findingRatio(load: Double, prior: Double): Double =
         if (load <= 0) FINDING_RATIO else max(FINDING_RATIO, min(TOWARD_PRIOR_RATIO, prior / load))
 
-    /** 최근 4개 세션 안에, 지금 무게에서 크게 올리면 닿는 범위의 무게가 힘들었거나 목표를 못 채운 적이 있는가. */
-    private fun ceilingNear(real: List<SessionEv>, base: SessionEv): Boolean = real.takeLast(4).any { s ->
-        val tried = max(s.load, s.rxLoad ?: 0.0)
-        val hit = s.effort == Effort.HARD || s.firstSetEffort == Effort.HARD || !s.hitTarget || (s.rx != null && s.firstReps < s.rx.targetReps)
-        hit && tried <= base.load * FINDING_RATIO + EPS
+    /**
+     * 이어진 "쉬웠다" 신호의 수. 기준 세션에서 거슬러 올라가며, 목표를 다 채우고 쉬웠다고 한 세션이 이어지는 동안
+     * 누름 하나를 신호 하나로 센다(첫 세트 "쉬웠다" + 종목 끝 "쉬웠다" = 둘). "적당했다"·"힘들었다"·못 채움이 나오면 거기서 끊는다.
+     */
+    fun easySignals(real: List<SessionEv>, base: SessionEv): Int {
+        var i = real.indexOfFirst { it === base }
+        var n = 0
+        var later = base
+        while (i >= 0) {
+            val s = real[i]
+            if (s !== base && (daysBetween(s.date, later.date) > 28 || s.load > later.load + 0.005)) break
+            if (!s.hitTarget || s.failedAbove != null || s.effort == Effort.OK || s.effort == Effort.HARD) break
+            val e = (if (s.effort == Effort.EASY) 1 else 0) + (if (s.firstSetEffort == Effort.EASY) 1 else 0)
+            if (e == 0) break
+            n += e
+            if (s.firstSetEffort == Effort.OK || s.firstSetEffort == Effort.HARD) break
+            later = s
+            i--
+        }
+        return n
     }
 
-    /** 바로 앞 세션(28일 안, 같거나 더 가벼운 무게)에서도 목표를 다 채우고 쉬웠다고 했는가. */
-    private fun previousEasy(real: List<SessionEv>, base: SessionEv): Boolean {
-        val i = real.indexOfFirst { it === base }
-        val prev = real.getOrNull(i - 1) ?: return false
-        return prev.verdict == Effort.EASY && prev.hitTarget && prev.load <= base.load + 0.005 && daysBetween(prev.date, base.date) <= 28
+    /**
+     * 아직 유효한 천장들: 최근 4개 세션에서 힘들었거나 못 채운 무게.
+     * 그 뒤에(같은 세션의 종목 끝 포함) 그 무게 이상을 다 채우고 쉬웠다고 했으면 그 천장은 지워진다 —
+     * 잘못 누른 "힘들었다" 한 번이 계속 발목을 잡지 않게.
+     */
+    fun ceilings(real: List<SessionEv>): List<Double> {
+        val tail = real.takeLast(4)
+        val out = ArrayList<Double>()
+        for ((i, s) in tail.withIndex()) {
+            val marks = ArrayList<Double>()
+            s.failedAbove?.let { marks += it }
+            if (!s.hitTarget || (s.rx != null && s.firstReps < s.rx.targetReps) || s.effort == Effort.HARD) marks += s.load
+            if (s.firstSetEffort == Effort.HARD) marks += s.firstLoad
+            for (m in marks) if (tail.drop(i).none { l -> l.load >= m - 0.005 && l.effort == Effort.EASY && l.hitTarget }) out += m
+        }
+        return out
     }
+
+    /** 횟수를 실제로 못 채운 무게들(누름이 아니라 숫자로 확인된 것). */
+    private fun misses(s: SessionEv): List<Double> =
+        listOfNotNull(s.failedAbove, s.load.takeIf { _ -> s.rx != null && (!s.hitTarget || s.firstReps < s.rx.targetReps) })
+
+    /** 지금 무게 위에 남아 있는 가장 가까운 천장. 못 채운 무게는 그 아래 칸까지만, "힘들었다"고만 한 무게는 그 무게까지. */
+    fun ceiling(real: List<SessionEv>, base: SessionEv): Double? {
+        val open = ceilings(real).filter { it > base.load + 0.005 }
+        if (open.isEmpty()) return null
+        val missed = real.takeLast(4).flatMap { misses(it) }
+        return open.minOf { m -> if (missed.any { same(it, m) }) m - 0.01 else m }
+    }
+
+    /** 최근 90일 안에, 크게 올리면 닿는 범위(1.6배) 이하의 무게에서 횟수를 못 채운 적이 있는가. */
+    fun missedNear(real: List<SessionEv>, base: SessionEv): Boolean =
+        real.any { s -> daysBetween(s.date, base.date) in 0..90 && misses(s).any { it <= base.load * TOWARD_PRIOR_RATIO + EPS } }
 
     /** 바로 앞 세션(28일 안)도 같은 무게였고 첫 세트부터 목표에 모자랐는가. */
     private fun previousShort(real: List<SessionEv>, base: SessionEv): Boolean {

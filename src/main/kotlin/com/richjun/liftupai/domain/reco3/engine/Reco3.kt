@@ -111,6 +111,7 @@ internal class Prescriber(private val input: EngineInput) {
         var rir = Rules.RIR_DEFAULT
         var below = false
         var quiet = false
+        var signals = 0
 
         val base = Progression.baseSession(sessions, lo, today)
         if (base == null || last == null) {
@@ -125,8 +126,10 @@ internal class Prescriber(private val input: EngineInput) {
             val planned = min(est / (1 + (lo + rir) / 30.0), cap) * (1 - pct)
             // 첫 처방은 계산값보다 더 가볍게 낸다(13장 5-2). 표 기본값은 사람마다 ±30% 넘게 빗나가고 자기 신고 수준은 더 빗나간다 —
             // 계산값 그대로 내면 여섯 명 중 한 명에게는 10회도 못 드는 무게다. 가볍게 시작하고 첫 세트 답으로 그 자리에서 올린다.
-            val discount = if (famEvidence) TRANSFER_DISCOUNT
-            else 1 - (1 - BLIND_DISCOUNT) * Rules.levelMultiplier(profile.level).pow(LEVEL_TRUST - 1)
+            // 계열 기록이 조금 생겼다고 바로 믿지 않는다: 기록이 쌓인 만큼만 환산 할인(10%)으로 옮겨 가고 나머지는 근거 없는 첫 처방과 같은 할인을 쓴다(13장 6-4).
+            val blind = 1 - (1 - BLIND_DISCOUNT) * Rules.levelMultiplier(profile.level).pow(LEVEL_TRUST - 1)
+            val w = strength.familyTrust(p.family)
+            val discount = if (famEvidence) w * TRANSFER_DISCOUNT + (1 - w) * max(blind, TRANSFER_DISCOUNT) else blind
             val raw = planned * (1 - discount)
             finding = true
             coldPlanned = planned
@@ -172,9 +175,12 @@ internal class Prescriber(private val input: EngineInput) {
                 below = step.variant == "no_lower" || step.load < load * BELOW_LADDER_RATIO
                 // 그 종목 첫 몇 번은 아직 무게를 찾는 중이다: 못 채웠거나 힘들었던 적이 없으면 첫 세트 확인을 계속 켜 둔다.
                 // "적당했다"가 두 번이면 자리를 잡은 것이다(한 번은 잘못 누른 것일 수 있다).
-                val ceiling = sessions.any { !it.workingWeight && (it.verdict == Effort.HARD || !it.hitTarget || it.choseOwn) } ||
-                    sessions.count { !it.workingWeight && it.verdict == Effort.OK } >= 2
+                // 힘들었거나 못 채운 적이 있어도 그 뒤에 그 무게를 쉽게 해냈으면 다시 찾는 중이다(13장 6-1).
+                val realSessions = sessions.filter { !it.workingWeight }
+                val ceiling = Progression.ceilings(realSessions).isNotEmpty() || realSessions.any { it.choseOwn && it.verdict == null } ||
+                    realSessions.count { it.verdict == Effort.OK } >= 2
                 finding = step.finding || (realCount < FINDING_SESSIONS && !ceiling && !base.workingWeight)
+                signals = step.signals
                 ask = ask || finding
                 params["load"] = kg(if (code == ReasonCode.PROGRESS_REPS || code == ReasonCode.RETRY) step.prevLoad else load)
                 params["reps"] = step.prevReps.toString()
@@ -225,8 +231,12 @@ internal class Prescriber(private val input: EngineInput) {
         val up1 = ladder.up(load)
         val hi = max(Load.repHi(lo, load, up1), target)
         // 첫 세트 확인의 두 갈래. 무게를 찾는 중이면 "쉬웠다"에 크게 올리고, 한 칸이 너무 크면(5kg 핀의 5 → 10kg) 그 자리에서는 옮기지 않는다.
-        val easy = (if (finding) Progression.raiseWithin(ladder, load, max(FIRST_SET_FINDING_RATIO, min(Progression.TOWARD_PRIOR_RATIO, prior / load))) else ladder.up(load, 2)?.takeIf { it <= load * 1.2 + EPS } ?: up1)
-            ?.takeIf { it <= load * FIRST_SET_MAX_RATIO + EPS || (coldPlanned != null && it <= coldPlanned * 1.03 + EPS) }
+        // 무게를 찾는 중에는 한 칸이 크더라도(5kg 핀의 5 → 10kg, 덤벨 2 → 3kg) 한 칸은 올려 볼 수 있게 한다 — 가장 작은 걸음이다.
+        // 처음 하는 날은 가볍게 낸 만큼 크게(계산값 쪽으로 최대 1.6배), 그 뒤로는 세션 안에서 35%까지.
+        val findRatio = if (coldPlanned != null) max(FIRST_SET_FINDING_RATIO, min(Progression.TOWARD_PRIOR_RATIO, prior / load)) else FIRST_SET_FINDING_RATIO
+        val easy = if (finding) Progression.raiseWithin(ladder, load, findRatio)
+            else (ladder.up(load, 2)?.takeIf { it <= load * 1.2 + EPS } ?: up1)
+                ?.takeIf { it <= load * FIRST_SET_MAX_RATIO + EPS || (coldPlanned != null && it <= coldPlanned * 1.03 + EPS) }
         val hard = Progression.lowerWithin(ladder, load, load * 0.90)
         val loadKg = space.fromEff(load)
         val neighbors = listOfNotNull(up1, ladder.down(load)).map { space.fromEff(it) }
