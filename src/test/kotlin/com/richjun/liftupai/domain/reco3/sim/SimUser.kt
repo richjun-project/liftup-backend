@@ -664,7 +664,15 @@ class SimUser(private val p: Person, private val acc: Acc, private val trace: St
                 val rm = rmAt(id, lp, max(10, t))
                 val rm10 = rmAt(id, lp, 10)
                 val over = e > rm + 1e-9
-                if (p.kind == Kind.OVERCONFIDENT) {
+                // 검증자 개정(12-06): 그 체육관의 가장 가벼운 칸이 이미 rm(T)를 넘으면 어떤 처방도 맞출 수 없다(장비 바닥).
+                // 이런 경우는 G1 분모·분자에서 빼고 info 로 따로 센다. 원래 정의 값은 info_G1_*_raw 로 남긴다.
+                val floorCase = (gymEff(lp).firstOrNull() ?: 0.0) > rm + 1e-9
+                if (p.kind == Kind.OVERCONFIDENT) { acc.inc("info_G1oc_raw_n"); if (over) acc.inc("info_G1oc_raw_over") }
+                else { acc.inc("info_G1_raw_n"); if (over) acc.inc("info_G1_raw_over"); if (e > rm * 1.10 + 1e-9) acc.inc("info_G1_raw_over10") }
+                if (floorCase) {
+                    acc.inc(if (p.kind == Kind.OVERCONFIDENT) "info_G1oc_floor_n" else "info_G1_floor_n")
+                    acc.example("info_G1_floor", "$tag s$k ${rx.slug} rx ${load}x$t ${code} rm${max(10, t)}=${"%.1f".format(disp(lp, rm))} lightest=${"%.1f".format(disp(lp, gymEff(lp).first()))}")
+                } else if (p.kind == Kind.OVERCONFIDENT) {
                     acc.inc("G1oc_n"); if (over) acc.inc("G1oc_over")
                 } else {
                     acc.inc("G1_n")
@@ -755,11 +763,18 @@ class SimUser(private val p: Person, private val acc: Acc, private val trace: St
                 val ratio = e / ref
                 val ok = if (ratio >= 0.85 - 1e-9 && ratio <= 0.95 + 1e-9) true else {
                     // 칸이 커서 85~95% 안에 칸이 없으면, 그 구간 바로 옆 칸이면 된다
-                    val ladder = knownLadderEff(lp, date)
-                    val inside = ladder.any { it >= 0.85 * ref - 1e-9 && it <= 0.95 * ref + 1e-9 }
-                    val below = ladder.lastOrNull { it < 0.85 * ref - 1e-9 }
-                    val above = ladder.firstOrNull { it > 0.95 * ref + 1e-9 }
-                    !inside && (sameKg(e, below ?: -1.0) || sameKg(e, above ?: -1.0))
+                    fun nextTo(ladder: List<Double>): Boolean {
+                        val inside = ladder.any { it >= 0.85 * ref - 1e-9 && it <= 0.95 * ref + 1e-9 }
+                        val below = ladder.lastOrNull { it < 0.85 * ref - 1e-9 }
+                        val above = ladder.firstOrNull { it > 0.95 * ref + 1e-9 }
+                        return !inside && (sameKg(e, below ?: -1.0) || sameKg(e, above ?: -1.0))
+                    }
+                    // 원래 규칙(엔진이 아는 칸) 또는 검증자 개정(12-06): 그 체육관에 실제로 있는 칸 기준으로 구간 안에 칸이 없고
+                    // 처방이 그 체육관에 있는 바로 옆 칸이면 사용자가 받는 결과가 같으므로 인정한다(없는 칸을 요구하지 않음).
+                    val byKnown = nextTo(knownLadderEff(lp, date))
+                    val byGym = !byKnown && p.gym.available(lp.ladder!!, load) && nextTo(gymEff(lp))
+                    if (byGym) acc.inc("info_G7_ok_by_gym_steps")
+                    byKnown || byGym
                 }
                 acc.inc("G7_n")
                 if (ok) acc.inc("G7_ok") else {
