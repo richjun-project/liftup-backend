@@ -13,11 +13,13 @@ import com.richjun.liftupai.domain.workout.entity.ProgressionModel
 import com.richjun.liftupai.domain.workout.entity.UserProgramEnrollment
 import com.richjun.liftupai.domain.workout.repository.ExerciseSetRepository
 import com.richjun.liftupai.domain.workout.repository.PersonalRecordRepository
+import com.richjun.liftupai.domain.workout.service.new.PlanLoadStopgap
 import com.richjun.liftupai.global.time.AppTime
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
 data class BlockPhaseAdjustment(
@@ -229,6 +231,10 @@ class ProgramProgressiveOverloadService(
         }
         targetWeight = targetWeight.coerceAtMost(bodyWeight * maxSafeMultiplier)
 
+        // 쉬었다 돌아오면 달력 기준으로 조금만 낮춘다(완료 횟수 디로드 대신 — PlanLoadStopgap)
+        val lastPerformedOn = lastSessionSets.first().workoutExercise.session.startTime.toLocalDate()
+        targetWeight *= PlanLoadStopgap.returnMultiplier(ChronoUnit.DAYS.between(lastPerformedOn, AppTime.utcToday()))
+
         return roundWeight(exercise, targetWeight)
     }
 
@@ -354,11 +360,13 @@ class ProgramProgressiveOverloadService(
 
     private fun getLastWorkoutSets(user: User, exercise: Exercise): List<ExerciseSet> {
         val since = AppTime.utcNow().minusWeeks(8)
-        return exerciseSetRepository.findCompletedSetsByUserAndExercise(
+        // '완료'를 안 누른 세션의 세트도 실제로 한 운동이다(PlanLoadStopgap.ABANDONED_COUNTED_SINCE 이후)
+        return exerciseSetRepository.findPerformedSetsForLoad(
             userId = user.id,
             exerciseId = exercise.id,
-            since = since
-        ).take(10)
+            since = since,
+            abandonedSince = PlanLoadStopgap.ABANDONED_COUNTED_SINCE
+        ).take(30)
     }
 
     private fun getEstimated1RM(user: User, exercise: Exercise): Double? {

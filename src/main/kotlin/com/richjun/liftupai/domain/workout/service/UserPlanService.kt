@@ -1,5 +1,6 @@
 package com.richjun.liftupai.domain.workout.service
 
+import com.richjun.liftupai.domain.workout.service.new.PlanLoadStopgap
 import com.richjun.liftupai.domain.workout.service.new.RecoRules
 import com.richjun.liftupai.domain.workout.service.new.SessionFit
 
@@ -129,7 +130,7 @@ class UserPlanService(
         val minutesCtx = if (firstSession) ctx.copy(sessionMinutes = FirstSessionRule.minutes(ctx.sessionMinutes)) else ctx
         // 하루 상세(enrich)와 같은 주차·디로드 판정 — 두 화면이 같은 분을 보여 주게 한다
         val weekNumber = (days.sumOf { it.totalCompletions } / plan.totalDays.coerceAtLeast(1)) + 1
-        val deloadWeek = plan.deloadEveryNWeeks > 0 && weekNumber > 1 && (weekNumber % plan.deloadEveryNWeeks == 0)
+        val deloadWeek = PlanLoadStopgap.isDeloadWeek(plan.deloadEveryNWeeks, weekNumber)
         val beginnerProtected = ctx.level != null && RecoRules.isBeginnerBand(ctx.level) && weekNumber <= BEGINNER_PROTECT_WEEKS
 
         return PlanDashboardResponse(
@@ -207,9 +208,7 @@ class UserPlanService(
         val allDays = userPlanDayRepository.findByPlanIdOrderByDayNumber(plan.id)
         val totalCompletions = allDays.sumOf { it.totalCompletions }
         val weekNumber = (totalCompletions / plan.totalDays.coerceAtLeast(1)) + 1
-        val isDeloadWeek = plan.deloadEveryNWeeks > 0 &&
-            weekNumber > 1 &&
-            (weekNumber % plan.deloadEveryNWeeks == 0)
+        val isDeloadWeek = PlanLoadStopgap.isDeloadWeek(plan.deloadEveryNWeeks, weekNumber)
 
         val baseResponse = DayWorkoutResponse(
             dayNumber = day.dayNumber,

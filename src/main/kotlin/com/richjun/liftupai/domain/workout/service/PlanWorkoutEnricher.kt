@@ -1,5 +1,6 @@
 package com.richjun.liftupai.domain.workout.service
 
+import com.richjun.liftupai.domain.workout.service.new.PlanLoadStopgap
 import com.richjun.liftupai.domain.workout.service.new.RecoRules
 import com.richjun.liftupai.domain.workout.service.new.SessionFit
 
@@ -65,9 +66,7 @@ class PlanWorkoutEnricher(
         val weekNumber = (totalCompletions / plan.totalDays) + 1
 
         // 2. Deload week detection
-        val isDeloadWeek = plan.deloadEveryNWeeks > 0 &&
-            weekNumber > 1 &&
-            (weekNumber % plan.deloadEveryNWeeks == 0)
+        val isDeloadWeek = PlanLoadStopgap.isDeloadWeek(plan.deloadEveryNWeeks, weekNumber)
 
         // 3. Periodization phase
         val periodizationPhase = resolvePeriodizationPhase(

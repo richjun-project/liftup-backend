@@ -72,7 +72,7 @@ class ProgramProgressiveOverloadServiceTest {
         )
 
         every {
-            exerciseSetRepository.findCompletedSetsByUserAndExercise(user.id, exercise.id, any(), any())
+            exerciseSetRepository.findPerformedSetsForLoad(user.id, exercise.id, any(), any(), any(), any())
         } returns sets
         every { userProfileRepository.findByUser_Id(user.id) } returns Optional.of(profile())
 
@@ -97,7 +97,7 @@ class ProgramProgressiveOverloadServiceTest {
         }
 
         every {
-            exerciseSetRepository.findCompletedSetsByUserAndExercise(user.id, exercise.id, any(), any())
+            exerciseSetRepository.findPerformedSetsForLoad(user.id, exercise.id, any(), any(), any(), any())
         } returns emptyList()
         every { userProfileRepository.findByUser_Id(user.id) } returns Optional.of(profile)
 
@@ -113,6 +113,36 @@ class ProgramProgressiveOverloadServiceTest {
         )
 
         assertEquals(70.0, result)
+    }
+
+    @Test
+    fun `completion-count deload is off - week 4 of a 4-week deload plan is not a deload`() {
+        assertEquals(false, com.richjun.liftupai.domain.workout.service.new.PlanLoadStopgap.isDeloadWeek(4, 4))
+        assertEquals(false, com.richjun.liftupai.domain.workout.service.new.PlanLoadStopgap.isDeloadWeek(4, 8))
+    }
+
+    @Test
+    fun `returning after a 6-week break lowers the last weight by 10 percent, not by half`() {
+        val result = linearAfterBreak(daysAgo = 44, weight = 80.0, reps = 10)
+        assertEquals(72.5, result) // 80 × 0.90 = 72 → 2.5kg 단위
+    }
+
+    @Test
+    fun `a 3-week break lowers by 5 percent and a short gap keeps the weight`() {
+        assertEquals(75.0, linearAfterBreak(daysAgo = 21, weight = 80.0, reps = 10)) // 76 → 75
+        assertEquals(80.0, linearAfterBreak(daysAgo = 10, weight = 80.0, reps = 10))
+    }
+
+    private fun linearAfterBreak(daysAgo: Long, weight: Double, reps: Int): Double? {
+        val s = session(id = 300L + daysAgo, daysAgo = daysAgo)
+        val we = WorkoutExercise(id = 400L + daysAgo, session = s, exercise = exercise, orderInSession = 0)
+        val sets = (1L..3L).map { set(it, we, weight = weight, reps = reps) }
+        every { exerciseSetRepository.findPerformedSetsForLoad(user.id, exercise.id, any(), any(), any(), any()) } returns sets
+        every { userProfileRepository.findByUser_Id(user.id) } returns Optional.of(profile())
+        return service.calculateWeightForPlan(
+            user = user, exercise = exercise, progressionModel = ProgressionModel.LINEAR,
+            week = 4, dayInCycle = 1, isDeloadWeek = false, minReps = 8, maxReps = 12
+        )
     }
 
     private fun profile(): UserProfile {
