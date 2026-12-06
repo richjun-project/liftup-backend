@@ -146,10 +146,14 @@ abstract class Reco3TestSupport : ApiTestSupport() {
     }
 
     /** 플랜(Day 마다 종목 목록). Day 번호는 1부터. */
-    protected fun plan(user: User, vararg days: Triple<String, WorkoutType, List<Exercise>>): UserWorkoutPlan {
+    protected fun plan(user: User, vararg days: Triple<String, WorkoutType, List<Exercise>>): UserWorkoutPlan =
+        plan(user, PlanSourceType.CUSTOM, *days)
+
+    /** 출처를 고른 플랜 — 첫 세션 규칙은 직접 만든 플랜(CUSTOM)엔 안 걸린다(2026-12-06) */
+    protected fun plan(user: User, source: PlanSourceType, vararg days: Triple<String, WorkoutType, List<Exercise>>): UserWorkoutPlan {
         val plan = planRepository.save(
             UserWorkoutPlan(
-                user = user, sourceType = PlanSourceType.CUSTOM, planName = "테스트 플랜", splitType = SplitType.UPPER_LOWER,
+                user = user, sourceType = source, planName = "테스트 플랜", splitType = SplitType.UPPER_LOWER,
                 totalDays = days.size, currentDay = 1,
             )
         )

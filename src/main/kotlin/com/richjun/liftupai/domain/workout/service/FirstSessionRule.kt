@@ -1,6 +1,7 @@
 package com.richjun.liftupai.domain.workout.service
 
 import com.richjun.liftupai.domain.user.entity.ExperienceLevel
+import com.richjun.liftupai.domain.workout.entity.PlanSourceType
 
 /**
  * 완료한 운동이 0회인 사람의 첫 세션은 짧게(2026-10-31).
@@ -23,6 +24,13 @@ internal object FirstSessionRule {
     /** 규칙 대상 수준 — 상급·전문가는 저장된 플랜·세션 시간 그대로. 수준을 모르면 대상(안전한 쪽). */
     fun appliesTo(level: ExperienceLevel?): Boolean =
         level != ExperienceLevel.ADVANCED && level != ExperienceLevel.EXPERT
+
+    /**
+     * 규칙 대상 플랜 — 사용자가 직접 만든 플랜(CUSTOM)은 밖(2026-12-06). 자르는 근거는 템플릿·AI 플랜의 6~7종목이었다.
+     * 운영: 378(KR·iOS)이 12분 동안 5종목 '나의 커스텀 플랜'을 만들고 미리보기를 열자 4종목만 보였다 →
+     * 빠진 종목을 손으로 다시 넣고 시작해 1세트 만에 끝냈다. 직접 고른 종목을 숨기면 '내가 고른 걸 안 들었다'로 읽힌다.
+     */
+    fun appliesToPlan(source: PlanSourceType?): Boolean = source != PlanSourceType.CUSTOM
 
     /** 저장된 세션 시간이 더 짧으면 그 값, 없거나 길면 [MAX_MINUTES] */
     fun minutes(saved: Int?): Int = saved?.takeIf { it in 1 until MAX_MINUTES } ?: MAX_MINUTES

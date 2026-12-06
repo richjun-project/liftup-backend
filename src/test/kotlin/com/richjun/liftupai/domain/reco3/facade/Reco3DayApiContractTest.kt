@@ -2,6 +2,7 @@ package com.richjun.liftupai.domain.reco3.facade
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.richjun.liftupai.domain.user.entity.ExperienceLevel
+import com.richjun.liftupai.domain.workout.entity.PlanSourceType
 import com.richjun.liftupai.domain.workout.entity.WorkoutType
 import com.richjun.liftupai.global.time.AppTime
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -137,7 +138,7 @@ class Reco3DayApiContractTest : Reco3TestSupport() {
         val user = athlete("contract-first", level = ExperienceLevel.BEGINNER)
         switch.override("v2", "${user.id}")
         plan(
-            user,
+            user, PlanSourceType.TEMPLATE,
             Triple("전신 A", WorkoutType.FULL_BODY, listOf(squat(), bench(), row(), dumbbellBench(), lateralRaise(), curl(), plank())),
         )
         val day = ok(dayApi(1))
@@ -147,6 +148,19 @@ class Reco3DayApiContractTest : Reco3TestSupport() {
             assertTrue(e.path("reason").path("code").asText().isNotBlank())
         }
         assertTrue(day.path("estimated_duration").asInt() in 10..90)
+    }
+
+    @Test
+    fun `zero-history beginner with a plan they built keeps every exercise`() {
+        // 2026-12-06 운영: 378 이 직접 만든 5종목 플랜이 첫 세션 규칙으로 4종목만 보였다
+        val user = athlete("contract-first-custom", level = ExperienceLevel.BEGINNER)
+        switch.override("v2", "${user.id}")
+        plan(
+            user, PlanSourceType.CUSTOM,
+            Triple("전신 A", WorkoutType.FULL_BODY, listOf(squat(), bench(), row(), dumbbellBench(), lateralRaise(), curl(), plank())),
+        )
+        val day = ok(dayApi(1))
+        assertEquals(7, day.path("exercises").size(), "직접 고른 종목 전부: ${day.path("exercises").map { it.path("exercise_name").asText() }}")
     }
 
     @Test

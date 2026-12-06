@@ -116,10 +116,11 @@ object RecoTestKit {
     class PlanFixture(
         val repos: Repos, rows: List<Triple<Exercise, Int, IntRange>>, val restSeconds: Int = 90,
         val localization: ExerciseCatalogLocalizationService? = null,
+        sourceType: PlanSourceType = PlanSourceType.TEMPLATE,
     ) {
         val user: User = repos.profile?.user ?: user()
         val plan = UserWorkoutPlan(
-            id = 1L, user = user, sourceType = PlanSourceType.TEMPLATE, sourceId = "t", planName = "plan",
+            id = 1L, user = user, sourceType = sourceType, sourceId = "t", planName = "plan",
             splitType = SplitType.FULL_BODY, totalDays = 3, currentDay = 1, status = PlanStatus.ACTIVE,
         )
         val day = UserPlanDay(id = 1L, plan = plan, dayNumber = 1, dayName = "D1", workoutType = WorkoutType.FULL_BODY, estimatedDurationMinutes = 60)

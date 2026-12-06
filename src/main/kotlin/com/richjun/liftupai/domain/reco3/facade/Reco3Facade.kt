@@ -100,7 +100,8 @@ class Reco3Facade(
      * v2 의 하루 상세·대시보드·트레이너 첫 인사와 같은 수(4)를 쓴다.
      */
     private fun applyFirstSession(loaded: Reco3Loaded, s: SessionRx): Pair<SessionRx, Boolean> {
-        val first = loaded.completedSessionCount == 0L && loaded.input.history.isEmpty() && FirstSessionRule.appliesTo(loaded.ctx.level)
+        val first = loaded.completedSessionCount == 0L && loaded.input.history.isEmpty() && FirstSessionRule.appliesTo(loaded.ctx.level) &&
+            FirstSessionRule.appliesToPlan(loaded.plan?.sourceType)
         if (!first || s.exercises.size <= FirstSessionRule.MAX_EXERCISES) return s to false
         val kept = s.exercises.take(FirstSessionRule.MAX_EXERCISES)
         return s.copy(exercises = kept, estimatedMinutes = estimateMinutes(kept)) to true

@@ -91,6 +91,35 @@ class FirstSessionRuleTest {
     }
 
     @Test
+    @DisplayName("직접 만든 플랜(CUSTOM): 첫 세션이라도 고른 종목 전부(대시보드도 같은 수)")
+    fun customPlanKeepsEveryExercise() {
+        // 2026-12-06 운영: 378(중급 이하)이 12분 들여 만든 5종목 플랜이 미리보기에서 4종목만 보였다 → 손으로 다시 넣음
+        val u = RecoTestKit.user()
+        val r = RecoTestKit.Repos(RecoTestKit.profile(u, ExperienceLevel.BEGINNER, 30), RecoTestKit.settings(u, durationMinutes = 60))
+        val f = RecoTestKit.PlanFixture(
+            r, slugs.map { Triple(RecoTestKit.bySlug.getValue(it), 4, 8..12) },
+            sourceType = com.richjun.liftupai.domain.workout.entity.PlanSourceType.CUSTOM,
+        )
+        every { f.sessionRepo.countByUserAndStatus(any(), SessionStatus.COMPLETED) } returns 0L
+
+        val day = f.service.getDayWorkout(u.id, 1)
+        assertEquals(slugs.map { RecoTestKit.bySlug.getValue(it).id }, day.exercises.map { it.exerciseId })
+        val overview = f.service.getPlanDashboard(u.id, "ko").days.single()
+        assertEquals(slugs.size, overview.exerciseCount)
+        assertEquals(day.estimatedDuration, overview.estimatedDuration)
+    }
+
+    @Test
+    @DisplayName("규칙 대상 플랜: 템플릿·AI·프리셋은 대상, 직접 만든 플랜은 밖")
+    fun appliesToPlanSources() {
+        val t = com.richjun.liftupai.domain.workout.entity.PlanSourceType.entries
+        t.filter { it != com.richjun.liftupai.domain.workout.entity.PlanSourceType.CUSTOM }
+            .forEach { assertTrue(FirstSessionRule.appliesToPlan(it), "$it") }
+        assertTrue(FirstSessionRule.appliesToPlan(null))
+        assertTrue(!FirstSessionRule.appliesToPlan(com.richjun.liftupai.domain.workout.entity.PlanSourceType.CUSTOM))
+    }
+
+    @Test
     @DisplayName("규칙 대상 수준: 초보·노비스·중급·모름은 대상, 상급·전문가는 밖")
     fun appliesToLevels() {
         listOf(ExperienceLevel.BEGINNER, ExperienceLevel.NOVICE, ExperienceLevel.INTERMEDIATE, null)

@@ -57,7 +57,7 @@ class PlanWorkoutEnricher(
         locale: String = "ko",
     ): DayWorkoutResponse {
         // 0. 첫 세션(완료 운동 0회)은 앞 종목 몇 개만 — FirstSessionRule
-        val firstSession = isFirstSession(plan.user)
+        val firstSession = isFirstSession(plan)
         val response = if (firstSession) stored.copy(exercises = stored.exercises.take(FirstSessionRule.MAX_EXERCISES)) else stored
 
         // 1. Calculate week number from total completions across all days
@@ -476,6 +476,10 @@ class PlanWorkoutEnricher(
             FirstSessionRule.appliesTo(
                 try { trainingContext.resolve(user.id).level } catch (e: Exception) { null }
             )
+
+    /** 플랜 기준 판정 — 사용자가 직접 만든 플랜(CUSTOM)은 첫 세션이라도 자르지 않는다([FirstSessionRule.appliesToPlan]) */
+    fun isFirstSession(plan: UserWorkoutPlan): Boolean =
+        FirstSessionRule.appliesToPlan(plan.sourceType) && isFirstSession(plan.user)
 
     private companion object {
         /** 초보·노비스 보호 처방을 적용하는 처음 몇 주 */

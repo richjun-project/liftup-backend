@@ -128,7 +128,7 @@ class UserPlanService(
         val ctx = trainingContext.resolve(userId)
         // 날마다 운동 목록과 개인화된 추정 시간(getDayWorkout 과 같은 세트·휴식 맞춤)을 함께 읽는다
         // 첫 세션(완료 운동 0회)이면 하루 상세처럼 앞 종목만·30분 안으로 — FirstSessionRule
-        val firstSession = planWorkoutEnricher.isFirstSession(plan.user)
+        val firstSession = planWorkoutEnricher.isFirstSession(plan)
         val dayRows = days.associate { day ->
             val rows = userPlanDayExerciseRepository.findByPlanDayIdWithExerciseOrderByOrderInDay(day.id)
             day.id to if (firstSession) rows.take(FirstSessionRule.MAX_EXERCISES) else rows
