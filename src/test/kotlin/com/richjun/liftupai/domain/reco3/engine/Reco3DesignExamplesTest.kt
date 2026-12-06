@@ -27,7 +27,7 @@ class Reco3DesignExamplesTest {
     }
 
     @Test
-    fun `5_3 입문 여성 51kg 스쿼트 자리는 e1RM 31, 첫 처방은 빈 봉도 무거워 다른 종목을 권하고, 고블릿 스쿼트는 한 개 4kg x 10`() {
+    fun `5_3 입문 여성 51kg 스쿼트 자리는 e1RM 31, 첫 처방은 빈 봉도 무거워 다른 종목을 권하고, 고블릿 스쿼트는 한 개 4kg x 10(쉬웠어요면 7kg)`() {
         // 13장 5-2: 가볍게 낸 첫 처방(약 12kg)이 빈 봉의 85% 에 못 미친다 → belowLadder. 고블릿은 계산값 7kg 에서 4kg(쉬웠어요면 6kg).
         val p = ProfileSnapshot(Sex.FEMALE, 27, 51.0, null, Level.NOVICE)
         val squat = cold(p, "barbell-full-squat")
@@ -37,7 +37,7 @@ class Reco3DesignExamplesTest {
         assertTrue(squat.belowLadder)
         val goblet = cold(p, "dumbbell-goblet-squat")
         assertEquals(4.0, goblet.loadKg)
-        assertEquals(6.0, goblet.adjust!!.easyKg)
+        assertEquals(7.0, goblet.adjust!!.easyKg) // 13장 7-1: 계산값 쪽까지(최대 2배)
         assertEquals(10, goblet.targetReps)
         assertEquals(LoadUnit.TOTAL, goblet.loadUnit) // 덤벨 한 개를 드는 종목
     }
@@ -54,12 +54,12 @@ class Reco3DesignExamplesTest {
     }
 
     @Test
-    fun `5_3 상급 남성 63kg 바벨 로우는 계산값 45kg, 첫 처방은 20kg x 8 과 첫 세트 확인(쉬웠어요면 30kg)`() {
+    fun `5_3 상급 남성 63kg 바벨 로우는 계산값 45kg, 첫 처방은 20kg x 8 과 첫 세트 확인(쉬웠어요면 40kg)`() {
         // 13장 5-2: 자기 신고 수준은 첫 처방에 42%만 반영한다(과신한 초보 보호). 수준이 맞다면 첫 세트 답으로 그 자리에서 올라간다.
         val rx = cold(ProfileSnapshot(Sex.MALE, 33, 63.0, null, Level.ADVANCED), "barbell-bent-over-row-pronated-grip")
         assertEquals(63.0, rx.estE1rm!!, 0.01)
         assertEquals(20.0, rx.loadKg)
-        assertEquals(30.0, rx.adjust!!.easyKg)
+        assertEquals(40.0, rx.adjust!!.easyKg) // 13장 7-1: 계산값에 한참 못 미치면 첫 세트 답으로 계산값 쪽까지(최대 2배)
         assertEquals(8, rx.targetReps)
         assertTrue(rx.askFirstSet)
     }

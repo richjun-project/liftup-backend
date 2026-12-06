@@ -126,6 +126,7 @@ class Reco3SimulatorTest {
         private fun info(a: Acc): Map<String, Any?> {
             val out = LinkedHashMap<String, Any?>()
             out["users_by_kind"] = a.counts.filterKeys { it.startsWith("users_") }
+            out["G2_fail_codes"] = a.counts.filterKeys { it.startsWith("info_G2_fail_code_") }.toSortedMap()
             out["G1_session1_only_rate"] = rate(a, "info_G1_s1_over", "info_G1_s1_n")
             out["G1_rx_over_rm_p10_p50_p90"] = listOf(0.1, 0.5, 0.9).map { Acc.pct(a.samples["info_G1_rx_over_rm"].orEmpty(), it) }
             out["G1_plain_10RM_overshoot_rate"] = rate(a, "info_G1_plain10_over", "G1_n")
