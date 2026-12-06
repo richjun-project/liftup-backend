@@ -717,8 +717,11 @@ class SimUser(private val p: Person, private val acc: Acc, private val trace: St
         val repeat = tr.shownMin?.let { it <= e + 1e-9 } == true
         if (rec != null && !tr.recDate!!.isBefore(date.minusDays(180))) {
             acc.inc("G5_checks")
-            if (e < 0.9 * rec - 1e-9 && repeat) acc.inc("info_G5_repeat_after_shown")
-            if (e < 0.9 * rec - 1e-9 && !repeat && code !in ALLOWED_DROP) {
+            // 검증자 수정(12-06): 체중 미입력으로 엔진이 기본 체중을 쓰면 보조 머신의 진짜 실제 무게(체중 − 보조)가 0 이하일 수 있다.
+            // 음수에서 0.9 × rec 는 rec 보다 커서 같은 무게가 "하락"으로 세어졌다(씨앗 7 의 u3495 보조 50kg → 50kg). 하락 폭은 |rec| 의 10% 로 잰다.
+            val drop10 = e < rec - 0.1 * abs(rec) - 1e-9
+            if (drop10 && repeat) acc.inc("info_G5_repeat_after_shown")
+            if (drop10 && !repeat && code !in ALLOWED_DROP) {
                 acc.inc("G5"); acc.example("G5", "$tag s$k ${rx.slug} prev ${"%.2f".format(disp(lp, rec))}(${tr.recDate}) → $load $code")
                 // 원인 나눔(정보): 직전 기록이 구버전 앱 복사(진짜로 든 무게와 다름)인지, 사용자가 처방보다 무겁게 바꿔 든 것인지, 그 밖인지.
                 val why = when { tr.bogusSince -> "copy"; tr.fakeSince -> "fake_batch"; prev?.loadEdited == true -> "edited"; else -> "other" }
