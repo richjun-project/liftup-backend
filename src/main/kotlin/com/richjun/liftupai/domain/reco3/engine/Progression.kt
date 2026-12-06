@@ -46,6 +46,10 @@ internal object Progression {
     const val GENTLE_RATIO = 1.15
     /** 표로 계산한 무게에 못 미치는 동안 "쉬웠다"가 이어지면 이 비율까지 올린다. */
     const val TOWARD_PRIOR_RATIO = 1.60
+    /** 처방이 prior 의 이 비율보다 가벼우면 아직 찾는 중: "쉬웠다" 한 번으로 prior 쪽으로 간다(13장 7-1). */
+    const val FAR_BELOW_PRIOR = 0.80
+    /** 그때 한 번에 올리는 최대 비율. */
+    const val FAR_BELOW_MAX_RATIO = 2.0
     /** 낮춘 무게가 쉬웠으면 이 비율 안에서 원래 무게로. */
     const val RETURN_EASY_RATIO = 1.25
 
@@ -182,14 +186,19 @@ internal object Progression {
             val n = if (!easy) 0 else if (missedNear(real, base) || confirmedNear(real, base)) 1 else easySignals(real, base)
             val cap = ceiling(real, base)
             val twice = n >= 2
+            // 아직 표로 계산한 무게(prior)에 한참 못 미친다: 첫 처방은 안전 때문에 prior 보다 가볍게 냈을 뿐이니
+            // "쉬웠다" 한 번이면 그 여유를 돌려준다(13장 7-1). 근처에서 못 채웠거나 확인된 무게가 있으면 해당 없음.
+            val farBelow = easy && prior > 0 && load < prior * FAR_BELOW_PRIOR && !missedNear(real, base) && !confirmedNear(real, base)
             // 다음 칸이 한참 무거우면(5kg → 10kg) "쉬웠다" 한 번으로는 건너뛰지 않는다. 횟수를 범위 끝까지 먼저 늘린다.
-            if (!twice && repsUp == null && next > load * COARSE_RATIO + EPS && r < hi) {
+            // 단 아직 찾는 중(prior 한참 아래)이면 큰 칸도 올린다 — 5kg 에서 17회를 하고 쉬웠다는 사람에게 20회를 시키지 않는다.
+            if (!twice && !farBelow && repsUp == null && next > load * COARSE_RATIO + EPS && r < hi) {
                 val t = min(hi, max(target, r) + max(1, (hi - lo) / 2))
                 return out(ReasonCode.PROGRESS_REPS, load, t, reducedBase, variant = "coarse")
             }
             var up = next
             if (easy) {
                 var ratio = when {
+                    farBelow -> max(findingRatio(load, prior), min(FAR_BELOW_MAX_RATIO, prior / load))
                     n <= 1 -> EASY_RATIO
                     else -> findingRatio(load, prior)
                 }

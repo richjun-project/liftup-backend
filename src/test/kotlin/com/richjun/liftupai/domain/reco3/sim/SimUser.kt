@@ -696,6 +696,7 @@ class SimUser(private val p: Person, private val acc: Acc, private val trace: St
             acc.inc("G2_n$expo"); if (within10) acc.inc("G2_ok$expo") else acc.inc("info_G2_${if (e > a) "over" else "under"}$expo")
             acc.sample("info_G2_ratio$expo", e / a)
             if (!within10) acc.example("G2_$expo", "$tag s$k ${rx.slug} expo$expo rx ${load}x$t $code appr ${"%.1f".format(disp(lp, a))}")
+            if (!within10) acc.inc("info_G2_fail_code_${expo}_${code}_${if (e > a) "over" else "under"}")
         }
         // G3: 수정형, 종목 2회차 처방
         if (p.kind == Kind.EDITOR && expo == 2 && tr.measuredExpo.add(expo)) {

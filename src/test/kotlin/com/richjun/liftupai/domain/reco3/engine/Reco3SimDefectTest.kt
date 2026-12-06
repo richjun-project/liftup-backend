@@ -299,7 +299,7 @@ class Reco3SimDefectTest {
         val r = rx("2026-12-05", emptyList(), bench, profile = p)
         assertTrue(r.askFirstSet)
         assertTrue(r.adjust!!.easyKg!! >= r.loadKg!! * 1.3, "${r.loadKg} ${r.adjust}")
-        assertTrue(r.adjust!!.easyKg!! <= r.loadKg!! * 1.6 + 0.01, "${r.loadKg} ${r.adjust}")
+        assertTrue(r.adjust!!.easyKg!! <= r.loadKg!! * 2.0 + 0.01, "${r.loadKg} ${r.adjust}") // 13장 7-1
     }
 
     @Test
@@ -309,6 +309,35 @@ class Reco3SimDefectTest {
         assertEquals(13, rx("2026-12-05", mid, bench).targetReps)
         val top = Kit.history { session("2026-12-02") { ex(bench, 30.0, 14, rx = Kit.rx(30.0, 14, 10, 14)) } }
         assertEquals(32.5, rx("2026-12-05", top, bench).loadKg)
+    }
+
+    // ── 3라운드(13장 7): 찾는 중 올림 ───────────────────────────────────────────
+
+    @Test
+    fun `3R 찾는 중에는 칸이 커도 횟수만 늘리지 않는다 - 레그컬 5kg 17회 쉬움이면 20회가 아니라 무게를 올린다`() {
+        // u13(시드 20261205): 5kg x 12 처방에 17회 두 세트 + 쉬웠어요 → 다음 칸 10kg 가 2배라 '횟수만'(20회)이던 것.
+        val curl = "lying-leg-curl-machine"
+        val h = Kit.history {
+            session("2026-12-01") { ex(curl, 5.0, 17, sets = 2, rx = Kit.rx(5.0, 12, 12, 20), effort = Effort.EASY, first = Effort.OK) }
+        }
+        val r = rx("2026-12-04", h, curl)
+        assertEquals(ReasonCode.EASY_UP, r.reason.code, "${r.loadKg} x ${r.targetReps} ${r.reason}")
+        assertTrue(r.loadKg!! > 5.0, "${r.loadKg}")
+    }
+
+    @Test
+    fun `3R 표 계산값에 한참 못 미친 가벼운 첫 무게가 쉬웠으면 한 번에 계산값 쪽으로 - 10퍼센트 한 칸이 아니다`() {
+        val ext = "leg-extension-machine"
+        val first = rx("2026-12-01", emptyList(), ext)
+        val start = first.loadKg!!
+        val h = Kit.history {
+            session("2026-12-01") { ex(ext, start, first.targetReps, sets = 2, rx = Kit.rx(start, first.targetReps, first.repLo, first.repHi), effort = Effort.EASY, first = Effort.OK) }
+        }
+        val r = rx("2026-12-04", h, ext)
+        assertEquals(ReasonCode.EASY_UP, r.reason.code)
+        assertTrue(r.loadKg!! >= start * 1.35, "$start → ${r.loadKg}")
+        // 첫 세트 확인의 '쉬웠어요'도 그 자리에서 계산값 쪽으로(최대 2배)
+        assertTrue(first.adjust!!.easyKg!! >= start * 1.35 && first.adjust!!.easyKg!! <= start * 2.0 + 0.01, "${first.adjust}")
     }
 
     // ── 2라운드(13장 6) ─────────────────────────────────────────────────────────

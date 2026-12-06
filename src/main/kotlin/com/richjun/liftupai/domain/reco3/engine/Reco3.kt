@@ -240,7 +240,9 @@ internal class Prescriber(private val input: EngineInput) {
         // 첫 세트 확인의 두 갈래. 무게를 찾는 중이면 "쉬웠다"에 크게 올리고, 한 칸이 너무 크면(5kg 핀의 5 → 10kg) 그 자리에서는 옮기지 않는다.
         // 무게를 찾는 중에는 한 칸이 크더라도(5kg 핀의 5 → 10kg, 덤벨 2 → 3kg) 한 칸은 올려 볼 수 있게 한다 — 가장 작은 걸음이다.
         // 처음 하는 날은 가볍게 낸 만큼 크게(계산값 쪽으로 최대 1.6배), 그 뒤로는 세션 안에서 35%까지.
-        val findRatio = if (coldPlanned != null) max(FIRST_SET_FINDING_RATIO, min(Progression.TOWARD_PRIOR_RATIO, prior / load)) else FIRST_SET_FINDING_RATIO
+        // 찾는 중 첫 세트가 쉬웠다: prior(표 계산값)에 한참 못 미치면 그 자리에서 prior 까지(최대 2배, 13장 7-1). prior 는 넘지 않는다.
+        val findRatio = if (prior > 0 && load < prior * Progression.FAR_BELOW_PRIOR) max(FIRST_SET_FINDING_RATIO, min(Progression.FAR_BELOW_MAX_RATIO, prior / load))
+            else if (coldPlanned != null) max(FIRST_SET_FINDING_RATIO, min(Progression.TOWARD_PRIOR_RATIO, prior / load)) else FIRST_SET_FINDING_RATIO
         val easy = if (finding) Progression.raiseWithin(ladder, load, findRatio)
             else (ladder.up(load, 2)?.takeIf { it <= load * 1.2 + EPS } ?: up1)
                 ?.takeIf { it <= load * FIRST_SET_MAX_RATIO + EPS || (coldPlanned != null && it <= coldPlanned * 1.03 + EPS) }
