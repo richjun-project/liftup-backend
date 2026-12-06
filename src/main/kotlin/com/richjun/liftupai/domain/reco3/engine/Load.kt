@@ -57,13 +57,17 @@ object Load {
     fun baseSteps(kind: LadderKind): List<Double> = when (kind) {
         LadderKind.BARBELL -> range(20.0, 300.0, 2.5)
         LadderKind.EZ_BAR -> range(10.0, 120.0, 2.5)
-        // 한 손 1~10kg 은 1kg, 12~40kg 은 2kg 간격. 40kg 위는 설계에 없어 5kg 간격으로 두고 사용자 기록에서 배운다.
-        LadderKind.DUMBBELL -> range(1.0, 10.0, 1.0) + range(12.0, 40.0, 2.0) + range(45.0, 100.0, 5.0)
-        LadderKind.KETTLEBELL -> listOf(4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 24.0, 28.0, 32.0, 36.0, 40.0, 44.0, 48.0)
+        // 한 손 1~10kg 은 1kg, 12~40kg 은 2kg 간격. 40kg 위(케틀벨은 32kg 위)는 설계 표에 없다 — 헬스장마다 달라서
+        // 짐작으로 만들지 않고 그 사람이 실제로 적은 무게에서만 배운다(13장 5-9).
+        LadderKind.DUMBBELL -> range(1.0, 10.0, 1.0) + range(12.0, 40.0, 2.0)
+        LadderKind.KETTLEBELL -> listOf(4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 24.0, 28.0, 32.0)
         LadderKind.STACK -> range(5.0, 300.0, 5.0)
         LadderKind.PLATE -> range(5.0, 500.0, 5.0)
         LadderKind.ASSIST -> range(0.0, 150.0, 5.0)
     }
+
+    /** 장비별 가장 가벼운 칸(DESIGN 4.2 표의 '최소'). 이보다 가벼운 무게는 사용자가 처방을 보고 직접 고른 경우에만 칸으로 배운다. */
+    fun minStep(kind: LadderKind): Double = baseSteps(kind).first()
 
     private fun range(from: Double, to: Double, step: Double): List<Double> {
         val out = ArrayList<Double>()
@@ -75,9 +79,11 @@ object Load {
     /**
      * 사용자의 실제 칸 = 기본 칸 + 그 종류 장비로 기록한 무게.
      * @param learnedKg 표기 단위 그대로의 kg(보조 머신은 보조 무게)
+     * @param missingKg 기본 칸 중 그 사람 헬스장에 없는 것으로 보이는 칸
      */
-    fun ladder(kind: LadderKind, learnedKg: Collection<Double>, space: LoadSpace): Ladder {
-        val raw = baseSteps(kind) + learnedKg.filter { it.isFinite() && it >= 0 && it <= 600 }
+    fun ladder(kind: LadderKind, learnedKg: Collection<Double>, space: LoadSpace, missingKg: Collection<Double> = emptyList()): Ladder {
+        val base = if (missingKg.isEmpty()) baseSteps(kind) else baseSteps(kind).filter { b -> missingKg.none { same(it, b) } }
+        val raw = base + learnedKg.filter { it.isFinite() && it >= 0 && it <= 600 }
         return Ladder(raw.map { space.toEff(it) })
     }
 
@@ -93,13 +99,17 @@ object Load {
     }
 
     /**
-     * 쉰 뒤 낮춘 무게를 칸에 맞춘다. 목표(target) 아래 칸과 원래 무게(base) 중 목표에 더 가까운 쪽.
-     * 칸이 커서 아래 칸이 지나치게 가벼우면(머신 20kg → 15kg 같은) 원래 무게를 지킨다. base 보다 올라가지 않는다.
+     * 쉰 뒤 낮춘 무게를 칸에 맞춘다(DESIGN 4.4). 원래 무게(base)보다 가벼운 칸 중에서 고른다.
+     * - 목표(target) ± 원래 무게의 5% 안에 칸이 있으면 그중 목표에 가장 가까운 칸(같으면 가벼운 쪽).
+     * - 없으면 목표에 가장 가까운 칸. 칸이 커서 그 칸이 원래 무게보다도 목표에서 멀면(머신 20kg → 15kg) 원래 무게를 지킨다.
+     * base 보다 올라가지 않는다.
      */
     fun snapReturn(ladder: Ladder, target: Double, base: Double): Double {
-        val below = ladder.snap(target)?.takeIf { it <= base + 0.005 } ?: return base
-        if (same(below, base)) return base
-        return if (abs(ln(below / target)) <= abs(ln(base / target))) below else base
+        val below = ladder.steps.filter { it < base - 0.005 }
+        val near = compareBy<Double>({ abs(ln(it / target)) }, { it })
+        below.filter { abs(it - target) <= 0.05 * base + EPS }.minWithOrNull(near)?.let { return it }
+        val best = below.minWithOrNull(near) ?: return base
+        return if (abs(ln(best / target)) <= abs(ln(base / target))) best else base
     }
 
     /**

@@ -63,8 +63,12 @@ class Reco3StrengthTest {
     fun `누르기만 한 세트(10초 안에 3세트)는 버린다`() {
         val h = Kit.history { session("2026-12-02") { ex(bench, 80.0, 10, tapped = true) } }
         val r = rx(h, bench)
-        assertEquals(ReasonCode.COLD_START, r.reason.code)
-        assertEquals(25.0, r.loadKg)
+        // 근거로는 쓰지 않는다(기록이 없을 때와 같은 무게). 화면에 남은 80kg 보다 가벼운 까닭은 말해 준다(13장 5-8).
+        assertEquals(Reco3.exercise(Kit.input(today), Kit.id(bench)).loadKg, r.loadKg)
+        assertEquals(20.0, r.loadKg)
+        assertEquals(ReasonCode.TOO_HEAVY_DOWN, r.reason.code)
+        assertEquals("tapped", r.reason.params["variant"])
+        assertTrue(r.reason.text.contains("80kg"), r.reason.text)
     }
 
     @Test
@@ -170,19 +174,32 @@ class Reco3StrengthTest {
         assertTrue(v.isOutlier)
         assertEquals(40.0, v.loadKg)
         val r = rx(h, dbBench)
-        assertEquals(ReasonCode.TRANSFER, r.reason.code)
+        // 계열 환산으로 계산하되, 방금 적힌 40kg 보다 가벼운 까닭을 말한다(13장 5-8).
+        assertEquals(ReasonCode.TOO_HEAVY_DOWN, r.reason.code)
+        assertEquals("unverified", r.reason.params["variant"])
+        assertTrue(r.reason.text.contains("40kg"), r.reason.text)
         assertTrue(r.loadKg!! in 10.0..16.0, "${r.loadKg}")
         assertFalse(view(h, bench)!!.isOutlier)
     }
 
     @Test
-    fun `가벼운 쪽 기록은 이상값으로 버리지 않는다`() {
+    fun `처방 없이 한 번 적힌 기록이 계열 환산의 2_5배 넘게 가벼우면 근거에서 뺀다(확인 질문은 하지 않는다)`() {
+        // 13장 5-6: 가벼운 쪽도 복사된 숫자다(바벨 60kg 을 드는 사람의 덤벨 벤치에 한 손 8kg). 무거운 쪽과 달리 위험하지 않으니 묻지는 않는다.
         val h = Kit.history {
             for (d in listOf("2026-11-26", "2026-11-29", "2026-12-02")) session(d) { ex(bench, 60.0, 10, rx = Kit.rx(60.0, 10, 10, 12), effort = Effort.OK) }
             session("2026-12-03") { ex(dbBench, 8.0, 10) }
         }
-        assertFalse(view(h, dbBench)!!.isOutlier)
-        assertEquals(8.0, rx(h, dbBench).loadKg)
+        val r = rx(h, dbBench)
+        assertTrue(view(h, dbBench)!!.isOutlier)
+        assertEquals(12.0, r.loadKg) // 벤치 60kg 에서 환산한 무게를 처음 하는 종목 할인(10%)으로 낮춘 값
+        assertFalse(r.askFirstSet && r.reason.text.contains("한 손"), r.reason.text)
+        // 2.5배 안쪽이면 그대로 믿는다.
+        val near = Kit.history {
+            for (d in listOf("2026-11-26", "2026-11-29", "2026-12-02")) session(d) { ex(bench, 60.0, 10, rx = Kit.rx(60.0, 10, 10, 12), effort = Effort.OK) }
+            session("2026-12-03") { ex(dbBench, 14.0, 10) }
+        }
+        assertFalse(view(near, dbBench)!!.isOutlier)
+        assertEquals(14.0, rx(near, dbBench).loadKg)
     }
 
     @Test
@@ -192,7 +209,8 @@ class Reco3StrengthTest {
             session("2026-12-03") { ex("chest-press-machine", 110.0, 10) }
         }
         val r = rx(h, "chest-press-machine")
-        assertEquals(ReasonCode.TRANSFER, r.reason.code)
+        assertEquals(ReasonCode.TOO_HEAVY_DOWN, r.reason.code)
+        assertEquals("unverified", r.reason.params["variant"])
         assertTrue(r.loadKg!! <= 40.0, "${r.loadKg}")
         assertTrue(view(h, "chest-press-machine")!!.isOutlier)
     }
