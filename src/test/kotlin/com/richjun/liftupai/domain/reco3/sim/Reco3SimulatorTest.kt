@@ -82,7 +82,8 @@ class Reco3SimulatorTest {
     }.getOrDefault("?")
 
     companion object {
-        const val SEED = 20261205L
+        /** 검증자 추가(12-06): RECO3_SIM_SEED 로 다른 씨앗에서도 잴 수 있다. 기본은 처음 씨앗. */
+        val SEED: Long = System.getenv("RECO3_SIM_SEED")?.toLongOrNull() ?: 20261205L
         /** 빠른 확인용으로만 RECO3_SIM_USERS 로 줄인다. 보고서의 users 는 실제로 돌린 수. */
         val USERS: Int = System.getenv("RECO3_SIM_USERS")?.toIntOrNull() ?: 4200
         val RERUN: Int get() = minOf(40, USERS)
