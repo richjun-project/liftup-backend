@@ -421,4 +421,23 @@ class Reco3SimDefectTest {
         assertEquals(42.5, away.loadKg)
         assertEquals(50.0, away.baseLoadKg) // 낮춘 47.5 가 아니라 원래 50 에서 계산한다
     }
+
+    @Test
+    fun `2R G6 13일 안에 이미 낸 감량 처방보다 더 낮추지 않는다 - 완료 표시 없이 지나간 세션`() {
+        // u2610: 47.5kg(원래 50)을 받은 세션에서 아무것도 완료 표시하지 않았다. 12일 뒤 쉰 기간이 길어졌다며 45kg 을 내던 것.
+        fun history(daysAgoIssued: String?) = Kit.history {
+            session("2026-10-20") { ex(bench, 50.0, 10, rx = Kit.rx(50.0, 10, 10, 12), effort = Effort.OK) }
+            if (daysAgoIssued != null) session(daysAgoIssued) {
+                ex(bench, 47.5, 10, completed = false, rx = Kit.rx(47.5, 10, 10, 12, ReasonCode.RETURN_AFTER_BREAK, base = 50.0))
+            }
+        }
+        val plain = rx("2026-12-01", history(null), bench) // 42일: 10% → 45kg
+        assertEquals(45.0, plain.loadKg)
+        val reissued = rx("2026-12-01", history("2026-11-19"), bench) // 12일 전에 47.5kg 을 이미 냈다
+        assertEquals(47.5, reissued.loadKg)
+        assertEquals(50.0, reissued.baseLoadKg)
+        assertEquals(ReasonCode.RETURN_AFTER_BREAK, reissued.reason.code)
+        val old = rx("2026-12-01", history("2026-11-10"), bench) // 21일 전이면 달력대로
+        assertEquals(45.0, old.loadKg)
+    }
 }

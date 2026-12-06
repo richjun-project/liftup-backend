@@ -194,6 +194,13 @@ internal class Prescriber(private val input: EngineInput) {
             } else {
                 // 쉬고 돌아옴(또는 이 종목만 오랜만). 지난번에 증명된 무게에서 달력 기준으로 조금만 낮춘다.
                 load = if (pct > 0) Load.snapReturn(ladder, l0 * (1 - pct), l0) else l0
+                // 13일 안에 이 종목에 이미 "쉬고 오셨으니 낮춘" 처방을 냈으면(세션을 열었지만 완료 표시를 안 했다) 그보다 더 낮추지 않는다.
+                // 완료 표시가 없어 근거는 못 되지만, 2주도 안 돼 감량이 한 번 더 겹쳐 보이면 안 된다(13장 6-6).
+                val issued = input.history.filter { s ->
+                    s.exerciseId == id && !s.completed && s.sessionId != input.activeSessionId && !s.date.isAfter(today) &&
+                        daysBetween(s.date, today) < REISSUE_DAYS && s.rx?.loadKg != null && s.rx.baseLoadKg != null
+                }.maxWithOrNull(compareBy({ it.date }, { it.sessionId }))?.rx?.loadKg?.let { space.toEff(it) }
+                if (issued != null && load < issued - 0.005 && issued <= l0 + 0.005) load = onLadder(ladder, issued)
                 val lowered = load < l0 - 0.005
                 val prevTarget = base.rx?.targetReps ?: base.reps
                 target = if (lowered && step == null) lo else min(base.reps, prevTarget).coerceIn(lo, Load.repHi(lo, load, ladder.up(load)))
@@ -381,6 +388,8 @@ internal class Prescriber(private val input: EngineInput) {
         /** 같은 계열을 최근에 했다면 이 종목이 이만큼 오래돼도 올리는 걸음은 잇는다. */
         const val STALE_DAYS = 84L
         const val FINDING_SESSIONS = 6
+        /** 이 기간 안에 이미 낸 감량 처방보다 더 낮추지 않는다(쉰 것으로 치지 않는 13일과 같다). */
+        const val REISSUE_DAYS = 14L
         const val BELOW_LADDER_RATIO = 0.85
         /** 첫 처방은 이미 계산값보다 36% 가볍게 낸 값이라, 가장 가벼운 칸이 무겁다는 판정은 조금 더 너그럽게 한다(계산값의 약 51% 미만). */
         const val COLD_BELOW_LADDER_RATIO = 0.80
