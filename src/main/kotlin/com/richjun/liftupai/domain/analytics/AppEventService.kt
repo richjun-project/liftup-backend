@@ -150,6 +150,8 @@ class AppEventService(
         val SERVER_EVENTS: Set<String> = setOf(
             "coach_deflection", "coach_missing_capability", "coach_tool_failed",
             "plan_invariant_violation", "session_quality_flag", "coach_reminder_personalized",
+            // 끝내기를 안 누른 세션을 서버가 3시간 뒤 완료로 닫음(WorkoutSessionService.autoCloseIfIdle, 12-07)
+            "workout_auto_closed",
         )
     }
 }

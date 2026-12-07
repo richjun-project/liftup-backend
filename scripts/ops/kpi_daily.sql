@@ -40,10 +40,10 @@ ev AS (
     FROM meal_logs m WHERE m.user_id <> 22 AND m.user_id NOT IN (SELECT user_id FROM tu)
   UNION ALL SELECT 'coach_memories_saved', FLOOR(TIMESTAMPDIFF(SECOND, cm.created_at, UTC_TIMESTAMP()) / 86400), cm.id
     FROM coach_memories cm WHERE cm.user_id <> 22 AND cm.user_id NOT IN (SELECT user_id FROM tu)
-  -- 앱 이벤트(테스트 기기 제외). app_unclean_exit·app_error = 앱 안정성(1.1.49~, 지난 실행이 화면이 떠 있는 채로 꺼짐·Dart 오류). store_ad_attribution = 서버가 RevenueCat 웹훅의 Apple Search Ads 귀속으로 남긴 행(체험·결제 이벤트마다, 2026-11-07)
+  -- 앱 이벤트(테스트 기기 제외). app_unclean_exit·app_error = 앱 안정성(1.1.49~, 지난 실행이 화면이 떠 있는 채로 꺼짐·Dart 오류). store_ad_attribution = 서버가 RevenueCat 웹훅의 Apple Search Ads 귀속으로 남긴 행(체험·결제 이벤트마다, 2026-11-07). workout_auto_closed = 끝내기를 안 누른 운동을 서버가 3시간 뒤 완료로 닫음(2026-12-07)
   UNION ALL SELECT CONCAT('ev_', e.name), FLOOR(TIMESTAMPDIFF(SECOND, e.created_at, UTC_TIMESTAMP()) / 86400), e.user_id
     FROM app_events e WHERE COALESCE(e.user_id, 0) <> 22 AND COALESCE(e.test_device, 0) = 0
-     AND e.name IN ('onboarding_start', 'onboarding_complete', 'paywall_view', 'purchase_result', 'workout_start', 'workout_complete', 'notification_permission_result', 'store_ad_attribution', 'app_unclean_exit', 'app_error')
+     AND e.name IN ('onboarding_start', 'onboarding_complete', 'paywall_view', 'purchase_result', 'workout_start', 'workout_complete', 'notification_permission_result', 'store_ad_attribution', 'app_unclean_exit', 'app_error', 'workout_auto_closed')
   UNION ALL SELECT 'purchase_success', FLOOR(TIMESTAMPDIFF(SECOND, e.created_at, UTC_TIMESTAMP()) / 86400), e.user_id
     FROM app_events e WHERE e.name = 'purchase_result' AND e.params LIKE '%"success"%' AND COALESCE(e.user_id, 0) <> 22
   -- 온보딩 끝 '7일 무료로 시작'(닫기 없는 결제 화면, iOS 1.1.54~·서버 스위치 onboarding_trial_required) 도달.
