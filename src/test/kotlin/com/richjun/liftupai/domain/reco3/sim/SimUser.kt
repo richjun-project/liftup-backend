@@ -17,6 +17,7 @@ import com.richjun.liftupai.domain.reco3.engine.Reco3
 import com.richjun.liftupai.domain.reco3.engine.Role
 import com.richjun.liftupai.domain.reco3.engine.SessionRx
 import com.richjun.liftupai.domain.reco3.engine.TrainingContext
+import com.richjun.liftupai.domain.reco3.engine.WorkingWeight
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.floor
@@ -101,7 +102,35 @@ class SimUser(private val p: Person, private val acc: Acc, private val trace: St
         today = today, profile = profile, context = context, plan = p.plan,
         history = hist.filter { !it.date.isBefore(today.minusDays(185)) && !it.date.isAfter(today) },
         catalog = Kit.catalog, exercises = Kit.refs, activeSessionId = active,
+        workingWeights = known(today),
     )
+
+    /**
+     * 실험(검증자, 12-08 대표 승인 '온보딩 평소 드는 무게'): RECO3_SIM_KNOWN=1 이면 온보딩에서 플랜의 주력 종목 최대 2개에
+     * "평소 드는 무게 × 횟수"를 답한 사람을 흉내 낸다. 기본값(꺼짐)은 지표에 영향 없음.
+     * - 답하는 비율(진짜 수준): 초보 15% · 입문 40% · 중급 70% · 상급 이상 85%. 과신형은 40% 가 답하고 15% 부풀린다.
+     * - 답 = 그 사람이 여유 2회로 하는 무게(8 또는 10회) × 기억 오차(로그정규 σ 0.12) → 그 사람 헬스장 칸. 날짜 = 첫 처방 날.
+     * 다른 난수를 건드리지 않게 별도 씨앗을 쓴다(같은 사람끼리 켜고 끈 비교가 짝지어진다).
+     */
+    private var knownCache: List<WorkingWeight>? = null
+    private fun known(today: LocalDate): List<WorkingWeight> {
+        if (System.getenv("RECO3_SIM_KNOWN") != "1") return emptyList()
+        knownCache?.let { return it }
+        val r = Rng(Rng.mix(0x4B4E_4F57L, p.index.toLong()))
+        val over = p.kind == Kind.OVERCONFIDENT
+        val pAnswer = if (over) 0.40 else when (p.trueLevel) { Level.BEGINNER -> 0.15; Level.NOVICE -> 0.40; Level.INTERMEDIATE -> 0.70; else -> 0.85 }
+        val answers = if (!r.chance(pAnswer)) emptyList() else p.plan.days.flatMap { it.exercises }.map { it.exerciseId }.distinct()
+            .filter { val lp = profileOf(it); lp.weighted && lp.role == Role.MAIN && lp.loadUnit != LoadUnit.ASSIST && p.gym.has(lp.ladder!!) }
+            .take(2)
+            .map { id ->
+                val lp = profileOf(id)
+                val reps = if (r.chance(0.5)) 8 else 10
+                val kg = gymPick(lp, disp(lp, appr(id, lp, reps) * r.logn(0.12) * (if (over) 1.15 else 1.0)))
+                WorkingWeight(id, kg, reps, today)
+            }
+        knownCache = answers
+        return answers
+    }
 
     // ── 단위 ─────────────────────────────────────────────────────────
 
