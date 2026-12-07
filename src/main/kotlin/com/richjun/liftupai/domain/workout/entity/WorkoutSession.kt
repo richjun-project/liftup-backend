@@ -64,7 +64,7 @@ data class WorkoutSession(
     @Column(name = "plan_day_number")
     var planDayNumber: Int? = null,
 
-    /** USER_FINISH / AUTO_IDLE / EMPTY — 자동 종료는 다음 라운드(컬럼만) */
+    /** USER_FINISH(앱의 완료) / AUTO_IDLE(끝내기를 안 눌러 서버가 3시간 뒤 완료로 닫음, IdleSessionPolicy 12-07) / EMPTY */
     @Column(name = "close_reason", length = 20)
     var closeReason: String? = null,
 )
