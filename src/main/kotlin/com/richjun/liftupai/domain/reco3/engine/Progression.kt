@@ -183,22 +183,25 @@ internal object Progression {
             // 위쪽에 아직 유효한 천장(힘들었거나 못 채운 무게)이 있으면 그 무게를 넘지 않는다.
             // 가속은 아직 한 번도 확인되지 않은 무게에서만 한다: 이 근처에서 실제로 횟수를 못 채운 적이 있으면 맞는 무게는 멀지 않다.
             // "적당했다"·"힘들었다"가 이 근처에서 두 번 넘게 나왔어도 마찬가지다(한 번은 잘못 누른 것일 수 있어 두 번부터 믿는다).
-            val n = if (!easy) 0 else if (missedNear(real, base) || confirmedNear(real, base)) 1 else easySignals(real, base)
+            val settled = missedNear(real, base) || confirmedNear(real, base)
+            val n = if (!easy) 0 else if (settled) 1 else easySignals(real, base)
             val cap = ceiling(real, base)
             val twice = n >= 2
             // 아직 표로 계산한 무게(prior)에 한참 못 미친다: 첫 처방은 안전 때문에 prior 보다 가볍게 냈을 뿐이니
-            // "쉬웠다" 한 번이면 그 여유를 돌려준다(13장 7-1). 근처에서 못 채웠거나 확인된 무게가 있으면 해당 없음.
-            val farBelow = easy && prior > 0 && load < prior * FAR_BELOW_PRIOR && !missedNear(real, base) && !confirmedNear(real, base)
+            // "쉬웠다" 한 번이면 그 여유를 돌려준다(13장 7-1). 근처에서 못 채웠거나 확인된 무게가 있으면 해당 없음. prior 는 넘지 않는다.
+            val farBelow = easy && prior > 0 && load < prior * FAR_BELOW_PRIOR && !settled
             // 다음 칸이 한참 무거우면(5kg → 10kg) "쉬웠다" 한 번으로는 건너뛰지 않는다. 횟수를 범위 끝까지 먼저 늘린다.
-            // 단 아직 찾는 중(prior 한참 아래)이면 큰 칸도 올린다 — 5kg 에서 17회를 하고 쉬웠다는 사람에게 20회를 시키지 않는다.
-            if (!twice && !farBelow && repsUp == null && next > load * COARSE_RATIO + EPS && r < hi) {
+            // 단 아직 찾는 중(prior 한참 아래)이고 그 큰 칸도 prior 를 10% 넘지 않으면 올린다 — 5kg 에서 17회를 하고 쉬웠다는 사람에게
+            // 20회를 시키지 않는다. 다음 칸이 prior 보다 한참 무거우면 예전처럼 횟수부터(Gemini 리뷰 12-08: 5 → 10kg, prior 6.5kg).
+            val bigStepOk = farBelow && next <= prior * 1.10 + EPS && next <= load * FAR_BELOW_MAX_RATIO + EPS
+            if (!twice && !bigStepOk && repsUp == null && next > load * COARSE_RATIO + EPS && r < hi) {
                 val t = min(hi, max(target, r) + max(1, (hi - lo) / 2))
                 return out(ReasonCode.PROGRESS_REPS, load, t, reducedBase, variant = "coarse")
             }
             var up = next
             if (easy) {
                 var ratio = when {
-                    farBelow -> max(findingRatio(load, prior), min(FAR_BELOW_MAX_RATIO, prior / load))
+                    farBelow -> min(FAR_BELOW_MAX_RATIO, prior / load)
                     n <= 1 -> EASY_RATIO
                     else -> findingRatio(load, prior)
                 }

@@ -127,7 +127,12 @@ internal class Prescriber(private val input: EngineInput) {
             // 첫 처방은 계산값보다 더 가볍게 낸다(13장 5-2). 표 기본값은 사람마다 ±30% 넘게 빗나가고 자기 신고 수준은 더 빗나간다 —
             // 계산값 그대로 내면 여섯 명 중 한 명에게는 10회도 못 드는 무게다. 가볍게 시작하고 첫 세트 답으로 그 자리에서 올린다.
             // 계열 기록이 조금 생겼다고 바로 믿지 않는다: 기록이 쌓인 만큼만 환산 할인(10%)으로 옮겨 가고 나머지는 근거 없는 첫 처방과 같은 할인을 쓴다(13장 6-4).
-            val blind = 1 - (1 - BLIND_DISCOUNT) * Rules.levelMultiplier(profile.level).pow(LEVEL_TRUST - 1)
+            // 머신(핀 머신·원판 로드 머신 = STACK)은 무거워도 다칠 위험이 낮고 첫 세트 '힘들었어요'로 바로 내린다 → 기본 할인만 절반
+            // (13장 7-3, 대표 결정 12-08: 머신은 첫 처방 안전선을 조금 넘어도 된다). 수준 과신 보호(LEVEL_TRUST)와 환산 할인은 그대로 둔다.
+            // 스미스 머신·원판을 드는 자유 운동(PLATE 칸이지만 TOTAL)은 여기 들지 않는다. 운영 근거: 378 의 첫 머신 4종목이 모두 5kg → 본인이 10~20kg 으로 고쳤다.
+            val machine = p.loadUnit == LoadUnit.STACK
+            val base = if (machine) BLIND_DISCOUNT * MACHINE_DISCOUNT_SHARE else BLIND_DISCOUNT
+            val blind = 1 - (1 - base) * Rules.levelMultiplier(profile.level).pow(LEVEL_TRUST - 1)
             val w = strength.familyTrust(p.family)
             val discount = if (famEvidence) w * TRANSFER_DISCOUNT + (1 - w) * max(blind, TRANSFER_DISCOUNT) else blind
             val raw = planned * (1 - discount)
@@ -237,13 +242,19 @@ internal class Prescriber(private val input: EngineInput) {
         target = target.coerceIn(1, Progression.MAX_TARGET)
         val up1 = ladder.up(load)
         val hi = max(Load.repHi(lo, load, up1), target)
-        // 첫 세트 확인의 두 갈래. 무게를 찾는 중이면 "쉬웠다"에 크게 올리고, 한 칸이 너무 크면(5kg 핀의 5 → 10kg) 그 자리에서는 옮기지 않는다.
-        // 무게를 찾는 중에는 한 칸이 크더라도(5kg 핀의 5 → 10kg, 덤벨 2 → 3kg) 한 칸은 올려 볼 수 있게 한다 — 가장 작은 걸음이다.
-        // 처음 하는 날은 가볍게 낸 만큼 크게(계산값 쪽으로 최대 1.6배), 그 뒤로는 세션 안에서 35%까지.
-        // 찾는 중 첫 세트가 쉬웠다: prior(표 계산값)에 한참 못 미치면 그 자리에서 prior 까지(최대 2배, 13장 7-1). prior 는 넘지 않는다.
-        val findRatio = if (prior > 0 && load < prior * Progression.FAR_BELOW_PRIOR) max(FIRST_SET_FINDING_RATIO, min(Progression.FAR_BELOW_MAX_RATIO, prior / load))
-            else if (coldPlanned != null) max(FIRST_SET_FINDING_RATIO, min(Progression.TOWARD_PRIOR_RATIO, prior / load)) else FIRST_SET_FINDING_RATIO
-        val easy = if (finding) Progression.raiseWithin(ladder, load, findRatio)
+        // 첫 세트 확인의 '쉬웠어요' 칸(무게를 찾는 중).
+        // - 처음 하는 날: 계산값(prior) 쪽으로 1.1~1.6배 — prior 를 넘지 않는다(머신 첫 처방 0.82 prior 에서 넘던 것, Gemini 리뷰 12-08).
+        // - prior 에 한참 못 미치면(80% 아래): 그 자리에서 prior 까지(최대 2배, 13장 7-1). 그 밖: 세션 안에서 35%까지.
+        // - 초보의 스쿼트·데드리프트 첫 4회(gentle)는 다음 세션처럼 15% 안(같은 날만 크게 뛰던 역전, Gemini 리뷰 12-08).
+        // - 범위 안에 칸이 없으면(5kg 핀의 5 → 10kg) 한 칸은 올려 볼 수 있다 — 가장 작은 걸음이다(raiseWithin).
+        val toPrior = if (prior > 0) prior / load else Progression.TOWARD_PRIOR_RATIO
+        var chipRatio = when {
+            prior > 0 && load < prior * Progression.FAR_BELOW_PRIOR -> min(Progression.FAR_BELOW_MAX_RATIO, toPrior)
+            coldPlanned != null -> toPrior.coerceIn(Progression.EASY_RATIO, Progression.TOWARD_PRIOR_RATIO)
+            else -> FIRST_SET_FINDING_RATIO
+        }
+        if (gentle) chipRatio = min(chipRatio, Progression.GENTLE_RATIO)
+        val easy = if (finding) Progression.raiseWithin(ladder, load, chipRatio)
             else (ladder.up(load, 2)?.takeIf { it <= load * 1.2 + EPS } ?: up1)
                 ?.takeIf { it <= load * FIRST_SET_MAX_RATIO + EPS || (coldPlanned != null && it <= coldPlanned * 1.03 + EPS) }
         val hard = Progression.lowerWithin(ladder, load, load * 0.90)
@@ -399,6 +410,8 @@ internal class Prescriber(private val input: EngineInput) {
         const val BLIND_DISCOUNT = 0.36
         /** 같은 계열 기록에서 환산한 첫 처방을 더 낮추는 비율(환산 비율은 종목·기구마다 ±20% 빗나간다). */
         const val TRANSFER_DISCOUNT = 0.10
+        /** 머신(STACK)의 첫 처방 기본 할인(BLIND_DISCOUNT)은 이 몫만 쓴다(13장 7-3). */
+        const val MACHINE_DISCOUNT_SHARE = 0.75
         /** 자기 신고 수준을 첫 처방에 반영하는 정도(1 = 표 그대로, 0 = 초보와 같게). */
         const val LEVEL_TRUST = 0.42
         /** 무게를 찾는 중 첫 세트가 쉬웠을 때 그 자리에서 올리는 비율. */
