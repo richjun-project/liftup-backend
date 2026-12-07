@@ -340,6 +340,23 @@ class Reco3SimDefectTest {
         assertTrue(first.adjust!!.easyKg!! >= start * 1.35 && first.adjust!!.easyKg!! <= start * 2.0 + 0.01, "${first.adjust}")
     }
 
+    @Test
+    fun `3R 계산값의 74~80퍼센트에서 쉬웠어도 다음 처방은 계산값을 넘지 않는다 - Gemini 리뷰`() {
+        // 예전: '쉬웠다' 한 번 farBelow 비율이 max(1.35, prior/load) 라 prior/load 가 1.25~1.35 이면 prior 를 넘었다(80kg → 82.5kg).
+        val strong = ProfileSnapshot(sex = Sex.MALE, age = 30, weightKg = 100.0, heightCm = 182.0, level = Level.EXPERT, goal = Goal.GENERAL, locale = "ko")
+        val cold = rx("2026-12-01", emptyList(), bench, profile = strong)
+        val lo = cold.repLo
+        val prior = cold.estE1rm!! / (1 + (lo + 4.0) / 30.0)
+        val steps = cold.loadSteps.ifEmpty { listOf(cold.loadKg!!) }
+        val load = (generateSequence(20.0) { it + 2.5 }.takeWhile { it < prior * 0.80 }.lastOrNull() ?: steps.first())
+        val h = Kit.history {
+            session("2026-12-02") { ex(bench, load, lo, rx = Kit.rx(load, lo, lo, lo + 6), effort = Effort.EASY, first = Effort.OK) }
+        }
+        val r = rx("2026-12-05", h, bench, profile = strong)
+        assertEquals(ReasonCode.EASY_UP, r.reason.code, "$load → ${r.loadKg} prior=$prior")
+        assertTrue(r.loadKg!! > load && r.loadKg!! <= prior + 0.01, "$load → ${r.loadKg} prior=$prior")
+    }
+
     // ── 2라운드(13장 6) ─────────────────────────────────────────────────────────
 
     @Test
