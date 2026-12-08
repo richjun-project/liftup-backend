@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- 플랜핏 격차 리포트 자동 갱신: 매일 09:40 KST 본 실행, 10:40~23:40 매시·로그인 때는 놓친 날 따라잡기
+     (watch.sh 의 scheduled 모드가 09:40 전이거나 오늘 이미 끝났으면 바로 끝낸다).
+     설치: cp growth/launchd/com.richjun.liftupai-planfit.plist ~/Library/LaunchAgents/ && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.richjun.liftupai-planfit.plist
+     끄기: launchctl bootout gui/$(id -u)/com.richjun.liftupai-planfit -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.richjun.liftupai-planfit</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/gimjunhyeong/Develop/liftupai/growth/competitors/watch.sh</string>
+    <string>--scheduled</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>LANG</key><string>en_US.UTF-8</string>
+    <key>PATH</key><string>/Users/gimjunhyeong/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Hour</key><integer>9</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>11</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>12</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>13</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>14</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>15</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>16</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>17</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>18</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>19</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>20</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>21</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>22</integer><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Hour</key><integer>23</integer><key>Minute</key><integer>40</integer></dict>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>/Users/gimjunhyeong/Develop/liftupai/growth/competitors/logs/launchd.out.log</string>
+  <key>StandardErrorPath</key><string>/Users/gimjunhyeong/Develop/liftupai/growth/competitors/logs/launchd.err.log</string>
+</dict>
+</plist>
