@@ -88,7 +88,18 @@ class TrainerMessageService(
         val nextDay = plan.currentDay % plan.totalDays + 1
         val day = plans.getDayWorkout(user.id, nextDay, locale = locale)
         val first = day.exercises.firstOrNull()?.exerciseName?.takeIf { it.isNotBlank() } ?: return null
+        // 직접 만든 플랜은 날 이름이 'Day 1' 이라 "Day 1 Day 1" 이 됐다(12-07 378) — 이름이 번호뿐이면 번호만 말한다
+        if (isGenericDayName(day.dayName, day.dayNumber)) {
+            return NotificationLocalization.message("pt.feedback.next.unnamed", locale, day.dayNumber, first)
+        }
         return NotificationLocalization.message("pt.feedback.next", locale, day.dayNumber, day.dayName, first)
+    }
+
+    /** 비었거나 'Day 2'·'2일차'·'2日目' 처럼 번호만 있는 날 이름 */
+    internal fun isGenericDayName(name: String?, dayNumber: Int): Boolean {
+        val n = name?.trim().orEmpty()
+        if (n.isEmpty()) return true
+        return Regex("(?i)^(day\\s*0*$dayNumber|0*$dayNumber\\s*일차|0*$dayNumber\\s*日目)$").matches(n)
     }
 
     private fun styled(prefix: String, user: User, locale: String, vararg args: Any?): String {

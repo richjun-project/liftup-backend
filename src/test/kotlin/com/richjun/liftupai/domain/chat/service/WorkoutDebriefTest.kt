@@ -91,4 +91,24 @@ class WorkoutDebriefTest {
         service.onWorkoutCompleted(user, 6, 900.0, 20)
         assertTrue(saved.captured.aiResponse!!.isNotBlank() && !saved.captured.aiResponse!!.contains("Day"), saved.captured.aiResponse!!)
     }
+
+    @Test
+    @DisplayName("직접 만든 플랜처럼 날 이름이 번호뿐이면 'Day 2 Day 2' 가 아니라 번호만 말한다(12-07 378)")
+    fun genericDayNameIsNotRepeated() {
+        given("ko", dayName = "Day 2", first = "맨몸 스쿼트")
+        service.onWorkoutCompleted(user, 13, 3_975.0, 61)
+        val ko = saved.captured.aiResponse!!
+        assertTrue(ko.contains("다음 운동은 Day 2, 맨몸 스쿼트부터예요.") && !ko.contains("Day 2 Day 2"), ko)
+
+        given("en", dayName = "", first = "Squat")
+        service.onWorkoutCompleted(user, 9, 2_000.0, 30)
+        assertTrue(saved.captured.aiResponse!!.contains("Next up: Day 2, starting with Squat."), saved.captured.aiResponse!!)
+
+        given("ja", dayName = "2日目", first = "スクワット")
+        service.onWorkoutCompleted(user, 9, 2_000.0, 30)
+        assertTrue(saved.captured.aiResponse!!.contains("次は Day 2、スクワットからです。"), saved.captured.aiResponse!!)
+
+        // 번호 뒤에 진짜 이름이 붙은 날은 그대로 말한다
+        assertTrue(!service.isGenericDayName("Day 2 하체", 2) && !service.isGenericDayName("Day 12", 2) && service.isGenericDayName(" day2 ", 2))
+    }
 }

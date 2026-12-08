@@ -11,6 +11,13 @@ import com.richjun.liftupai.domain.workout.repository.TemplateDayRepository
 import com.richjun.liftupai.domain.workout.repository.WorkoutPlanTemplateRepository
 import com.richjun.liftupai.domain.workout.search.ExerciseCatalogChangedEvent
 import org.slf4j.LoggerFactory
+import org.springframework.boot.context.event.ApplicationReadyEvent
+import org.springframework.context.event.EventListener
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.support.TransactionTemplate
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import org.springframework.transaction.event.TransactionPhase
 import org.springframework.transaction.event.TransactionalEventListener
 import java.util.concurrent.atomic.AtomicLong
@@ -20,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional
 /**
  * POST /api/v2/templates/recommend — 온보딩 답변에 맞는 프리셋 템플릿을 고른다.
  * 템플릿 구조와 플랜 후보 풀은 사실상 정적이라 메모리에 잠깐 캐시하고, 사람마다 달라지는 부상·장비 필터만 요청마다 적용한다.
+ * 기동 직후 미리 만들고(엔진도 한 번 돌려 JIT 를 데움), TTL 만 지났으면 지금 것을 쓰고 뒤에서 다시 만든다(2026-12-08) —
+ * 이 요청은 온보딩 끝에서 앱이 3초만 기다리는데, 사용자가 드물어 매번 캐시가 식어 있었고 12-08 실가입자는 6초가 걸려 로컬 대체 선택으로 떨어졌다.
  */
 @Service
 class TemplateRecommendationService(
@@ -32,10 +41,12 @@ class TemplateRecommendationService(
     private val userProfileRepository: UserProfileRepository,
     /** 장비·부상·경험·나이·세션 시간의 단일 출처 — recommend 와 apply 가 같은 사람을 같게 읽는다 */
     private val trainingContext: UserTrainingContextResolver = UserTrainingContextResolver(userSettingsRepository, userProfileRepository),
+    /** 뒤에서 다시 만들 때(요청 트랜잭션 밖) 읽기 전용 트랜잭션을 연다 — 없으면(단위 테스트) 그냥 읽는다 */
+    private val transactionManager: PlatformTransactionManager? = null,
 ) {
     private val log = LoggerFactory.getLogger(TemplateRecommendationService::class.java)
 
-    private class Snapshot(
+    internal class Snapshot(
         val templates: List<TemplateRecommendationEngine.RecoTemplate>,
         val builtAtMillis: Long,
         val generation: Long,
@@ -46,6 +57,28 @@ class TemplateRecommendationService(
     private val lock = Any()
     /** 카탈로그 변경 세대 — 변경 이벤트가 빌드 도중에 오면 그 빌드 결과는 캐시에 남기지 않는다(검색 인덱스와 같은 규칙) */
     private val generation = AtomicLong()
+
+    internal var clock: () -> Long = System::currentTimeMillis
+    private val refreshing = AtomicBoolean(false)
+    /** 테스트가 동기 실행기로 바꿔 끼운다 */
+    internal var refresherOverride: Executor? = null
+    private val defaultRefresher by lazy {
+        Executors.newSingleThreadExecutor { r -> Thread(r, "template-reco-refresh").apply { isDaemon = true } }
+    }
+    private val refresher: Executor get() = refresherOverride ?: defaultRefresher
+
+    /** 앱이 요청을 받기 시작하면 스냅샷을 만들고 대표 프로필로 엔진을 한 번 돌린다(첫 실가입자가 식은 경로를 밟지 않게) */
+    @EventListener(ApplicationReadyEvent::class)
+    fun warmUp() {
+        try {
+            val snap = snapshot()
+            val pool = catalogCache.get().planPool
+            val adapter = TemplatePlanAdapter(poolByCategory = { pool[it].orEmpty() }, isRestricted = { false })
+            WARM_PROFILES.forEach { TemplateRecommendationEngine(snap.templates, adapter).recommend(toProfile(it)) }
+        } catch (e: Exception) {
+            log.warn("Template recommendation warm-up failed (will build on first request): {}", e.message)
+        }
+    }
 
     /** 커밋된 뒤에만 무효화한다 — 커밋 전 데이터로 다시 만든 스냅샷이 TTL 동안 남는 경합을 막는다 */
     @TransactionalEventListener(classes = [ExerciseCatalogChangedEvent::class], phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
@@ -128,18 +161,49 @@ class TemplateRecommendationService(
     private fun resolveLocale(ctx: UserTrainingContextResolver.Context, override: String?): String =
         UserTrainingContextResolver.normalizeLanguage(override?.takeIf { it.isNotBlank() } ?: ctx.language)
 
-    private fun snapshot(): Snapshot {
+    /** 테스트가 캐시 동작(빌드 횟수·만료 뒤 즉시 응답)을 본다 */
+    internal fun snapshot(): Snapshot {
         val current = snapshot
-        if (current != null && current.generation == generation.get() && System.currentTimeMillis() - current.builtAtMillis < TTL_MILLIS) return current
+        if (current != null && current.generation == generation.get()) {
+            if (clock() - current.builtAtMillis >= TTL_MILLIS) refreshInBackground()
+            return current
+        }
+        return rebuild(force = false)
+    }
+
+    private fun refreshInBackground() {
+        if (!refreshing.compareAndSet(false, true)) return
+        try {
+            refresher.execute {
+                try {
+                    rebuild(force = true)
+                } catch (e: Exception) {
+                    log.warn("Template recommendation snapshot background refresh failed, keeping previous: {}", e.message)
+                } finally {
+                    refreshing.set(false)
+                }
+            }
+        } catch (e: Exception) {
+            refreshing.set(false)
+        }
+    }
+
+    /** [force] = TTL 재빌드(뒤에서) — 이미 새것이면 건너뛴다. 아니면 세대가 맞는 스냅샷이 있을 때만 그대로 쓴다 */
+    private fun rebuild(force: Boolean): Snapshot {
         synchronized(lock) {
             val again = snapshot
-            if (again != null && again.generation == generation.get() && System.currentTimeMillis() - again.builtAtMillis < TTL_MILLIS) return again
+            if (again != null && again.generation == generation.get() && (!force || clock() - again.builtAtMillis < TTL_MILLIS)) return again
             val startedAt = generation.get()
-            val built = build(startedAt)
+            val built = inReadTx { build(startedAt) }
             // 빌드 중에 카탈로그가 바뀌었으면 이번 결과는 이 요청에만 쓰고 캐시하지 않는다
             if (generation.get() == startedAt) snapshot = built
             return built
         }
+    }
+
+    private fun <T> inReadTx(block: () -> T): T {
+        val tm = transactionManager ?: return block()
+        return TransactionTemplate(tm).apply { isReadOnly = true }.execute { block() } as T
     }
 
     private fun build(startedGeneration: Long): Snapshot {
@@ -159,11 +223,17 @@ class TemplateRecommendationService(
             )
         }.filter { it.days.isNotEmpty() }
         log.info("Template recommendation snapshot built: {} templates", templates.size)
-        return Snapshot(templates, System.currentTimeMillis(), startedGeneration)
+        return Snapshot(templates, clock(), startedGeneration)
     }
 
     companion object {
-        private const val TTL_MILLIS = 5 * 60 * 1000L
+        internal const val TTL_MILLIS = 5 * 60 * 1000L
+        /** 예열용 대표 답 — 초보 헬스장·맨몸 홈트·중급 근비대(실가입자 답 분포의 큰 덩어리) */
+        private val WARM_PROFILES = listOf(
+            RecommendTemplateRequest(experienceLevel = "beginner", goals = listOf("muscle_gain"), weeklyDays = 3, equipment = listOf("barbell", "dumbbell", "machine", "cable")),
+            RecommendTemplateRequest(experienceLevel = "beginner", goals = listOf("weight_loss"), weeklyDays = 3, equipment = listOf("bodyweight")),
+            RecommendTemplateRequest(experienceLevel = "intermediate", goals = listOf("muscle_gain"), weeklyDays = 4, equipment = listOf("barbell", "dumbbell", "machine", "cable")),
+        )
         private const val MAX_ALTERNATIVES = 3
         private const val DEFAULT_DAYS = 3
         private const val DEFAULT_MINUTES = 45

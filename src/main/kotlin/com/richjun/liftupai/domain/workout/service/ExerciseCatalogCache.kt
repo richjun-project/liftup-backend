@@ -10,6 +10,9 @@ import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 import org.springframework.transaction.event.TransactionPhase
 import org.springframework.transaction.event.TransactionalEventListener
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -17,6 +20,9 @@ import java.util.concurrent.atomic.AtomicLong
  * 카탈로그는 사실상 정적이라 TTL(10분) 후 다시 읽고, ExerciseCatalogChangedEvent 로도 무효화한다.
  * - 무효화는 커밋 이후(AFTER_COMMIT)에만 한다. 빌드가 도는 사이 이벤트가 오면 그 결과는 캐시하지 않는다(세대 번호).
  * - 재빌드가 실패하면 이전 스냅샷을 계속 쓴다(WARN). 앱 기동 직후 미리 채운다.
+ * - TTL 만 지났으면(카탈로그 변경 없음) 지금 스냅샷을 그대로 돌려주고 뒤에서 다시 읽는다(2026-12-08) — 사용자가 드물어
+ *   거의 모든 첫 요청이 전체 카탈로그 재읽기를 기다렸다(신규 사용자 온보딩 끝 템플릿 추천이 앱 제한 3초를 넘김).
+ *   카탈로그가 바뀐 뒤(세대 변경)엔 전처럼 그 자리에서 다시 만든다 — 낡은 종목을 내면 안 되므로.
  */
 @Component
 class ExerciseCatalogCache(
@@ -45,6 +51,15 @@ class ExerciseCatalogCache(
     @Volatile
     private var retryNotBeforeMillis = 0L
 
+    internal var clock: () -> Long = System::currentTimeMillis
+    private val refreshing = AtomicBoolean(false)
+    /** 테스트가 동기 실행기로 바꿔 끼운다 */
+    internal var refresherOverride: Executor? = null
+    private val defaultRefresher by lazy {
+        Executors.newSingleThreadExecutor { r -> Thread(r, "exercise-catalog-refresh").apply { isDaemon = true } }
+    }
+    private val refresher: Executor get() = refresherOverride ?: defaultRefresher
+
     @TransactionalEventListener(classes = [ExerciseCatalogChangedEvent::class], phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     fun invalidate() {
         generation.incrementAndGet()
@@ -62,18 +77,44 @@ class ExerciseCatalogCache(
     fun get(): Snapshot {
         val current = snapshot
         if (current != null && isFresh(current)) return current
+        // TTL 만 지났다 — 지금 것을 쓰고 뒤에서 다시 읽는다(카탈로그 변경이면 아래에서 그 자리 재빌드)
+        if (current != null && snapshotGeneration == generation.get()) {
+            refreshInBackground()
+            return current
+        }
+        return rebuild()
+    }
+
+    private fun refreshInBackground() {
+        if (!refreshing.compareAndSet(false, true)) return
+        try {
+            refresher.execute {
+                try {
+                    rebuild()
+                } catch (e: Exception) {
+                    logger.warn("Exercise catalog cache background refresh failed, keeping previous snapshot: {}", e.message)
+                } finally {
+                    refreshing.set(false)
+                }
+            }
+        } catch (e: Exception) {
+            refreshing.set(false)
+        }
+    }
+
+    private fun rebuild(): Snapshot {
         synchronized(lock) {
             val again = snapshot
             if (again != null && isFresh(again)) return again
             // 직전 재빌드가 실패했다면 잠시 이전 스냅샷을 그대로 쓴다
-            if (again != null && System.currentTimeMillis() < retryNotBeforeMillis) return again
+            if (again != null && clock() < retryNotBeforeMillis) return again
             repeat(MAX_ATTEMPTS) { attempt ->
                 val gen = generation.get()
                 val built = try {
-                    Snapshot(exerciseRepository.findAllWithMuscleGroups(), System.currentTimeMillis())
+                    Snapshot(exerciseRepository.findAllWithMuscleGroups(), clock())
                 } catch (e: Exception) {
                     if (again == null) throw e
-                    retryNotBeforeMillis = System.currentTimeMillis() + FAILURE_BACKOFF_MILLIS
+                    retryNotBeforeMillis = clock() + FAILURE_BACKOFF_MILLIS
                     logger.warn("Exercise catalog cache rebuild failed, keeping previous snapshot: {}", e.message)
                     return again
                 }
@@ -91,10 +132,10 @@ class ExerciseCatalogCache(
     }
 
     private fun isFresh(s: Snapshot): Boolean =
-        snapshotGeneration == generation.get() && System.currentTimeMillis() - s.builtAtMillis < TTL_MILLIS
+        snapshotGeneration == generation.get() && clock() - s.builtAtMillis < TTL_MILLIS
 
     companion object {
-        private const val TTL_MILLIS = 10 * 60 * 1000L
+        internal const val TTL_MILLIS = 10 * 60 * 1000L
         private const val FAILURE_BACKOFF_MILLIS = 30 * 1000L
         private const val MAX_ATTEMPTS = 3
     }
