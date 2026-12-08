@@ -1,6 +1,6 @@
 {
  "date": "2026-12-09",
- "taken_at": "2026-12-09T00:55:00",
+ "taken_at": "2026-12-09T01:01:52",
  "apps": {
   "planfit": {
    "ios": {
@@ -41,6 +41,7 @@
       "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/c7/9e/38/c79e388f-3640-9af1-d155-3692db2470dc/3b001d8c-7bdf-49e2-b293-5b2af3509cd0_46.jpg/576x768bb.jpg",
       "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/a5/cf/e2/a5cfe297-65cd-fe84-6a3c-768c91c7e172/ee609c8f-889c-4925-ab25-fdcb90d25ab0_47.jpg/576x768bb.jpg"
      ],
+     "description_hash": "7a4b17fafb2e",
      "screenshots_hash": "34b5684d00f9"
     },
     "us": {
@@ -81,6 +82,7 @@
       "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/52/c7/4a/52c74a71-1650-945e-7311-8b63815aeb4b/81a2b54f-6ae5-464e-a28c-fd59f6649ed0_p6.jpg/576x768bb.jpg",
       "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/e0/42/dc/e042dc8d-a6f0-e192-95e5-87b991a5bcae/013949dc-7b1b-49dc-aa2c-c8bd6609b327_p7.jpg/576x768bb.jpg"
      ],
+     "description_hash": "10818da9ec61",
      "screenshots_hash": "d30645784f8c"
     },
     "jp": {
@@ -121,6 +123,7 @@
       "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/52/c7/4a/52c74a71-1650-945e-7311-8b63815aeb4b/81a2b54f-6ae5-464e-a28c-fd59f6649ed0_p6.jpg/576x768bb.jpg",
       "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/e0/42/dc/e042dc8d-a6f0-e192-95e5-87b991a5bcae/013949dc-7b1b-49dc-aa2c-c8bd6609b327_p7.jpg/576x768bb.jpg"
      ],
+     "description_hash": "965a93854bbe",
      "screenshots_hash": "f9df5d6889d9"
     }
    },
@@ -131,6 +134,90 @@
     "updated": "2026. 12. 4.",
     "title": null
    },
+   "iap": [
+    {
+     "name": "Planfit Premium 월간 플랜 C",
+     "price": "￦10,900"
+    },
+    {
+     "name": "Planfit Premium 월간 플랜 A",
+     "price": "￦10,900"
+    },
+    {
+     "name": "Planfit Premium 월간 플랜 B",
+     "price": "￦11,900"
+    },
+    {
+     "name": "Planfit Premium 연간 플랜 프로모션 A",
+     "price": "￦32,500"
+    },
+    {
+     "name": "플랜핏 프리미엄 연간 플랜 A",
+     "price": "￦64,900"
+    },
+    {
+     "name": "Planfit Premium 연간 플랜 B",
+     "price": "￦129,000"
+    },
+    {
+     "name": "Planfit Premium 연간 플랜 C",
+     "price": "￦64,900"
+    },
+    {
+     "name": "플랜핏 프리미엄 월간 구독 요금제",
+     "price": "￦13,900"
+    },
+    {
+     "name": "플랜핏 프리미엄 연간 플랜 E",
+     "price": "￦69,900"
+    },
+    {
+     "name": "Planfit Premium 월간 플랜 D",
+     "price": "￦29,000"
+    }
+   ],
+   "blog": [
+    {
+     "title": "천국의 계단 vs 런닝머신, 다이어트에 더 좋은 건?",
+     "url": "https://planfit.ai/ko/blog/stairmaster-vs-treadmill"
+    },
+    {
+     "title": "유산소 매일 해도 될까? 일주일에 얼마나 해야 할까",
+     "url": "https://planfit.ai/ko/blog/should-you-do-cardio-every-day"
+    },
+    {
+     "title": "복근운동 매일 해도 될까? 일주일에 몇 번이 적당할까",
+     "url": "https://planfit.ai/ko/blog/can-you-work-abs-every-day"
+    },
+    {
+     "title": "홈트로 근육 키우기, 맨몸운동만으로 될까?",
+     "url": "https://planfit.ai/ko/blog/build-muscle-at-home-without-weights"
+    },
+    {
+     "title": "윗가슴 키우는 법: 초보를 위한 윗가슴 운동 3가지와 루틴",
+     "url": "https://planfit.ai/ko/blog/how-to-build-upper-chest"
+    },
+    {
+     "title": "루마니안 데드리프트 vs 스티프 데드리프트: 차이와 고르는 법",
+     "url": "https://planfit.ai/ko/blog/romanian-deadlift-vs-stiff-leg-deadlift"
+    },
+    {
+     "title": "여자 헬스 다이어트 루틴: 초보를 위한 일주일 계획",
+     "url": "https://planfit.ai/ko/blog/weight-loss-workout-plan-for-women"
+    },
+    {
+     "title": "벤치프레스 그립 너비: 클로즈 그립과 일반 그립, 뭐가 다를까?",
+     "url": "https://planfit.ai/ko/blog/close-grip-vs-regular-bench-press"
+    },
+    {
+     "title": "숄더프레스 덤벨 vs 머신, 어깨 근성장에 더 좋은 건?",
+     "url": "https://planfit.ai/ko/blog/dumbbell-vs-machine-shoulder-press"
+    },
+    {
+     "title": "레그프레스 종류별 차이: 시티드·45도·버티컬, 초보는 어떤 것부터?",
+     "url": "https://planfit.ai/ko/blog/seated-leg-press-vs-leg-press"
+    }
+   ],
    "reviews_kr": [
     {
      "id": "14865676842",
@@ -4132,7 +4219,9 @@
      "version": "3.137.1",
      "date": "2025-08-30T09:35:35-07:00"
     }
-   ]
+   ],
+   "reviews_new": 0,
+   "errors": []
   },
   "liftup": {
    "ios": {
@@ -4170,6 +4259,7 @@
       "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/56/35/c2/5635c254-0dd4-8964-4996-22762c842f70/5_ipadPro129_stats.png/360x480bb.jpg",
       "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/a8/35/29/a8352964-e4a0-4558-75a4-8bd28525118a/6_ipadPro129_trainers.png/360x480bb.jpg"
      ],
+     "description_hash": "ebb02bf465ad",
      "screenshots_hash": "85f1714584a4"
     },
     "us": {
@@ -4206,6 +4296,7 @@
       "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/69/4a/ae/694aae84-3337-80e9-5c0e-21081a8463ee/5_ipadPro129_stats.png/360x480bb.jpg",
       "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d7/d7/7f/d7d77f61-a70b-2f9d-613a-a51e9df0d3ce/6_ipadPro129_trainers.png/360x480bb.jpg"
      ],
+     "description_hash": "89eafa9b966e",
      "screenshots_hash": "b2a7a6807745"
     },
     "jp": {
@@ -4242,6 +4333,7 @@
       "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/70/0b/e6/700be684-c697-d226-98c9-9e9bcf64e659/5_ipadPro129_stats.png/360x480bb.jpg",
       "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/a7/3a/30/a73a30c9-bf17-600e-e61d-4aa50cb73a98/6_ipadPro129_trainers.png/360x480bb.jpg"
      ],
+     "description_hash": "27d81d791730",
      "screenshots_hash": "aa33041170bd"
     }
    },
@@ -4252,7 +4344,24 @@
     "updated": "2026. 12. 6.",
     "title": null
    },
-   "reviews_kr": []
+   "iap": [
+    {
+     "name": "리프트업 AI Pro 월간",
+     "price": "￦9,900"
+    },
+    {
+     "name": "리프트업 AI Pro 연간",
+     "price": "￦59,000"
+    },
+    {
+     "name": "리프트업 AI Pro 평생",
+     "price": "￦149,000"
+    }
+   ],
+   "blog": [],
+   "reviews_kr": [],
+   "reviews_new": 0,
+   "errors": []
   }
  }
 }
