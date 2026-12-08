@@ -1,0 +1,4258 @@
+{
+ "date": "2026-12-09",
+ "taken_at": "2026-12-09T00:55:00",
+ "apps": {
+  "planfit": {
+   "ios": {
+    "kr": {
+     "name": "플랜핏 - 운동 루틴 추천과 헬스 홈트 다이어트 기록",
+     "version": "3.263.4",
+     "released": "2026-12-07T01:02:46Z",
+     "notes": "국내 1위 운동 추천 서비스, 플랜핏 정기 업데이트!\n루틴 추천도, 기록도, 플랜핏 하나면 끝.\n\nv3.263.4 업데이트 내용\n\n- 신체 기록을 수정할 수 있어요\n- 애플 건강 기록 오류를 고쳤어요\n\n좋은 아이디어나 아쉬운 점은 hello@planfit.ai 로 알려주세요!",
+     "rating": 4.72585,
+     "ratings": 30144,
+     "rating_current_version": 4.72585,
+     "ratings_current_version": 30144,
+     "price": "무료",
+     "size_mb": 281.1,
+     "min_os": "15.1",
+     "description": "‘무슨 운동 해야하지?’\n헬스장이든 집이든 더이상 고민하지 마세요.\n글로벌 400만 유저가 선택한 플랜핏. 운동 루틴/플랜 추천, 기록, 음성 코칭, 일지, 분석까지 한 번에! \n\n\n▶ 오로지 나만을 위한 루틴\n뱃살 빼기, 힙업, 벌크업, 다이어트 등 고민을 갖고 계신가요? \n국내 유일! 다니는 헬스장에 있는 기구들로만, 또는 집에 있는 기구들로만 맞춤 루틴을 추천합니다. \n운동 종목, 세트 수, 무게, 횟수까지!\n\n▶ 음성 코칭\n프리미엄 플랜의 음성 코칭 모드로 운동에만 몰입해보세요. \n세트 간 쉬는시간, 운동 횟수는 플랜핏에 맡기고, 운동에만 집중하세요.\n400만 플랜핏 회원들의 운동 데이터 기반으로 생성된 AI 운동 가이드도 전달됩니다. \n운동 집중 모드와 함께 원하는 목표를 더 효과적으로 달성해보세요.\n\n▶ 나만의 커스텀 루틴\n나에게 꼭 맞는 루틴을 가지고 있나요? 이젠 나만의 루틴으로 자유롭게 기록하며 운동할 수 있어요. \n다이어트, 벌크업 등 목적에 맞게, 나만의 루틴을 커스텀하고 나의 운동 기록 일지를 확인할 수 있어요\n\n▶ 함께 운동하기\n커뮤니티나 운동별 댓글들을 통해 수많은 사람들과 연결될 수 있어요! \n서로를 팔로우하고 공유하고 소통하며 응원해보세요. 서로 긍정적인 자극이 되어 더 꾸준하게 운동할 수 있어요.\n\n▶ 초보자를 위한 최고의 피트니스 파트너\n다이어트하려면, 벌크업 하려면 어떻게 해야하지? 더이상 혼자 찾아보고 고민하지 말고 플랜핏과 함께하세요. \n인바디 체중 기록, 일지, 캘린더까지 모든게 있습니다. 이 정도면 사실상 PT! 홈트레이닝도 헬스 pt와 같은 효과를 낼 수 있습니다.\n\n▶ 운동 영상과 가이드\n헬스장에서 매번 영상 찾아보고 공부하기 귀찮지 않으신가요? 홈트는 하지만 스쿼트, 플랭크, 푸쉬업 등 쉽지만은 않은 운동들의 가이드를 받아보세요. 다른 사람이 기구를 사용하고 있나요? 유튜브에 나오는 운동이 너무 어렵나요? 같은 효과를 낼 수 있는 대체 운동도 알려드립니다. 이제는 스트레칭과 웜업까지.\n\n▶ 한 눈에 확인하는 나의 변화\n쉽고 간편하게 기록하세요. 그리고 캘린더, 일지를 통해 한 눈에 돌아보세요. 여러분의 기록은 AI가 학습하여 완벽한 퍼스널 트레이닝을 제공합니다. 인바디 기록도 쉽게 확인하며 다이어트 등 목표를 꾸준히 트래킹하세요!\n\n\n\n편리한 앱 이용을 위해 다음의 접근권한을 사용합니다.\n\n[선택 접근권한]\n- 알림: 운동 리마인더, 새 소식 등 푸시 알림을 보내기 위해 사용됩니다.\n- 위치: 다니는 헬스장을 쉽게 찾고 선택할 수 있도록 주변 헬스장을 제안하는 데 사용됩니다.\n- 카메라: 운동 사진이나 프로필 사진을 직접 촬영할 때 사용됩니다.\n- 마이크: 카메라로 영상을 촬영할 때 소리를 함께 녹음하기 위해 사용됩니다.\n- 사진: 운동 기록이나 게시물에 사용할 사진을 앨범에서 선택하거나 저장할 때 사용됩니다.\n- 캘린더: 운동 일정을 기기 캘린더에 자동으로 연동하는 데 사용됩니다.\n- 건강 데이터 (HealthKit): 걸음 수, 운동 기록, 칼로리, 체중 등을 건강 앱과 동기화하는 데 사용됩니다. 읽어온 데이터는 더 개인화된 운동 추천을 생성하는 목적으로만 사용되며, 그 외 목적으로 사용되지 않습니다.\n- 앱 추적 (광고 식별자): 플랜핏이 다른 앱·웹사이트에 게재한 광고의 성과를 측정하고, 플랜핏 앱 안에서 관련성 높은 광고를 보여드리기 위해 사용됩니다.\n\n* 선택 접근권한은 허용하지 않아도 앱을 사용하실 수 있으며, 해당 권한이 필요한 기능만 이용이 제한됩니다.\n* 접근권한은 해당 기능을 처음 사용하는 시점에 요청하며, 휴대폰 설정 > 플랜핏에서 언제든지 동의를 철회할 수 있습니다. 앱 추적은 휴대폰 설정 > 개인정보 보호 및 보안 > 추적에서도 변경할 수 있습니다.\n\n\n\n- 플랜핏은 무료 버전과 프리미엄 기능이 포함된 구독 버전이 모두 포함되어 있습니다.\n- 구입 확정 시 또는 무료 사용 기간 종료 시 앱스토어 계정으로 요금이 청구됩니다.\n- 무료 등록은 Apple 계정당 최초 1회만 제공합니다.\n- 구독 취소는 현재 사용기간이 종료되기 24시간 전까지 가능합니다. 취소할 경우, 사용기간 종료 이후에 자동으로 구독이 중단됩니다.\n- 구입 후 ‘애플 계정‘에 서 구독을 관리하고 해지할 수 있습니다.\n- 미성년자의 경우 법적 대리인의 구독 및 결제에 대한 동의가 있었음을 확인합니다.\n\n이용약관 : https://planfit.ai/terms-and-conditions\n\n개인정보처리방침: https://planfit.ai/privacy\n\n--\n\n주식회사 플랜핏\nhello@planfit.ai\n070-4010-1341",
+     "genres": [
+      "건강 및 피트니스",
+      "스포츠"
+     ],
+     "content_rating": "12+",
+     "screenshots": [
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/93/06/03/930603fd-78e5-8985-5b08-14ed348e96d8/553c475e-3b6e-405e-a0be-c7c2d4d37008__U1109_U1173_U110f_U1173_U1105_U1175_U11ab_U1109_U1163_U11ba__U110b_U1161_U110b_U1175_U1111_U1169_U11abxr_U1100_U1175_U110c_U116e_U11ab_1.jpg/392x696bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/e4/fc/b8/e4fcb8f0-bf6b-2aa8-e8ae-c829d5cd10da/fd8db2b6-08e0-4e97-8afb-1e0b32e2ea06__U1109_U1173_U110f_U1173_U1105_U1175_U11ab_U1109_U1163_U11ba__U1100_U1175_U1112_U116c_U11a8_2.jpg/392x696bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/fa/53/f3/fa53f398-c299-2795-3043-6ac06ad02d54/20634bdd-e376-407c-9664-d59226e27df0__U1109_U1173_U110f_U1173_U1105_U1175_U11ab_U1109_U1163_U11ba__U1100_U1175_U1112_U116c_U11a8_2-1.jpg/392x696bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/f2/70/af/f270af24-9d96-fbb2-36b1-174419bd4ced/bae82ece-e8e7-4c66-83a8-438695e4f54f__U1109_U1173_U110f_U1173_U1105_U1175_U11ab_U1109_U1163_U11ba__U110b_U1161_U110b_U1175_U1111_U1169_U11abxr_U1100_U1175_U110c_U116e_U11ab_4.jpg/392x696bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/7b/d0/db/7bd0dba4-2fe9-bf55-5874-f8a0c5e9da36/e5b47617-3605-4042-81b0-616142fe2294__U1109_U1173_U110f_U1173_U1105_U1175_U11ab_U1109_U1163_U11ba__U110b_U1161_U110b_U1175_U1111_U1169_U11abxr_U1100_U1175_U110c_U116e_U11ab_8.jpg/392x696bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/6c/07/ca/6c07caab-5b98-59d4-8ce8-6bfb507f2cab/a8dbfba2-e252-4dc4-831e-f47c900edfe4__U1109_U1173_U110f_U1173_U1105_U1175_U11ab_U1109_U1163_U11ba__U110b_U1161_U110b_U1175_U1111_U1169_U11abxr_U1100_U1175_U110c_U116e_U11ab_9.jpg/392x696bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/4f/03/a9/4f03a9eb-cda9-4490-7dfc-0a6963742939/d8646dd0-f0a7-477e-9b51-b525a50cfda3__U1109_U1173_U110f_U1173_U1105_U1175_U11ab_U1109_U1163_U11ba__U110b_U1161_U110b_U1175_U1111_U1169_U11abxr_U1100_U1175_U110c_U116e_U11ab_7.jpg/392x696bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/11/81/e0/1181e019-dc02-12cb-20fe-3268962e73f6/5075336e-a507-4898-bfce-1f83d3c8ff55__U1109_U1173_U110f_U1173_U1105_U1175_U11ab_U1109_U1163_U11ba__U110b_U1161_U110b_U1175_U1111_U1169_U11abxr_U1100_U1175_U110c_U116e_U11ab_5.jpg/392x696bb.jpg"
+     ],
+     "ipad_screenshots": [
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/fe/0b/c2/fe0bc255-0157-5f94-3b92-58cb69509ebb/8ad29c33-2b03-4002-90b6-08c806df4165_41.jpg/576x768bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a0/c2/1a/a0c21ae5-4c56-5fc4-3aca-c4b671fbc13f/139b663c-1aec-4238-8c6f-0c959d91acb5_42.jpg/576x768bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/24/32/99/24329986-6079-ce88-ee13-e8b9ac908bfd/b431d7fe-d12c-440a-a31b-c356d9cabbee_43.jpg/576x768bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/4b/85/27/4b852705-cf5d-c6bf-91e8-2af5719818ff/4fc711df-0373-46f4-89fd-9d053c447154_44.jpg/576x768bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/ec/6c/af/ec6cafd1-91e7-9803-f1b9-8106ea55c10d/5ab6582b-6d2d-4b1a-b6e9-2426efd53d6e_45.jpg/576x768bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/c7/9e/38/c79e388f-3640-9af1-d155-3692db2470dc/3b001d8c-7bdf-49e2-b293-5b2af3509cd0_46.jpg/576x768bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/a5/cf/e2/a5cfe297-65cd-fe84-6a3c-768c91c7e172/ee609c8f-889c-4925-ab25-fdcb90d25ab0_47.jpg/576x768bb.jpg"
+     ],
+     "screenshots_hash": "34b5684d00f9"
+    },
+    "us": {
+     "name": "Planfit - Gym Workout Planner",
+     "version": "3.263.4",
+     "released": "2026-12-07T01:02:46Z",
+     "notes": "Plan your Fitness with Planfit!\nFrom workout plans to tracking your progress — everything in Planfit.\n\nv3.263.4 Updates\n\n- You can now edit your body records  \n- Fixed an error with Apple Health records\n\nAll feedback is welcome. Email us at hello@planfit.ai!",
+     "rating": 4.75979,
+     "ratings": 8630,
+     "rating_current_version": 4.75979,
+     "ratings_current_version": 8630,
+     "price": "Free",
+     "size_mb": 281.1,
+     "min_os": "15.1",
+     "description": "Stop guessing your workout. Start seeing results. \nWhether you’re at home or in the gym, Planfit’s personalized workout plan helps you exercise smarter, achieve your fitness goals, and stay consistent!\n\n\"I've seen more progress in three weeks using Planfit at the gym than I did in three months trying to do it alone. It's like having my own personal trainer.\"\n\nAre you tired of showing up to the gym and wondering, \"What should I do today?\" You know your way around the machines, but your progress has plateaued. You’re not a complete gym beginner, but you're not a pro bodybuilder either. You just want a gym workout plan that actually works for your body and your schedule.\n\nMeet Planfit, your personal gym workout planner designed to take the cognitive load off your training. Powered by 80 million+ gym workout data points, our planner creates a personalized workout plan tailored to your strength, goals, and even the equipment available at your gym.\n\nFree features for a lifetime:\n■ Personal fitness trainer & planner with the right reps & weights for your goals\n■ Machine / Equipment Guide\n■ Workout log & tracker\n■ Fitness community \n\nPremium features with a 7-day free trial:\n■ Real-time Workout Coach (countdown reps, rest times, and detailed workout guides)\n■ Muscle Recovery Tracking & Analysis\n■ Exercise Performance Tracking & Analysis\n■ Apple Watch Integration\n\n\n◆ The Smartest Gym Planner\n- Personalized Gym Workout Planner: No more random exercises. Get a structured workout plan for weight loss or muscle gain that adapts to your schedule and progress.\n\n- Optimized Sets & Reps: Planfit calculates the precise weight and repetitions you need to push past plateaus safely.\n\n- Long-Term Workout Plan: Don't just train for today. Planfit maps out the weeks ahead so you can see your growth.\n\n\n◆ Seamless Gym Experience\n- Alternative Exercises: Is a machine busy? No need to rework your plan. Planfit suggests the best alternative exercise instantly.\n\n- Intuitive Workout Planner & Tracker: Log your sets with a single tap. Built for hands-free efficiency, so you can stay focused on the lift.\n\n- Rest Time Control: Automated rest timers adjust to your workout intensity and tempo to maximize recovery and efficiency.\n\n\n◆ Your Personal Fitness Trainer in Your Pocket\n- Form Guidance: 1,100+ exercise videos to ensure your form is spot-on, reducing injury risk. \n\n- Muscle Recovery Tracking: See which muscles are ready to go and which need more rest.\n\n- Apple Watch Integration: Track your workout seamlessly from your wrist.\n\nWe require access to the following:\n\n- HealthKit : Sync your Planfit Data with Apple Health\n\n- Camera and Photo \n\nPlanfit offers both a free version and a subscription version with premium features. \n- You can subscribe and pay on the App Store, using your Apple ID. Payment will be charged to your Apple ID at confirmation of purchase. \n- Upon confirmation of purchase or end of free trial, payments will be charged to your Apple account. \n- Free trials are provided only once per Apple account. \n- You can cancel your subscription up to 24 hours before the end of the current subscription period. If you cancel, your subscription will automatically be discontinued after the end of your subscription.\n - After purchase, manage subscriptions at 'Settings - Apple ID - Subscriptions'. \n- For minors, we confirm that the legal guardian/parental consent to the subscription and payment has been obtained by purchasing a subscription. \n\nTerms of Use : https://blush-viper-9fa.notion.site/Terms-of-Use-ce97705d18c64be785ca40813848bac9 \n\nPrivacy Policy : https://blush-viper-9fa.notion.site/Privacy-Policy-a3dd36468c76426aba69662e1bc7aec4",
+     "genres": [
+      "Health & Fitness",
+      "Sports"
+     ],
+     "content_rating": "12+",
+     "screenshots": [
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/77/eb/23/77eb2390-06b3-cca3-566f-13885b277d84/2a031edb-4019-4496-b875-193ce9b11278_51.jpg/392x696bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/bd/e3/47/bde3476f-dae4-2786-7100-6fc844db3a32/b7378a16-2222-48ba-9b6a-e5aa53d3ebe4_5-2.jpg/392x696bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/9e/ab/56/9eab5653-34fc-7b88-5f9b-76798723256a/90e68e9a-ef6c-4d9e-91a3-6e494315f4be_53.jpg/392x696bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/ee/76/f8/ee76f872-b25d-e9c3-0850-36de5944ee1f/3807d348-030e-4e5c-b1ed-eb07c085f9c2_54.jpg/392x696bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/dc/b3/c9/dcb3c9bb-b415-b4bd-b47a-e413b9553db7/665f9b6a-e96f-4e03-b405-dcada84c7cc6_g5.jpg/392x696bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/d0/94/17/d0941790-b6d8-241d-724a-33db612e36d9/80a80785-c5d0-4ea3-a8b1-89d9f843ef71_56.jpg/392x696bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/cc/42/a5/cc42a589-4db5-a4da-14db-1b491106023e/84358f18-cfb7-4316-8c73-838f5c455af5_57.jpg/392x696bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/d8/c1/bb/d8c1bb99-9322-1821-a433-c75f5ef56d24/baef337d-68b5-4b87-91e1-62ec59280d1d_52.jpg/392x696bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/9b/ab/25/9bab251e-9dc4-033c-4130-c6e235700dec/2a18bf9d-8570-4848-8dd2-8a04647f868e_59.jpg/392x696bb.jpg"
+     ],
+     "ipad_screenshots": [
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/80/2c/99/802c99e4-581f-2b77-50e1-84d4571290bc/9c168116-acb1-4dc5-ad61-6f22dd75628e_p1.jpg/576x768bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/fa/44/2e/fa442ed3-6f09-bfa3-b512-68c8354547a5/1bc5f88e-ff00-416c-808c-1ad20076f5d9_p2.jpg/576x768bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/15/8a/3f/158a3ff6-def3-d287-02c4-1f290bed580c/57597b57-984d-43bf-96f2-3058acc663d2_p3.jpg/576x768bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/60/e5/41/60e54102-993f-ab96-fe65-4b2a6cca930f/a2f449a4-a7ce-43f8-b338-f4f54054131f_p4.jpg/576x768bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/1d/30/a9/1d30a98a-5c1e-57a2-2c4a-b4206cee4d54/190044a3-f6a9-43ea-9461-34371062376d_p5.jpg/576x768bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/52/c7/4a/52c74a71-1650-945e-7311-8b63815aeb4b/81a2b54f-6ae5-464e-a28c-fd59f6649ed0_p6.jpg/576x768bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/e0/42/dc/e042dc8d-a6f0-e192-95e5-87b991a5bcae/013949dc-7b1b-49dc-aa2c-c8bd6609b327_p7.jpg/576x768bb.jpg"
+     ],
+     "screenshots_hash": "d30645784f8c"
+    },
+    "jp": {
+     "name": "Planfit-ジム筋トレ記録&フィットネス",
+     "version": "3.263.4",
+     "released": "2026-12-07T01:02:46Z",
+     "notes": "AI運動おすすめサービス、プランフィット定期アップデート！\nルーチン推薦も、記録も、プランフィットひとつで完結。\n\nv3.263.4アップデート内容\n\n- 体の記録を編集できるようになりました\n- Appleヘルスの記録に関するエラーを修正しました\n\nご意見・ご要望は hello@planfit.ai までお寄せください！",
+     "rating": 4.47499,
+     "ratings": 400,
+     "rating_current_version": 4.47499,
+     "ratings_current_version": 400,
+     "price": "無料",
+     "size_mb": 281.1,
+     "min_os": "15.1",
+     "description": "「今日のジム、何をすればいい？」\nジムでも自宅でも、もう迷わない。\nグローバル400万人が選んだPlanfit。あなたに合った筋トレルーティンの提案から、記録・音声コーチング・分析まで、これ一つで完結します。\n\n■ 通うジムの器具に合わせた、あなただけのルーティン\n「マシンの使い方がわからない」「今日は何をすればいい？」\nPlanfitだけの強み —— あなたが通うジムにある器具だけで、または自宅にある器具だけで、最適なメニューを自動で提案。\n種目・セット数・重量・回数まで、すべておまかせです。\n\n■ 音声コーチング\nプレミアムの音声コーチングで、トレーニングに集中。\nセット間の休憩も回数カウントもPlanfitにおまかせ。\n400万人の運動データから生成されたAIガイドが、あなたを次のレベルへ。\n\n■ 自分だけのカスタムルーティン\nすでに決まったメニューがある人も、自由に編集して記録。\nダイエット、バルクアップなど、目的に合わせて自分だけのルーティンを作れます。\n\n■ 動画ガイドでフォーム確認\n種目をタップするだけで、プロの実演動画を再生。\nスクワットやデッドリフトなど、フォームに迷ったときもすぐ確認。\n他の人が器具を使っていても、同じ効果の代替種目を提案します。\n\n■ 記録・分析で成長を可視化\nかんたんに記録して、カレンダーと履歴でひと目で振り返り。\n部位ごとのボリュームや変化をグラフで確認。\n続けるほど、体が変わるのを実感できます。\n\n▶ こんな方におすすめ\n・ジムで毎回何をすればいいか迷う方\n・マシンの使い方に自信がない初心者の方\n・PTは高い、でも自分でしっかり管理したい方\n・筋トレを習慣化したい方\n・ダイエット・バルクアップ・体づくりを目指す方\n\n筋トレは習慣です。\n今日からPlanfitと一緒に、ジムで迷う時間を終わりにしましょう。\n\n―――\n・Planfitは無料版と、プレミアム機能を含む有料サブスクリプションの両方を提供しています。\n・購入確定時、または無料トライアル終了時にApp Storeアカウントへ課金されます。\n・サブスクリプションは、期間終了の24時間前までに解約しない限り自動更新されます。\n\n利用規約: https://blush-viper-9fa.notion.site/Terms-of-Use-ce97705d18c64be785ca40813848bac9\nプライバシーポリシー: https://blush-viper-9fa.notion.site/Privacy-Policy-a3dd36468c76426aba69662e1bc7aec4",
+     "genres": [
+      "ヘルスケア／フィットネス",
+      "スポーツ"
+     ],
+     "content_rating": "12+",
+     "screenshots": [
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/5b/02/cc/5b02cc70-aea4-e5e6-e1a7-1f094f8f2731/_U1109_U1173_U110f_U1173_U1105_U1175_U11ab_U1109_U1163_U11ba__U110b_U1161_U110b_U1175_U1111_U1169_U11abxr_U1100_U1175_U110c_U116e_U11ab_1.jpg/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/93/4d/4c/934d4ce4-a475-54d7-136d-640ce9e6a4e9/_U1109_U1173_U110f_U1173_U1105_U1175_U11ab_U1109_U1163_U11ba__U110b_U1161_U110b_U1175_U1111_U1169_U11abxr_U1100_U1175_U110c_U116e_U11ab_1-1.jpg/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/c5/7d/1a/c57d1a2f-6a99-fb87-7f2e-1d2660b48c03/_U1109_U1173_U110f_U1173_U1105_U1175_U11ab_U1109_U1163_U11ba__U110b_U1161_U110b_U1175_U1111_U1169_U11abxr_U1100_U1175_U110c_U116e_U11ab_1-2.jpg/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/d7/3a/bd/d73abd72-dd2f-caa7-dd59-cb22de12a16f/_U1109_U1173_U110f_U1173_U1105_U1175_U11ab_U1109_U1163_U11ba__U110b_U1161_U110b_U1175_U1111_U1169_U11abxr_U1100_U1175_U110c_U116e_U11ab_1-3.jpg/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/ca/ee/da/caeedac4-e131-5fc3-6a94-c311b4d40528/_U1109_U1173_U110f_U1173_U1105_U1175_U11ab_U1109_U1163_U11ba__U110b_U1161_U110b_U1175_U1111_U1169_U11abxr_U1100_U1175_U110c_U116e_U11ab_1-4.jpg/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/58/2b/8f/582b8f32-8703-4e2d-7cf1-ca43032123e8/_U1109_U1173_U110f_U1173_U1105_U1175_U11ab_U1109_U1163_U11ba__U110b_U1161_U110b_U1175_U1111_U1169_U11abxr_U1100_U1175_U110c_U116e_U11ab_1-5.jpg/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/aa/c6/f1/aac6f1d8-3428-2ed7-a643-3a465b47c5ae/_U1109_U1173_U110f_U1173_U1105_U1175_U11ab_U1109_U1163_U11ba__U110b_U1161_U110b_U1175_U1111_U1169_U11abxr_U1100_U1175_U110c_U116e_U11ab_1-6.jpg/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/4c/99/32/4c993275-3514-96de-09ba-84aa3e27a3c0/_U1109_U1173_U110f_U1173_U1105_U1175_U11ab_U1109_U1163_U11ba__U110b_U1161_U110b_U1175_U1111_U1169_U11abxr_U1100_U1175_U110c_U116e_U11ab_1-7.jpg/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/66/fa/a2/66faa200-3a92-57bc-71af-d30f3d137b4b/_U1109_U1173_U110f_U1173_U1105_U1175_U11ab_U1109_U1163_U11ba__U110b_U1161_U110b_U1175_U1111_U1169_U11abxr_U1100_U1175_U110c_U116e_U11ab_1-8.jpg/320x480bb.jpg"
+     ],
+     "ipad_screenshots": [
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/80/2c/99/802c99e4-581f-2b77-50e1-84d4571290bc/9c168116-acb1-4dc5-ad61-6f22dd75628e_p1.jpg/576x768bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/fa/44/2e/fa442ed3-6f09-bfa3-b512-68c8354547a5/1bc5f88e-ff00-416c-808c-1ad20076f5d9_p2.jpg/576x768bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/15/8a/3f/158a3ff6-def3-d287-02c4-1f290bed580c/57597b57-984d-43bf-96f2-3058acc663d2_p3.jpg/576x768bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/60/e5/41/60e54102-993f-ab96-fe65-4b2a6cca930f/a2f449a4-a7ce-43f8-b338-f4f54054131f_p4.jpg/576x768bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/1d/30/a9/1d30a98a-5c1e-57a2-2c4a-b4206cee4d54/190044a3-f6a9-43ea-9461-34371062376d_p5.jpg/576x768bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/52/c7/4a/52c74a71-1650-945e-7311-8b63815aeb4b/81a2b54f-6ae5-464e-a28c-fd59f6649ed0_p6.jpg/576x768bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/e0/42/dc/e042dc8d-a6f0-e192-95e5-87b991a5bcae/013949dc-7b1b-49dc-aa2c-c8bd6609b327_p7.jpg/576x768bb.jpg"
+     ],
+     "screenshots_hash": "f9df5d6889d9"
+    }
+   },
+   "android": {
+    "rating": "4.640683650970459",
+    "ratings": "27681",
+    "installs": "100만+",
+    "updated": "2026. 12. 4.",
+    "title": null
+   },
+   "reviews_kr": [
+    {
+     "id": "14865676842",
+     "rating": 1,
+     "title": "환불",
+     "content": "환불 이메일 요청 드렸는데 안읽으시네요. 빠른처리 부탁드립니다.",
+     "version": "3.262.5",
+     "date": "2026-12-03T01:49:32-07:00"
+    },
+    {
+     "id": "14865340647",
+     "rating": 5,
+     "title": "운동 추가",
+     "content": "진짜 좋아하는 어플인데 오버헤드 슈러그도 추가해주세욥!!",
+     "version": "3.262.5",
+     "date": "2026-12-02T23:34:11-07:00"
+    },
+    {
+     "id": "14861178494",
+     "rating": 5,
+     "title": "첫리뷰",
+     "content": "앱스토어 리뷰 작성하는거 처음인데 내돈내산 처음 만족이예요 완전 자동화는 어렵지만 힘들면 세트수정도 가능해서 너무 좋아요 !!! 근력운동 잘 안하는데 재밌네요 ㅎㅎㅎ",
+     "version": "3.262.5",
+     "date": "2026-12-02T00:17:08-07:00"
+    },
+    {
+     "id": "14856830893",
+     "rating": 5,
+     "title": "굳",
+     "content": "잡",
+     "version": "3.261.12",
+     "date": "2026-11-30T23:09:48-07:00"
+    },
+    {
+     "id": "14844973813",
+     "rating": 5,
+     "title": "운동 어플 1등",
+     "content": "다만 비싼거같긴해요",
+     "version": "3.260.7",
+     "date": "2026-11-28T04:25:42-07:00"
+    },
+    {
+     "id": "14844430731",
+     "rating": 2,
+     "title": "결제가 되어버렸어요",
+     "content": "앱은 좋은거같은데 바로 결제할건아니었는데 결제가 되어버렸어요\n바로 헬스장 다닐건 아니어서\n나중에 다시 구독할테니까\n취소해주세요\n방금 결제되었어요",
+     "version": "3.260.7",
+     "date": "2026-11-28T01:12:46-07:00"
+    },
+    {
+     "id": "14837162109",
+     "rating": 5,
+     "title": "이틀",
+     "content": "괜춘하네요.",
+     "version": "3.260.7",
+     "date": "2026-11-26T07:18:40-07:00"
+    },
+    {
+     "id": "14815471821",
+     "rating": 5,
+     "title": "디자인이 3대 500 칩니다",
+     "content": "운동하려고 깔았는데 디자인 구경하느라 아직 워밍업도 못 했습니다.\n\n켜자마자 화면이 너무 고급져서 제 폰 시세가 오른 줄 알았어요. 군더더기가 하나도 없습니다. UI 체지방률 3%입니다. 버튼 배치는 데피니션이 살아 있고, 여백은 시합 전날 복근 사이처럼 선명해요.\n\n세트 완료 체크를 누를 때 그 손맛… 바벨을 랙에 '철컥' 거는 쾌감 그대로입니다. 그거 한 번 더 누르고 싶어서 한 세트 더 합니다. 디자인이 제 볼륨을 늘렸어요.\n\n휴식 타이머는 너무 예뻐서 쉬는 시간이 기다려지고, 화면 넘어가는 애니메이션은 폼롤러보다 부드럽습니다.\n\n근육 회복을 보여주는 인체 그림은 그냥 르네상스 회화예요. 다빈치가 지금 살아 있었으면 비트루비우스 인간 대신 이걸 그렸을 겁니다. 거기 색칠되는 걸 보고 싶어서 평생 안 쓰던 근육까지 찾아 쓰는 중입니다.\n\n운동 끝나고 뜨는 기록 화면은 액자에 넣어 거실에 걸고 싶습니다. 원래 헬스장 거울 보면서 운동했는데 이제는 플랜핏 화면 보면서 합니다. 거울 속 저보다 훨씬 잘생겼거든요.\n\n부작용도 있습니다. 이 앱을 쓰고 나니 다른 앱들이 전부 운동 안 한 몸처럼 보여서 몇 개 지웠어요. 근육보다 안목이 먼저 커지고 있습니다.\n\n디자인팀께 닭가슴살 1년치 보내드리고 싶습니다. 별이 다섯 개까지밖에 없어서 진심으로 화가 나네요.\n★★★★★★★★★★ (모자란 다섯 개는 마음으로 드립니다)",
+     "version": "3.258.12",
+     "date": "2026-11-20T23:07:29-07:00"
+    },
+    {
+     "id": "14809130344",
+     "rating": 5,
+     "title": "식단추가",
+     "content": "전부 다 좋은데 벌크업을 목적으로 기간을 잡고 무슨걸 먹어라 정도가 아닌 내가 오늘 먹은 단백질정도를 개인적으로 기록해서 벌크업식단에 내가 몇g을 먹었는지 그걸통해 나에게 부족한 영양소는 뭔지 그런게 추가됐으면 좋겠습니다",
+     "version": "3.258.12",
+     "date": "2026-11-19T07:48:11-07:00"
+    },
+    {
+     "id": "14807637725",
+     "rating": 1,
+     "title": "업데이트후 팝업이 심해짐",
+     "content": "한 운동 프로그램은 원활하게 굴러가야 한다 생각합니다 프로판매 광고가 너무 심하네요",
+     "version": "3.258.12",
+     "date": "2026-11-18T22:46:29-07:00"
+    },
+    {
+     "id": "14800408973",
+     "rating": 4,
+     "title": "운동 단위 입력",
+     "content": "안녕하세요. 아이폰에서 플랜핏을 사용하고 있습니다.\n\n앱 설정에서 측정 단위를 kg/cm로 변경했음에도 운동 중 중량 입력 화면에서는 계속 lbs로 표시됩니다.\n\n앱을 재실행해도 동일하고, 중량 입력 화면의 lbs 표시를 눌러도 변경되지 않습니다.\n\n운동 기록 화면에서도 kg 단위를 적용할 수 있는 방법이 있는지, 혹은 오류인지 확인 부탁드립니다.",
+     "version": "3.257.5",
+     "date": "2026-11-16T22:12:11-07:00"
+    },
+    {
+     "id": "14775686608",
+     "rating": 1,
+     "title": "구매후 구독취소 바로 했어요",
+     "content": "환불 부탁드립니다. 환불도 안되네요",
+     "version": "3.255.8",
+     "date": "2026-11-10T17:57:07-07:00"
+    },
+    {
+     "id": "14775527232",
+     "rating": 1,
+     "title": "환불 부탁드립니다",
+     "content": "메일로 관련 자료 보냈어요",
+     "version": "3.255.8",
+     "date": "2026-11-10T16:57:27-07:00"
+    },
+    {
+     "id": "14769075817",
+     "rating": 5,
+     "title": "구독 연장 여부",
+     "content": "안녕하세요 기존 플랜핏 구독자입니다.\n\n작년 이맘때쯤 신규 회원 가입으로 연 구독을 진행하였습니다.\n올해 결제가 취소되어 구독이 해지되고, 다시 결제를 하려고 보니 할인 되지 않은 가격으로 뜨더라구요 ㅠㅠ\n\n혹시 기존 구독을 연장 할 수 있는지 여쭙습니다.\n\n항상 잘 쓰고 있습니다. 답변 부탁드립니다.",
+     "version": "3.255.8",
+     "date": "2026-11-09T02:16:12-07:00"
+    },
+    {
+     "id": "14760801206",
+     "rating": 2,
+     "title": "렉이너무심해요",
+     "content": "렉이너무심함 유튜브뮤직들으면서하는데 자꾸 앱이 멈추네요 핸드폰기종도 좋은건데..",
+     "version": "3.254.5",
+     "date": "2026-11-07T00:55:22-07:00"
+    },
+    {
+     "id": "14756485123",
+     "rating": 2,
+     "title": "내가 잘못 알고 있는거임?",
+     "content": "분명 몇년 전에 평생권인가 하고 큰 돈 냈었었는데 간만에 기록하며 운동하려 들어왔더니 연간/월간 결제창이 왜 뜨죠? 이거 결제했던 사람들은 뭐 되는거임?",
+     "version": "3.254.5",
+     "date": "2026-11-05T22:28:33-07:00"
+    },
+    {
+     "id": "14753763315",
+     "rating": 5,
+     "title": "환불 해돌라고",
+     "content": "환불해졸라고 환불 당장 진행 시켜 환불 환불 환불",
+     "version": "3.254.5",
+     "date": "2026-11-05T05:52:29-07:00"
+    },
+    {
+     "id": "14752639189",
+     "rating": 5,
+     "title": "저장한 운동 루틴 이름추가 기능!!!",
+     "content": "프리미엄 구매해서 쓰고있는데\n다른 어플들처럼  저장한 운동루틴에 이름 넣을수있는 기능 있으면 좋겠어요!!!\n<상체A> 머 이런식으로 루틴에이름 넣게요! 날짜별로만 이름저장가능해서 햇갈려요ㅠ",
+     "version": "3.254.5",
+     "date": "2026-11-04T22:47:06-07:00"
+    },
+    {
+     "id": "14749010740",
+     "rating": 5,
+     "title": "그닥",
+     "content": "그닥",
+     "version": "3.254.5",
+     "date": "2026-11-04T01:13:40-07:00"
+    },
+    {
+     "id": "14747472974",
+     "rating": 1,
+     "title": "연동",
+     "content": "시계랑 연동이 너무 안됨 짜증남 업데이트 하고 아주 거지같아졌네요 워치랑 연동도 오락가락하고",
+     "version": "3.253.2",
+     "date": "2026-11-03T14:29:02-07:00"
+    },
+    {
+     "id": "14744526944",
+     "rating": 5,
+     "title": "구독한 당일날 취소하면 전액 환불 가능할까요?",
+     "content": "안녕하세요. 어플 평도 좋고 추천받아서 쓰려고 하는데, 무료 버전으로도 충분할 것 같아서요. 프리미엄 결제를 해버렸는데 혹시 당일 취소하면 환불 가능할까요? \n좋은 어플 만들어주셔서 감사해요.",
+     "version": "3.253.2",
+     "date": "2026-11-02T21:44:52-07:00"
+    },
+    {
+     "id": "14743505293",
+     "rating": 5,
+     "title": "ㅇㄹ",
+     "content": "ㅇㅇ",
+     "version": "3.253.2",
+     "date": "2026-11-02T14:58:01-07:00"
+    },
+    {
+     "id": "14737936051",
+     "rating": 5,
+     "title": "카운팅 해주는게 넘 좋음",
+     "content": "코치가 격려해주고 숫자를 세주는 것이 너무 좋아요.\n\n팔굽혀펴기 못했는데 3달에 5개하게되었음.\n\n첫 1개를 하기위해 1달간 다른운동으로 보충.\n/서서히 들어감.",
+     "version": "3.252.4",
+     "date": "2026-11-01T06:30:13-07:00"
+    },
+    {
+     "id": "14735681225",
+     "rating": 5,
+     "title": "구독취소해주세요",
+     "content": "제 의지가 박약이라 운동 가질 않아서 취소해주세요",
+     "version": "3.252.4",
+     "date": "2026-10-31T17:24:01-07:00"
+    },
+    {
+     "id": "14723905008",
+     "rating": 5,
+     "title": "플랜핏 최고입니다 :)",
+     "content": "플랜핏 벌써 3년째 쓰고있을정도로 정말 좋게쓰고있습니다!!!\n\n다만 이번에 폰을 듀오로 바꿔서 아직 최적화 안된게 맴아푸네여 흑흑\n\n그래도 운동앱은 이것만 쓸만큼 최고입니다 주위에 홍보해도 다 좋다고 그러네여!!!",
+     "version": "3.252.4",
+     "date": "2026-10-28T18:39:09-07:00"
+    },
+    {
+     "id": "14719892134",
+     "rating": 4,
+     "title": "영상이 안되는 운동종목이 많이있습니다",
+     "content": "마이마운트 종목 운동을 영상이 안떠서 수정 보안 부탁드립니다",
+     "version": "3.250.2",
+     "date": "2026-10-27T18:26:54-07:00"
+    },
+    {
+     "id": "14716029314",
+     "rating": 5,
+     "title": "혼자 운동할 때는 정말 도움이 되는 앱",
+     "content": "아파트에 있는 헬스장에서 운동을 처음 시작하려고 해서 트레이너 없이 시작해야 했는데 이 앱으로 어떤 운동을 어떻게 해야 하는지 배우면서 하니까 쉽게 시작할 수 있고 계속 할 수 있었어요",
+     "version": "3.250.2",
+     "date": "2026-10-26T19:25:51-07:00"
+    },
+    {
+     "id": "14715883986",
+     "rating": 5,
+     "title": "헬린이 최고",
+     "content": "피티를 받아봤지만 막상 혼자 하려니 막막했는데 플랜도 짜주고 기록도 남길수 있어 최고에요👍",
+     "version": "3.250.2",
+     "date": "2026-10-26T18:30:54-07:00"
+    },
+    {
+     "id": "14713494253",
+     "rating": 1,
+     "title": "비효율적인 어플 / 딴거 쓰세요",
+     "content": "왠만하면 리뷰 귀찮아서 안 다는데 너무 짜증나요 메뉴는 왜 이렇게 많은거며 필요한 메뉴 찾아서 들어가면 운동하던거 초기화됨 \n\n어플자체를 쓸데없이 메뉴가 엄청 많게 만들어놓고 유료화시킴",
+     "version": "3.250.2",
+     "date": "2026-10-26T05:43:43-07:00"
+    },
+    {
+     "id": "14712839130",
+     "rating": 5,
+     "title": "애플워치랑 연동시",
+     "content": "워치로만 잘 사용하고 있었는데요 언젠가부터 세트하고 다음 세트 넘어갈 때 휴식시간을 연장하면 휴식화면에서 멈춰서 제가 한 번 앞으로 이동해줘야 하는 불편함이 생겼어요\n원래 자동으로 다음 세트 화면으로 넘어가서 세트 완료 버튼만 누르면 됐거든요..\n근데 그게 또 매번 그러는게 아니고 간헐적으로 그래요 확인 부탁드려요",
+     "version": "3.250.2",
+     "date": "2026-10-26T01:51:07-07:00"
+    },
+    {
+     "id": "14712364322",
+     "rating": 2,
+     "title": "필터 눌러야 상세분류 나오는거 불편해요",
+     "content": "원래대로 돌려주세요",
+     "version": "3.250.2",
+     "date": "2026-10-25T22:07:23-07:00"
+    },
+    {
+     "id": "14696169643",
+     "rating": 1,
+     "title": "깔고 5분만에",
+     "content": "지움",
+     "version": "3.250.2",
+     "date": "2026-10-21T23:58:33-07:00"
+    },
+    {
+     "id": "14689112145",
+     "rating": 1,
+     "title": "잔버그 너무 많고 워치 연동 문제도 많음",
+     "content": "워치랑 연동도 잘 안되고, 연동괸다고 하더라도 운동 끝나면 다음 세트 알림 진동이 끊임없이 계속 울림\n무료어플중에도 이것보다 뛰어난 어플 많음",
+     "version": "3.249.5",
+     "date": "2026-10-20T05:18:45-07:00"
+    },
+    {
+     "id": "14684926139",
+     "rating": 5,
+     "title": "좋운 앱이에요",
+     "content": "운동 하는데 많은 도움이 돼요 다들 몸짱 됩시다",
+     "version": "3.249.5",
+     "date": "2026-10-19T03:23:31-07:00"
+    },
+    {
+     "id": "14681013515",
+     "rating": 1,
+     "title": "환불해주세요..",
+     "content": "무료로 체험하다가 바로 삭제했는데 왜 갱신이 됐으며 6만원이나 결제가된건가요..? 이거 사기 아닌가요??ㅠ남은금액이라도 환불해주세요!",
+     "version": "3.247.2",
+     "date": "2026-10-18T03:17:14-07:00"
+    },
+    {
+     "id": "14676471317",
+     "rating": 2,
+     "title": "이거 왜 안되죠ㅜ",
+     "content": "정보 입력하고 다 했는데 이 운동을 해보셨나요? 에 예/아니요 버튼이나 아무 버튼도 안떠요 다음으로 넘어갈 수가 없어요",
+     "version": "3.247.2",
+     "date": "2026-10-17T00:27:31-07:00"
+    },
+    {
+     "id": "14661884161",
+     "rating": 5,
+     "title": "구독 환불",
+     "content": "안녕하세여 이거 관련하여 어디 보내는지가 안나와 여기다가 씁니다. 자동으로 구독이 되게 해놨었는데 취소를 못하고 자동 결제가 또 되었습니다. 이틀 지났는데 사용안한지 너무 오래됐는데 전액은 아니여도 부분 환불 부탁드립니다",
+     "version": "3.246.4",
+     "date": "2026-10-13T07:19:06-07:00"
+    },
+    {
+     "id": "14658064111",
+     "rating": 5,
+     "title": "업데이트 후 애플 워치 연동 오류",
+     "content": "오늘 앱 업데이트 후 애플 워치 연동이 안 됩니다. 아이폰 업데이트, 워치에서 앱 삭제 후 재설치 등 다 해봤는데 안 되네요ㅠㅠ해결 부탁 드립니다",
+     "version": "3.246.4",
+     "date": "2026-10-12T07:46:22-07:00"
+    },
+    {
+     "id": "14648762291",
+     "rating": 5,
+     "title": "운동중 실패지점 반영 요청의 건",
+     "content": "루틴 추천과 기록 기능 정말 잘 쓰고 있습니다. 다만 실운동 중에 꼭 필요한 핵심 기능 하나가 아쉬워 제안 차 리뷰 남깁니다.\n\n운동을 하다 보면 당일 컨디션이나 중량 설정에 따라 목표 횟수를 다 채우지 못하고 '실패 지점(Failure)'에 도달하는 경우가 자주 발생합니다. 현재는 계획된 세트를 그대로 수행하거나 수동으로 수정해야 해서 흐름이 끊기는데, 세트 진행 중 실패 지점이 왔을 때 즉각 '실패/중단'을 기록할 수 있는 인터페이스가 있으면 좋겠습니다.\n\n나아가 특정 세트에서 실패 지점이 발생했을 때, AI가 남은 세트의 중량/반복 횟수를 자동으로 하향 조정해주거나, 다음 종목의 볼륨을 실시간으로 재추천(동적 루틴 조정)해주는 기능이 도입된다면 부상 방지와 점진적 과부하 관리에 훨씬 큰 도움이 될 것 같습니다. \n\n실제 운동자들의 피로도와 한계를 실시간으로 반영하는 진정한 AI 코칭 앱으로 발전하길 기대합니다!",
+     "version": "3.245.3",
+     "date": "2026-10-10T00:22:50-07:00"
+    },
+    {
+     "id": "14644266276",
+     "rating": 5,
+     "title": "편해요",
+     "content": "기록 작성할때 좋아요",
+     "version": "3.245.3",
+     "date": "2026-10-08T19:40:51-07:00"
+    },
+    {
+     "id": "14642030762",
+     "rating": 1,
+     "title": "다운로드 수 및 aos거품에 속은느낌",
+     "content": "걍 무게 변경하려고 삼점버튼눌럿는데 툭하면 홈화면으로 나가지기 일쑤고, 빨리 결제해야만 특가라고 광고해서 급하게 구독했는데 너무 후회돼요 \n\n버그도 아니고 기본적인 뎁스구성에  사용자 배려가 없어요 인앱결제 유도 전에 기본적인 구성부터 점검해보세요\n\n무게설정이랑 운동 구성 변경하려다 홈화면으로 빠지면 다시 설정해야하는데 기구에 앉아서 죽치고 설정하고 있으면 회원들 눈치 너무 보이고\n\n그냥 운동 하나 시작했으면 그 운동만 설명해줬으면 좋겠는데 무슨 스트레칭부터 쿨다운까지 다시키나요 스트레칭 쿨다운 건너뛰기 버튼 만들어주세요 직관적으로 눈에ㅁ보이게요 \n\n돈내고 유튜브에서 카운트 해주는 영상보다 못하다는걸 느끼고 이 리뷰를 작성하는데도 현타가 오네요\n\n런데이 느낌이어서 구독했는데 성우가 아님 AI보이스라 그런지 말투가 좀 가볍고 놀리는 느낌이 있음ㅋㅋㅋ 걍 설계 자체가 운동하는 사람을 위한게 아니라 하나라도 더 빠르게 팔아먹으려고 하는 느낌이에요 진짜 너무 별로임... 돈이 아까워서도 열받지만 그냥 헬스장에서 집중못하게 하는 경험을 돈주고 산것같아서 호구가된 기분을 느낌\n\n플랜핏 팀ㅇ은 마케팅팀한테 잘하세요...진짜...",
+     "version": "3.245.3",
+     "date": "2026-10-08T06:32:00-07:00"
+    },
+    {
+     "id": "14635251208",
+     "rating": 5,
+     "title": "구독취소",
+     "content": "모르고 프리미엄 결제 했어요 취소부탁드려요",
+     "version": "3.244.5",
+     "date": "2026-10-06T10:56:49-07:00"
+    },
+    {
+     "id": "14611707156",
+     "rating": 2,
+     "title": "저장된 운동 들어갈시 오류창 발생",
+     "content": "2026년 10월 1일자 저장된 운동 들어갈려고 하면 오류가 발생했어요만 무한반복되네요 빨리 고쳐주세요",
+     "version": "3.243.1",
+     "date": "2026-09-30T10:03:37-07:00"
+    },
+    {
+     "id": "14605433792",
+     "rating": 2,
+     "title": "과금유도",
+     "content": "이삼일 체험하고 결제하면 좋을거 같은데 앱 구성이 어떻게 되어있는지 정보가 없는 상태에서 진행하니 아쉽습니다 \n해지도 언제든 가능할거 처럼 해놨지만 한달치는 무조건 내야함 ㅜㅜ",
+     "version": "3.241.2",
+     "date": "2026-09-28T18:26:35-07:00"
+    },
+    {
+     "id": "14595906265",
+     "rating": 1,
+     "title": "^^?",
+     "content": "일주일 무료체험 해보라고 해서 했더니 32500원 결제하라는건 뭐죠? 일주일 뒤에 끊어 내면 된다는 생각에 결제 눌렀더니 일주일 체험이 아니라 그냥 계속 돈 나갈 때까지 다른 앱도 안되더라고요 일부로 결제 안되게 막아놨더니만... 그냥 짜증나서 결제하고 환불요청 했습니다",
+     "version": "3.240.1",
+     "date": "2026-09-26T07:51:47-07:00"
+    },
+    {
+     "id": "14586380811",
+     "rating": 5,
+     "title": "애플워치도 만들어주세요",
+     "content": "다 좋은데 ㅠㅠ 애플워치 모듈로 추가하면 아이콘이 없어요",
+     "version": "3.240.1",
+     "date": "2026-09-23T20:43:40-07:00"
+    },
+    {
+     "id": "14578370207",
+     "rating": 4,
+     "title": "헬스장 업데이트",
+     "content": "신설 헬스장도 업데이트 부탁드립니다!",
+     "version": "3.239.4",
+     "date": "2026-09-21T18:45:54-07:00"
+    },
+    {
+     "id": "14567549194",
+     "rating": 4,
+     "title": "Day 별로 부위 변경",
+     "content": "Day 별로 부위 변경 수정이 안돼요~",
+     "version": "3.238.1",
+     "date": "2026-09-19T02:11:30-07:00"
+    },
+    {
+     "id": "14556381569",
+     "rating": 1,
+     "title": "환불",
+     "content": "구독 취소했는데 환불 안돼요해주세요",
+     "version": "3.238.1",
+     "date": "2026-09-16T05:44:41-07:00"
+    },
+    {
+     "id": "14556137046",
+     "rating": 3,
+     "title": "환불",
+     "content": "환불 문의드립니다, 저는 주에 결제가 되는 줄 알았고 한 번에 결제가 되는 줄 몰랐습니다, 앱 사용 하루하였는데 해주셨으면 감사하겠습니다",
+     "version": "3.238.1",
+     "date": "2026-09-16T04:28:54-07:00"
+    },
+    {
+     "id": "14554874516",
+     "rating": 1,
+     "title": "왜 맘대로 결제가 되나요",
+     "content": "기능은 좋아요. 근데 분명 81프로 할인 깜짝선물이라며 2천원 결제창이 뜨길래 했는데 결제 내역보니 원가로 3만원 정도가 결제가 됐네요 \n그냥 황당",
+     "version": "3.238.1",
+     "date": "2026-09-15T19:32:09-07:00"
+    },
+    {
+     "id": "14548883023",
+     "rating": 1,
+     "title": "기록조차 못하게 바보 멍청이가 됨",
+     "content": "추천 운동 진짜 별로여서\npt받으면서 기록용 정도만으로도 쓰는데\n이제는 뭔 운동 고르고 kg 무게 입력하려고하면\n10쓰면 지저절로 3.5kg 이러면서\n이상한 단위로 바뀌고 써지지도 않고\n미쳐버리겠어요 개멍청이앱\n돈만 버렸어요 환불해줘요 진짜 ㅡㅡ\n\n운동 종류 검색할때도 종류에 써있는 이름 그대로 검색하는데 목록엔 사라지고\n진짜 개불편해요 못써먹겠어요\n무료앱보다 못해요\n\n전엔 기록이라도 잘 되다가 이젠 기록 숫자 입력마저 제대로 안되니 뭣갖고\n\n워치 연동해놓고 폰 화면 꺼놓고 하다가\n보면 앱 강제종료되서 운동기록 다 날라가있고 워치 연동 되면 뭐하냐고요 폰 안보고있으면 앱 종료되서 기록이 다 날라가는데 진짜!!! 한두번도아니고 열받네\n환불 해주세요 ㅡㅡ\n\n이젠 저번주에 했던 운동도 목록에서 없어져서 기록 입력조차 못하네요 진짜 말도안되는 어플",
+     "version": "3.237.3",
+     "date": "2026-09-14T06:15:05-07:00"
+    },
+    {
+     "id": "14548163839",
+     "rating": 1,
+     "title": "오류가 너무 많음",
+     "content": "한 종목의 운동이 끝나고 쉬는 시간없이 바로 다음 운동이 진행 되거나 원암 운동인데 양쪽을 하지 않고 바로 휴식에 들어 가는 등 기본적인 오류가 많이 있습니다.",
+     "version": "3.237.3",
+     "date": "2026-09-14T01:46:44-07:00"
+    },
+    {
+     "id": "14546565753",
+     "rating": 1,
+     "title": "매 버전마다 버그가 재발하는 앱",
+     "content": "똑같은 버그가 매번 생겼다 없어졌다 다시 생기길 반복하는 앱",
+     "version": "3.236.4",
+     "date": "2026-09-13T14:05:40-07:00"
+    },
+    {
+     "id": "14524114922",
+     "rating": 1,
+     "title": "환불해주세요",
+     "content": "아니 환불 방법 똑바로 안적어두고 어케 환불하라는 겁니까?",
+     "version": "3.235.7",
+     "date": "2026-09-07T22:38:00-07:00"
+    },
+    {
+     "id": "14507896258",
+     "rating": 4,
+     "title": "환불 요청",
+     "content": "리뷰 답변 참고해서 환불 메일 드렸는데 기다리면 환불 되는거겠죠? ㅜㅜ\n----------------------------------\n환불 해주세요.... 응답이 없으시네요ㅠㅠ",
+     "version": "3.234.3",
+     "date": "2026-09-03T19:18:41-07:00"
+    },
+    {
+     "id": "14507618566",
+     "rating": 3,
+     "title": "어시스트 운동 측정방식",
+     "content": "어시스트 운동의 중량은 체중에서 도움받는 무게를 빼야 하는데, 어시스트 무게 자체를 운동 볼륨으로 기록하고 있다. 이 문제가 고쳐지지 않는 한, 이 이상의 점수를 줄 순 없다.",
+     "version": "3.234.3",
+     "date": "2026-09-03T17:28:04-07:00"
+    },
+    {
+     "id": "14486590244",
+     "rating": 3,
+     "title": "ㅇ",
+     "content": "방금 유로 결제했는데 혹시 맥스인가 에이아이랑 채팅은 어디서 가능한가요?\n아까 인터뷰 창이 떳던것 같은데 이제 안 뜨네요",
+     "version": "3.232.7",
+     "date": "2026-08-29T09:20:06-07:00"
+    },
+    {
+     "id": "14481334873",
+     "rating": 5,
+     "title": "생각없이 운동할 때 넘 조아요우",
+     "content": "저처럼 고민만 많은 분들한테 딱 좋은 앱이에요우",
+     "version": "3.232.7",
+     "date": "2026-08-28T02:15:57-07:00"
+    },
+    {
+     "id": "14471618007",
+     "rating": 1,
+     "title": "홤불요청",
+     "content": "구독을 취소했는데 돈이 빠져나가고 돈도 안 돌려주네요 빠른 조치 브탁드립니다",
+     "version": "3.231.3",
+     "date": "2026-08-25T13:06:54-07:00"
+    },
+    {
+     "id": "14469815265",
+     "rating": 1,
+     "title": "좆같은 별점 리뷰좀 없애라",
+     "content": "좆같은 별점 리뷰좀 없애라",
+     "version": "3.231.3",
+     "date": "2026-08-25T03:34:00-07:00"
+    },
+    {
+     "id": "14466269002",
+     "rating": 5,
+     "title": "재밌다ㅋㅋㅋㅋㅋㅋㅋ",
+     "content": "따라하니까 운동이 이렇게 재밌어지네욬ㅋㅋㅋㅋㅋ",
+     "version": "3.231.3",
+     "date": "2026-08-24T05:34:21-07:00"
+    },
+    {
+     "id": "14453057963",
+     "rating": 1,
+     "title": "무조건 유료결제하게 하고 중복결제도...",
+     "content": "어플 처음 사용해보면서 무조건 구독 해야만 플랜 확인 하는 건줄 알고 우선 1년짜리 구독 결제를 하게 되었습니다(원치 않았지만, 화면에서 구독 유독 버튼만 보임)\n그런데 막상 보니 1년씩이나 구독할만한 어플은 아닌 것 같아 바로 구독 취소 하려고 하니 그냥 1년은 써야되는걸로 되더라고요\n그래서 한달짜리로 변경하면 바뀔까 싶어 한달짜리로 변경했더니\n한달짜리플랜으로 바뀌는게 아니라 중복 결제가 되었습니다\n그리고 더 황당한건 중복 결제가 되었는데 어플이나 애플 구독에서 확인하면 만료예정일은 한달입니다\n이렇게 되면 이미 1년짜리 구독을 구매한 소비자를 기만하여 한달짜리를 추가 결제하게 하는 것이고, 그리고 한달 + 1년 결제로 돈을 가져갔음 구독 만료라도 제대로 되야하는데 돈은 돈대로 가져가고 취소도 어렵게 만들어놓고, 막상 한달 이용으로 나와있고 어플이 정말 별로네요 특히 구독 서비스에서 가장중요한 부분 아닌가요?\n\n하라는대로 환불요청 애플에서 하려고 하니 왜인지는 몰라도 1년짜리는 환불요청에서 보이지 않아서 못하고 있는 상황이고 한달짜리 구독결제는 요쳥해두긴 했으나 이건 만든 분들이 누구나 쉽게 이중 삼중 결제가 되게 만든 것 같네요 다른 유로 어플 사용해봐도 플랜을 변경하면 가지고 있던 플랜에서 그 플랜으로 변경되며 이전 플랜이 취소되지 무조건 중복 결제시키고 기간은 더 줄어드는 경우는 처음 봅니다\n우선 하라는대로 했지만 1년짜리는 환불 요청도 할 수 없는 상황이고 어플 문의사항 남길수도 없어서 메일 보내는데 빠른 처리 부탁드립니다\n1년 구독도 환불하고 싶습니다",
+     "version": "3.230.3",
+     "date": "2026-08-20T19:05:06-07:00"
+    },
+    {
+     "id": "14452987496",
+     "rating": 4,
+     "title": "환불 부탁드립니다",
+     "content": "오늘 결제 했는데 구독 서비스 잘 못 눌러서 결제 되었어요 ㅠ 환불 부탁드려요",
+     "version": "3.230.3",
+     "date": "2026-08-20T18:38:20-07:00"
+    },
+    {
+     "id": "14442186092",
+     "rating": 5,
+     "title": "굿",
+     "content": "굿",
+     "version": "3.229.5",
+     "date": "2026-08-18T03:01:15-07:00"
+    },
+    {
+     "id": "14432899647",
+     "rating": 5,
+     "title": "고마운어플입니다",
+     "content": "하루일과1순위는 플랜핏입니다 ㅋㅋ플랜핏 달력채우려고 꾸준히하니 너무 즐겁습니다.",
+     "version": "3.228.5",
+     "date": "2026-08-15T18:12:06-07:00"
+    },
+    {
+     "id": "14432144909",
+     "rating": 5,
+     "title": "해지",
+     "content": "구독 취소 한 줄 알았는데 결제 된 것 보고 구독 유지중인 것을 방금 알았습니다. 결제건 확인하자마자 취소 했는데 환불 되나요?",
+     "version": "3.228.5",
+     "date": "2026-08-15T13:17:20-07:00"
+    },
+    {
+     "id": "14418545105",
+     "rating": 4,
+     "title": "계정",
+     "content": "전에 쓰던 계정을 찾고 싶은데 방법이 있을까요 화면에 계정 찾기도 없고 계속 계정마다 로그인해서 찾는 중인데 가입만 되고 기존 계정이 안 찾아져요",
+     "version": "3.227.6",
+     "date": "2026-08-12T05:53:51-07:00"
+    },
+    {
+     "id": "14414017594",
+     "rating": 5,
+     "title": "결제 카드 변경",
+     "content": "앱스토어에서 결제된 카드가 사업자카드라 카드 바꾸고 다시 결제하려고 하는데 환불하고 다시 결제 가능할까요?",
+     "version": "3.227.6",
+     "date": "2026-08-11T03:26:26-07:00"
+    },
+    {
+     "id": "14413376167",
+     "rating": 3,
+     "title": "결제",
+     "content": "앱 자체는 정말 잘 만들어졌고 좋습니다! 다만 결제 문제로 인해 메일 했는데 메일 확인이 어려우신건지 결제 관련 문제를 바로 바로 해결받지 못한다는 점이 조금 아쉽네요ㅠㅠ 운동 시작하고 처음 깐 앱이고 성능은 좋습니다!",
+     "version": "3.227.6",
+     "date": "2026-08-10T23:19:17-07:00"
+    },
+    {
+     "id": "14409757759",
+     "rating": 5,
+     "title": "구독취소 해주세요",
+     "content": "오늘 구독했는데 안쓸것같아 구독춰소 부탁드리겠습니다.",
+     "version": "3.227.6",
+     "date": "2026-08-10T01:53:00-07:00"
+    },
+    {
+     "id": "14407149405",
+     "rating": 1,
+     "title": "앱 깔자마자 프리미엄결제창부터 뜨구",
+     "content": "결제창 닫으니까 75%할인해준다구 하길래 결제창 한번더 닫고 실행하니 멀 누를때마다 결제해야지 이용가능 단돈 64900",
+     "version": "3.226.7",
+     "date": "2026-08-09T09:05:35-07:00"
+    },
+    {
+     "id": "14406537448",
+     "rating": 1,
+     "title": "잔오류들이 너무 많음.",
+     "content": "오랜 기간 구독해서 사용하고 있는데 잔오류들이 너무 많음.\n운동 추가 시 검색 란에 타이핑 안 되고, 횟수 변경 후 키보드 안 사라지고, 각종 버그들이 너무 많아서 사용에 불편함을 많이 느낌.\n업데이트 되면서 개선된다고 하는데, 그럼에도 잔오류들이 계속해서 생겨남.\n구독 의사 있으신 분들은 굳이 유료로 사용 안 하길 바람.",
+     "version": "3.226.7",
+     "date": "2026-08-09T06:00:42-07:00"
+    },
+    {
+     "id": "14401230920",
+     "rating": 5,
+     "title": "프리미엄 체험이 있으면 좋을 것 같아요",
+     "content": "기능 보면 좋을 것 같긴 한데, 필요성을 크게는 못느껴서 결제까진 안 하고 있어요",
+     "version": "3.226.7",
+     "date": "2026-08-07T19:40:37-07:00"
+    },
+    {
+     "id": "14398900442",
+     "rating": 1,
+     "title": "유료광고 너무 많이 나와요",
+     "content": "무료로는 절대 못쓰겠어요",
+     "version": "3.226.7",
+     "date": "2026-08-07T06:14:12-07:00"
+    },
+    {
+     "id": "14396990717",
+     "rating": 5,
+     "title": "운동추가기능없을까요?!",
+     "content": "안녕하세요 혹시 기존에 리스트업해주신 운동들 말고 개인적으로 운동을 추가할 수 있는방법은없나요?!!",
+     "version": "3.226.7",
+     "date": "2026-08-06T17:45:28-07:00"
+    },
+    {
+     "id": "14395043114",
+     "rating": 2,
+     "title": "스텝밀 같은거 운동시간 초기화되는거 좀 고치세요",
+     "content": "ㅇ",
+     "version": "3.226.7",
+     "date": "2026-08-06T06:48:14-07:00"
+    },
+    {
+     "id": "14390780696",
+     "rating": 1,
+     "title": "특별할인이라고 연7900원이라며",
+     "content": "갑자기 삼분안데 결제하면 연 7900원에 해준다길래 1년권끊었는데 바로 30000원 빠져나감 ㅜ 아직 어떤앱인지도 몰라서 한달정도 써보고 결제해도 모자란데 ㅠ 환불해줘요",
+     "version": "3.226.7",
+     "date": "2026-08-05T05:40:23-07:00"
+    },
+    {
+     "id": "14378640732",
+     "rating": 4,
+     "title": "다 좋은데..",
+     "content": "몸에 왼팔과 오른팔,왼다리와 오른다리에 힘이 달라서 운동할 때 오른쪽은 자극이 잘 되는데 왼쪽은 자극이 되는지 안되는지 모르겠어요..혹시 왼쪽과 오른쪽 힘의\n균형을 맞출 수 있는 프로그램같은 걸 만들어주실 수 있나요?",
+     "version": "3.224.8",
+     "date": "2026-08-02T06:19:09-07:00"
+    },
+    {
+     "id": "14373254378",
+     "rating": 4,
+     "title": "나만의 맞춤 코치",
+     "content": "혼자 운동하는 어려움을\n해결해줘서 좋아요~",
+     "version": "3.224.8",
+     "date": "2026-07-31T21:34:58-07:00"
+    },
+    {
+     "id": "14366983902",
+     "rating": 1,
+     "title": "환불해주세요",
+     "content": "월비용 2500원인줄알았는데 일주일에2500원이였네요..\n\n결제유도를 이런식으로하는것보니까\n\n이 어플의 신뢰성은 안봐도 알것같습니다\n\n사용 안했으니까 환불해주세요",
+     "version": "3.224.8",
+     "date": "2026-07-30T08:41:43-07:00"
+    },
+    {
+     "id": "14362746138",
+     "rating": 1,
+     "title": "환불요청드립니다",
+     "content": "75퍼센트 할인하여 2천얼마라고하길래 결제했는데 3만원이넘게 결제됐습니다 환불부탁드립니다",
+     "version": "3.223.1",
+     "date": "2026-07-29T07:48:41-07:00"
+    },
+    {
+     "id": "14361952734",
+     "rating": 4,
+     "title": "기록장으로 쓸만함",
+     "content": "기록용으로 쓰고 있음",
+     "version": "3.223.1",
+     "date": "2026-07-29T03:43:38-07:00"
+    },
+    {
+     "id": "14361829657",
+     "rating": 4,
+     "title": "Tout est bon",
+     "content": "Ça m’as bp aidé à m’améliorer et planifier mes entraînements autant que débutante juste un petit souci pour la démo ces pas très claire",
+     "version": "3.223.1",
+     "date": "2026-07-29T02:57:14-07:00"
+    },
+    {
+     "id": "14361182644",
+     "rating": 2,
+     "title": "알림이 혼자 울려요",
+     "content": "앱 실행중인것도 아니고 운동을 하는 중도 아닌데 갑자기 띵띵띵 하는 휴식시간 끝나가는 알림이 혼자 울려요. 왜 이런거죠??? 저만 이런건지 자다가 갑자기 울려서 깜짝 놀라서 잠깨기도하고 근무중에도 울리고 많이 당황합니다. 조치해주세요",
+     "version": "3.223.1",
+     "date": "2026-07-28T22:27:52-07:00"
+    },
+    {
+     "id": "14360400813",
+     "rating": 5,
+     "title": "비밀번호 초기화 문의",
+     "content": "안녕하세요 예전에 앱 잘 썼어서 이번에 다시 쓰려고 깔았는데 계정 비밀번호를 못찾겠네요. 비밀번호를 어떻게 초기화 할 수 있을까요?",
+     "version": "3.223.1",
+     "date": "2026-07-28T17:22:32-07:00"
+    },
+    {
+     "id": "14357919608",
+     "rating": 1,
+     "title": "결제취소",
+     "content": "결제취소를\n원합니다  어떻게\n해야 하나요?",
+     "version": "3.223.1",
+     "date": "2026-07-28T03:54:29-07:00"
+    },
+    {
+     "id": "14357654550",
+     "rating": 5,
+     "title": "환불해주세요",
+     "content": "잘못 구독 했는데 아예 이용도 안해서 환불 하려하는데 어떻게 하는지 모르겠어요 환불 해주세요..",
+     "version": "3.223.1",
+     "date": "2026-07-28T02:13:24-07:00"
+    },
+    {
+     "id": "14354107596",
+     "rating": 5,
+     "title": "음성 가이드 목소리…",
+     "content": "여자 목소리도 선택할 수 있게 추가해 주세요 좀 더 힘이 날 것 가타요오오~~!",
+     "version": "3.223.1",
+     "date": "2026-07-27T05:22:05-07:00"
+    },
+    {
+     "id": "14347012284",
+     "rating": 3,
+     "title": "구독 취소와 환불 관련 문의 Mail 보냈습니다 확인 부탁드려요",
+     "content": "구독 취소와 환불 관련 문의 Mail 보냈습니다 확인 부탁드려요",
+     "version": "3.223.1",
+     "date": "2026-07-25T09:12:46-07:00"
+    },
+    {
+     "id": "14344862027",
+     "rating": 3,
+     "title": "새로운 운동 반영이 늦어요",
+     "content": "운동시작 신호를 십초 전 부터 달라는 요청도 무시하고 목록에 없는 운동을 목록 포함시켜 달라는 요청도 무시하고…\n각 별 하나씩 빼기..!!!",
+     "version": "3.223.1",
+     "date": "2026-07-24T20:08:14-07:00"
+    },
+    {
+     "id": "14342242605",
+     "rating": 4,
+     "title": "업데이트 수정",
+     "content": "코칭 목소리 바꿀 수 없나요? 전으로",
+     "version": "3.222.7",
+     "date": "2026-07-24T05:15:04-07:00"
+    },
+    {
+     "id": "14336006682",
+     "rating": 1,
+     "title": "구독문의",
+     "content": "연간 구독료 64,900원이길래 결제했는데 정작 결제 내역 보니 84,400원이 결지되었네요. 어떻데 된거죠??",
+     "version": "3.222.7",
+     "date": "2026-07-22T15:04:14-07:00"
+    },
+    {
+     "id": "14324420930",
+     "rating": 1,
+     "title": "아니",
+     "content": "75할인하실래 걍 걸제했는데 왜 3망원 넘게 결제되나요 당장 환불해주세요",
+     "version": "3.221.2",
+     "date": "2026-07-19T17:53:34-07:00"
+    },
+    {
+     "id": "14310774333",
+     "rating": 3,
+     "title": "자잘할 버그가 많아요",
+     "content": "앱은 좋은데 자잘한 버그가 많아서 사용이 불편합니다\n\n- 지난 운동 기록 추가할 때, 추가해도 달력에 보이지 않음(앱 껐다가 켜야함)\n- 운동 이미지 추가할 때, “더 많은 사진 선택” 옵션이 랜덤으로 뜸(껐다 켜야함)\n- 커뮤니티에 글 쓰기할 때, 저장 직후 글 안 보임(껐다 켜야함...)\n\n이외 화면 잘려보임, 운동 순서 변경 시\n버벅거림 등등\n사용하면서 3~4번 씩 껐다 켜야함",
+     "version": "3.221.2",
+     "date": "2026-07-16T09:11:21-07:00"
+    },
+    {
+     "id": "14306255724",
+     "rating": 1,
+     "title": "개발을 발로 하시나요?",
+     "content": "운동하다가 애플워치 앱 혼자 멈춰서 40분 운동한거 날아가고 다시 기록하고 이게 한두번 그러면 참겠는데 계속 이러니까 화나서 운동 못하겠네 1년 끊고 아직 반도 안썼는데 걍 삭제합니다 기분 참 더럽네요",
+     "version": "3.220.7",
+     "date": "2026-07-15T06:54:05-07:00"
+    },
+    {
+     "id": "14300321568",
+     "rating": 5,
+     "title": "좋아요",
+     "content": "플랜핏 너무 좋은데 헬스장에 따라서 가능하지 않은 운동들 스킵할수있는 기능이 있었으면 좋겠습니다",
+     "version": "3.220.7",
+     "date": "2026-07-13T18:57:43-07:00"
+    },
+    {
+     "id": "14300161471",
+     "rating": 1,
+     "title": "인클라인 트레드밀 러닝 세트 건너뜀",
+     "content": "인클라인 트레드밀 러닝 진행시(다른 유산소는 모르겠음) 세트가 차례대로가 아니라 다음꺼 하나를 건너뛰고 그 다다음 세트로 넘어가는 현상 있습니다 이거 때문에 마지막 쿨다운 남았을 때 다음 운동으로 넘어가져 버립니다 고쳐 주세요",
+     "version": "3.219.9",
+     "date": "2026-07-13T17:57:34-07:00"
+    },
+    {
+     "id": "14293165397",
+     "rating": 5,
+     "title": "기대안했는데",
+     "content": "생각보다 너무 좋아서 주변추천중",
+     "version": "3.219.9",
+     "date": "2026-07-12T00:31:00-07:00"
+    },
+    {
+     "id": "14289142871",
+     "rating": 1,
+     "title": "그닥 별로임",
+     "content": "1. 운동을 개인 맞춤으로 짜주지 않음\n맞춤 운동 짜주는것처럼 적어놓긴 했는데 전혀 그렇지 않음 다이어트를 목적으로 해놨는데 근력 늘리는데에 치중된 무게와 횟수 설정이 매번 반복됨 이럴거면 설정은 왜 있는지?\n상식적으로 5키로로 13회 가능하던게 이틀만에 10키로 13회 가능해지는게 말이되나?\n2. 쓸데없는 말이 너무 많음\n휴식 시간에 쓸데없이 하는 말이 너무 많음\n3. 운동 코칭이 구체적이지 않음\n운동 하는 법을 상세하게 알려주지 않음 그냥 이쪽에 힘 들어가게끔 해주세요 숨은 이때 쉬세요 정도가 다임 운동시 주의해야 할 부분 같은 상세한 설명이 더 필요함\n4. 운동 부위가 상세적이지 않음\n일단 이거 만든 사람은 하체운동은 안하는게 분명함\n하체는 하체로 그냥 뭉뚱그려놓고 상체 어깨는 어디감? 상체충이 만든게 분명함 하체도 허벅지 종아리 엉덩이 정도로만 나눠놨어도 이런말은 안했을듯",
+     "version": "3.219.9",
+     "date": "2026-07-11T00:20:35-07:00"
+    },
+    {
+     "id": "14288493050",
+     "rating": 5,
+     "title": "짱짱맨",
+     "content": "최고",
+     "version": "3.219.9",
+     "date": "2026-07-10T19:52:00-07:00"
+    },
+    {
+     "id": "14286953987",
+     "rating": 1,
+     "title": "이거 환불 처리좀해주세요",
+     "content": "개초보인데 나보고 턱걸이를\n하라고 추천해주네;;",
+     "version": "3.219.9",
+     "date": "2026-07-10T10:30:02-07:00"
+    },
+    {
+     "id": "14281567561",
+     "rating": 5,
+     "title": "나만의 피티쌤",
+     "content": "감사합니다! 덕분에 매일 자신감 넘쳐요",
+     "version": "3.218.5",
+     "date": "2026-07-09T03:57:28-07:00"
+    },
+    {
+     "id": "14280644848",
+     "rating": 2,
+     "title": "운동 총 시간 오류",
+     "content": "요즘따라 총 운동 시간 오류가 자꾸 납니다.\n기록용으로 사용중인데 자꾸 오류가 나니,,,1시간을 운동 했는데 20분으로 표시되질 않나 운동 끝내고 찝찝한 마음으로 떠날때가 종종 생기네요.\n처음엔 안그랬는데 요 근래 부터 자주 이럽니다.",
+     "version": "3.218.5",
+     "date": "2026-07-08T21:36:17-07:00"
+    },
+    {
+     "id": "14277286249",
+     "rating": 1,
+     "title": "기록 튕김",
+     "content": "딱히 대체할것도없어서 그냥 쓰긴하는데 튕겨서 기록 쓰던거 없어지는것좀 어케해주세요….",
+     "version": "3.217.5",
+     "date": "2026-07-08T02:12:26-07:00"
+    },
+    {
+     "id": "14271844978",
+     "rating": 5,
+     "title": "굿",
+     "content": "운동기록용으로 좋습니다 그런데 애플 와치 연동시 심박수 측정이 정상적으로 연동되지 않습니다",
+     "version": "3.217.5",
+     "date": "2026-07-06T16:25:01-07:00"
+    },
+    {
+     "id": "14269606842",
+     "rating": 4,
+     "title": "유료사용중",
+     "content": "기구마다 이름이 달라서 초보자인데 어플에 나온 운동 이름만 보고 찾는데 기구와 이름이 다르니 찾기가 어렵네요 ㅠ 다른 이름들도 같이 있으면 기구 찾기 수월 할거 같아요 설명이랑 카운트음성 따로 설정해서 끄게 해주면 좋을거같아요!",
+     "version": "3.217.5",
+     "date": "2026-07-06T04:28:34-07:00"
+    },
+    {
+     "id": "14261022367",
+     "rating": 1,
+     "title": "진짜 별로",
+     "content": "어플 깔고 질문에 답하고 메인 화면 진입까지 3-4분은 걸리고, 처음부터 끝까지 계속해서 결제 유도하고 진짜 별로라서 바로 삭제해요 ㅜ",
+     "version": "3.216.13",
+     "date": "2026-07-04T00:06:23-07:00"
+    },
+    {
+     "id": "14260676027",
+     "rating": 5,
+     "title": "하나가 문제면 다 별로이게 느껴져서",
+     "content": "어플 아주 유익하고 좋은데, 그래서 구글계정연동을 하니,\n이제껏 해왔던 기록과 설정이 초기화됐네요\n확인하고 조치 부탁드립니다",
+     "version": "3.216.13",
+     "date": "2026-07-03T21:44:20-07:00"
+    },
+    {
+     "id": "14257141984",
+     "rating": 1,
+     "title": "d워치연동 버그 개선은 커녕 퇴보...",
+     "content": "그냥 살테니까 원래대로 해주세요 차라리... 심박수도안되고 워치페이스로 돌아가기맘 하는데 뭐가 개선이라는건지...핫픽스하세요 빨리",
+     "version": "3.216.13",
+     "date": "2026-07-03T01:55:38-07:00"
+    },
+    {
+     "id": "14253494754",
+     "rating": 5,
+     "title": "왜 똑같은 루틴대로 진행하는데",
+     "content": "같은 루틴인데 표시되는 칼로리가 대폭 줄어들었어요.. 무슨 일일까요..?",
+     "version": "3.216.13",
+     "date": "2026-07-02T05:19:24-07:00"
+    },
+    {
+     "id": "14253106344",
+     "rating": 1,
+     "title": "시간 돈 다 날리게 하는 최악의 어플",
+     "content": "저기요…. 사이클 할 때 “3분간 휴식” 이거 반복되는 버그 언제 고쳐주세요?????",
+     "version": "3.216.13",
+     "date": "2026-07-02T03:13:02-07:00"
+    },
+    {
+     "id": "14251035205",
+     "rating": 1,
+     "title": "느려 속도조절 불편 미친거아닌가싶음",
+     "content": "속도조절좀 설정에서 처음부터 조절할수있게좀 해주지 매번 누르고 하나하나 진짜 미쳐버리겠네 개똥어플",
+     "version": "3.215.11",
+     "date": "2026-07-01T14:02:05-07:00"
+    },
+    {
+     "id": "14249646580",
+     "rating": 1,
+     "title": "체크하고 업데이트 하는건가요?",
+     "content": "유료 구독으로 2년째 사용 중인데, 애플워치랑 멀쩡히 작동되는게 반도 안되는 느낌입니다.\n쫌 괜찮나 싶으면 오류 수정이랍시고 업데이트를 하는데, 그러면 오히려 연동 문제, 애플건강 데이터 기록 문제, 심박수 체크 오류, 워치-폰 간의 세트 정보 동기화 오류 등등 별별 문제가 발생합니다.\n쫌 고쳤나 싶으면 바로 업데이트해서 오류가 발생하는 이 상황이 하도 반복되니깐 이번 구독까지만 써야되나 싶기도 합니다.\n처음 1년 쓰고 연장할 때도 그냥 쓰던 어플이 편해서 연장하자 싶었는데, 요근래 하도 심해지는것 같아서 리뷰도 작성해봅니다.\n제발.. 업데이트하기 전에 잘 작동 중인지 확인좀 하고 해주세요",
+     "version": "3.215.11",
+     "date": "2026-07-01T07:10:30-07:00"
+    },
+    {
+     "id": "14249480070",
+     "rating": 5,
+     "title": "스트레칭 할때",
+     "content": "양쪽으로 시간을 줬으면 좋겠어요! 한쪽 30초 하니까 다음으로 넘어가버리네요ㅠㅠ",
+     "version": "3.215.11",
+     "date": "2026-07-01T06:25:33-07:00"
+    },
+    {
+     "id": "14249272766",
+     "rating": 1,
+     "title": "뭔 앱이 업데이트 할 때 마다 고장남",
+     "content": "애플워치 연동은 업데이트 하면 고장나고\n운동 추천은 뭘 선택하든 지 맘대로 매번 무게나 횟수를 올림 ㅋㅋ 한 두달 쓰면 3대 500시킴ㅋㅋㅋㅋ\n\n고객센터는 메일로 오류 알려줄때마다\n개발팀에 전달하겠다는 앵무새임\n전달을 하긴 하는건지 고쳐지진 않음\n\n구독서비스료 받으면 안되는 수준의 안정성임\nQA를 안하고 배포하나...?",
+     "version": "3.215.11",
+     "date": "2026-07-01T05:26:59-07:00"
+    },
+    {
+     "id": "14246901032",
+     "rating": 5,
+     "title": "팅김 문제",
+     "content": "iPhone X, iOS 16.7.16에서 플랜핏 3.215.10 업데이트 후 앱 실행 즉시 종료됩니다. 재부팅/재설치 후에도 동일합니다. 크래시 로그상 DYLD Symbol missing, Symbol not found: __ZNSt3__13pmr15memory_resourceD2Ev, terminated at launch로 확인됩니다. iOS 16 호환성 문제로 보입니다. 빠른 수정 부탁드립니다.",
+     "version": "3.215.10",
+     "date": "2026-06-30T15:06:50-07:00"
+    },
+    {
+     "id": "14244398133",
+     "rating": 5,
+     "title": "좋아요.",
+     "content": "좋아요.",
+     "version": "3.215.10",
+     "date": "2026-06-30T02:42:18-07:00"
+    },
+    {
+     "id": "14242865641",
+     "rating": 5,
+     "title": "다 좋은데 세트 끝난 알림이 안떠요",
+     "content": "세트 끝나고 휴식시간이 종료될때 종료를 알리는 알림음이 폰 잠금일때는 울리지가 않더라구요. 폰을 항상 켜둘수는 없고 폰을 꺼놔도 알림이 울릴수 있게 개선해졌으면 합니다",
+     "version": "3.214.4",
+     "date": "2026-06-29T16:43:52-07:00"
+    },
+    {
+     "id": "14240056388",
+     "rating": 1,
+     "title": "안내 목소리 원래대로 해줘요 갑자기 바뀐듯 합니다",
+     "content": "제목 그대로",
+     "version": "3.214.4",
+     "date": "2026-06-29T01:53:20-07:00"
+    },
+    {
+     "id": "14239766220",
+     "rating": 1,
+     "title": "유료쓰는데",
+     "content": "워치에서 계속에러나서 운동다햇는데 처음으로 돌아가잇고 무게수정해도 다시돌아가잇고 결제한의미가없네요",
+     "version": "3.214.4",
+     "date": "2026-06-28T23:49:53-07:00"
+    },
+    {
+     "id": "14239402468",
+     "rating": 3,
+     "title": "휴식시간 왜 제멋대로 인가요",
+     "content": "너무 잘 쓰고 있었는데 오랜만에 사용하려고 봤더니 휴식시간 왜 계속 제멋대로되나요,, 원래 1분 맞춰놓으면 계속 그대로였는데,, 너무 불편합니다ㅠ 그리고 운동루틴도 계속 똑같고,,,헬스장에 있는 기구들을 여러가지 사용하는 운동으로 바뀌지 않고 맨날 똑같아요",
+     "version": "3.214.4",
+     "date": "2026-06-28T21:10:28-07:00"
+    },
+    {
+     "id": "14237564619",
+     "rating": 3,
+     "title": "워치 연동 극도 불안정",
+     "content": "이전에도 가끔 연결이 안되거나, 간헉 마지막 세트 완료 체크를 워치에서 하면 그 세트 기록이 날아간다거나 하는 소소한 문제가 있었는데, 그래도 나름 잘 사용하고 있었거든요.\n그런데 며칠 전 어플 업데이트가 되더니 워치랑 아예 운동 진행 상태를 공유하지 못하는 것 같습니다.\n업데이트 후 워치에서 세트 완료 눌렀더니 핸드폰 어플에서 원래 안뜨던 휴식시간 UI가 뜨길래, 와 업데이트 잘됐네! 싶었는데 정작 세트 완료가 반영이 안돼요. 몇번이고 다시 시도해도 안되길래 짜증나서 핸드폰으로만 기록하고 있습니다. 핸드폰 기록이 워치에 넘어가지도 않고, 실수로 중간에 워치 버튼 눌리면 그날 세션에서 핸드폰에 기록한거 싹 날아가고...그 와중에 핸드폰에서 운동 완료 눌러도 워치는 계속 운동 중인걸로 뜨고, 도대체 뭘 어떻게 업데이트 했길래 이러는지 모르겠네요.\n제발 빠른 조치 부탁합니다. 무료로 쓰는거 아니잖아요.",
+     "version": "3.214.4",
+     "date": "2026-06-28T09:49:34-07:00"
+    },
+    {
+     "id": "14231827299",
+     "rating": 1,
+     "title": "음량이 일정하지않아요",
+     "content": "음량이 일정하지 못해서 머라하는지도 모르겠어요 고쳐주세요",
+     "version": "3.214.4",
+     "date": "2026-06-27T00:48:03-07:00"
+    },
+    {
+     "id": "14231801518",
+     "rating": 1,
+     "title": "결제유도 ㅋㅋ",
+     "content": "결제유도 개심하네 ㅋㅋ",
+     "version": "3.214.4",
+     "date": "2026-06-27T00:37:58-07:00"
+    },
+    {
+     "id": "14223658150",
+     "rating": 3,
+     "title": "작성하라고 그만좀 해라",
+     "content": "일단 개멍청한것 같음 피드백조 안처들어줌",
+     "version": "3.214.4",
+     "date": "2026-06-25T00:41:49-07:00"
+    },
+    {
+     "id": "14222845454",
+     "rating": 5,
+     "title": "너무 좋은 운동 어플이에요",
+     "content": "헬스장에서 운동 할때 보이는 운동 기구대로 했는데 이거 하니까 pt받는 거 같고 더 효율적 으로 운동 잘 하는 거 같아요 종종 할인 하는 날 더 많아지면 좋겠어요^^",
+     "version": "3.214.4",
+     "date": "2026-06-24T18:56:15-07:00"
+    },
+    {
+     "id": "14222371330",
+     "rating": 3,
+     "title": "애플워치 연동 문제",
+     "content": "안녕하세요. 처음에 무료로 잘 사용하다가 애플워치 연동하려고 유료 결제하고 사용중입니다. 그런데 아직도 불안정하네요. 운동 마지막 스텝에서 다음 누르면 다운되는문제 스텝밀/트레이드맬 연동 안되는 문제 웜업 쿨다운 연동 안되는 문제 등 그런데 이번에 업데이트했다고 해서 다시 사용해봤는데 스텝이 넘어가지도 않고 이미 폰에서 진행된 스텝도 초기화되었네요. 정말 시뮬레이션은 해보고 배포하시는건지 모르겠네요. 괜히 유료 결제했다는 생각이 계속 드네요",
+     "version": "3.213.9",
+     "date": "2026-06-24T15:55:00-07:00"
+    },
+    {
+     "id": "14221104787",
+     "rating": 5,
+     "title": "아",
+     "content": "주\n조아",
+     "version": "3.213.9",
+     "date": "2026-06-24T08:48:11-07:00"
+    },
+    {
+     "id": "14212671367",
+     "rating": 4,
+     "title": "광고에 속해서 깔았는데 기능들이 다 유료일 줄이야",
+     "content": "아쉽네요..",
+     "version": "3.212.11",
+     "date": "2026-06-22T05:28:36-07:00"
+    },
+    {
+     "id": "14188645671",
+     "rating": 3,
+     "title": "프리미엄 연간 결제했는데",
+     "content": "프리미엄 연간 결제 할인적용 받아서 결제했는데 사용불가한 기능이 보이는건 왜일까요? 64000원 (할인적용) 프리미엄인데 계속 추가 결제하라고 나옵니다. 확인좀 부탁드립니다",
+     "version": "3.210.5",
+     "date": "2026-06-16T01:03:41-07:00"
+    },
+    {
+     "id": "14187504295",
+     "rating": 4,
+     "title": "메모 기능 문제 있어보이네요",
+     "content": "좋은데 메모가 자꾸 사라지네요 빨리 해결 부탁드립니다",
+     "version": "3.209.5",
+     "date": "2026-06-15T16:42:39-07:00"
+    },
+    {
+     "id": "14152926227",
+     "rating": 5,
+     "title": "ㄱ",
+     "content": "ㄱ",
+     "version": "3.206.2",
+     "date": "2026-06-06T19:28:14-07:00"
+    },
+    {
+     "id": "14148752584",
+     "rating": 5,
+     "title": "환불 방법 알려주세요",
+     "content": "1년 결제했는데 잘 사용하지 않을것 같아서요",
+     "version": "3.206.2",
+     "date": "2026-06-05T17:36:22-07:00"
+    },
+    {
+     "id": "14141611605",
+     "rating": 5,
+     "title": "그만좀 떠라",
+     "content": "아휴",
+     "version": "3.205.1",
+     "date": "2026-06-03T21:24:19-07:00"
+    },
+    {
+     "id": "14140974071",
+     "rating": 5,
+     "title": "헬스장에 없는 기구들이 뜹니다",
+     "content": "제보해서 안뜨게 하던지 할수있음 좋겠네요",
+     "version": "3.205.1",
+     "date": "2026-06-03T17:00:00-07:00"
+    },
+    {
+     "id": "14138283933",
+     "rating": 4,
+     "title": "좋기는 한데...",
+     "content": "UI가 약간 별로임. 실수로 운동완료 눌러도 취소하는 버튼이 없음. 아무도 \n안불편함?...",
+     "version": "3.205.1",
+     "date": "2026-06-03T01:27:14-07:00"
+    },
+    {
+     "id": "14135000153",
+     "rating": 1,
+     "title": "유산소 하는 거 시간 왜 자꾸 초기화됨 미친아",
+     "content": "유산소 시작하고 백그라운드에 둔 다음에 다른 유튜브 같은 거 틀고 나중에 다시 앱 가면 진행 중이던 운동 시간 초기화되는데 이게 의도하신 개발 방향이 맞아요? ㅈ같네진짜 왜 백그라운드에만 두면 유산소 시간이 초기화되냐고요",
+     "version": "3.205.1",
+     "date": "2026-06-02T05:27:02-07:00"
+    },
+    {
+     "id": "14126931327",
+     "rating": 1,
+     "title": "환불 빨리좀 처리해요",
+     "content": "결제할땐 언제든 바로 환불이라고 되잇는데 대체 언제 처리됩니까?",
+     "version": "3.204.2",
+     "date": "2026-05-31T04:35:42-07:00"
+    },
+    {
+     "id": "14125522764",
+     "rating": 5,
+     "title": "엉덩이 관련 운동이 하나도 없어요",
+     "content": "엉덩이 집중플랜 짜고 싶어서 봤더니 거의 없네요,,\n넣어주세요",
+     "version": "3.204.2",
+     "date": "2026-05-30T18:44:38-07:00"
+    },
+    {
+     "id": "14119531691",
+     "rating": 1,
+     "title": "리뷰 다시 남겨요",
+     "content": "이전엔 분석탭에서 종합점수와 이전 운동 대비 볼륨 및 중량 횟수를 참고해서 얼마나 달라졌는지 알려줬는데 왜 말도 없이 사라졌죠? 유료로 잘 쓰고 있었는데 이런식으로 잠수 패치 해버리면 더 이상 결제해서 쓸 일은 없을 것 같아요 ㅋㅋㅋ 댓글도 내용보고 다시는 것 같은데 이런식의 운영이면 소문 퍼트릴게요 ㅋㅋㅋ 소비자도 알 권리가 있는데 이건 아니죠?",
+     "version": "3.203.7",
+     "date": "2026-05-29T06:49:25-07:00"
+    },
+    {
+     "id": "14114061398",
+     "rating": 3,
+     "title": "내짐 등록기구",
+     "content": "오늘 다운 받고 처음 헬스장에서 사용해 보았는데 헬스장에 있는 기구가 너무 안 맞네요. 엔짐철산점 다시 정검 부탁드립니다.",
+     "version": "3.203.7",
+     "date": "2026-05-27T19:38:13-07:00"
+    },
+    {
+     "id": "14110257335",
+     "rating": 1,
+     "title": "어플이 자꾸 꺼지는 오류",
+     "content": "운동기록용으로 어플 잘 사용하고 있습니다. 정말 좋은데, 하나 딱 안좋은점이 너무 큽니다. 어플로 기록중에 다른 활동을 하다온다던지, 폰화면이 잠시 꺼져있으면 어플이 꺼지는 상황이 자주 발생합니다. 어플이 꺼지먄 그동안 기록했던 내용이 다 없어지고요, 그 점이 너무 불편하고, 다른 장점을 다 지워버릴정도로 그 불편함이 너무 큽니다. 하지만 그 점외에는 불편한사항도 없고, 어플도 너무 잘쓰고 있어서 그 오류만 해결되면 다시 별5개달고 잘 사용할거같습니다.",
+     "version": "3.202.1",
+     "date": "2026-05-26T19:04:21-07:00"
+    },
+    {
+     "id": "14107754700",
+     "rating": 5,
+     "title": "최고의어플",
+     "content": "가끔 다른 헬스 어플로 잠시 바꿔봐도 플랜핏만한 어플이 없습니다",
+     "version": "3.201.1",
+     "date": "2026-05-26T04:26:09-07:00"
+    },
+    {
+     "id": "14092562026",
+     "rating": 4,
+     "title": "오류 및 기능제안",
+     "content": "먼저 자주 업데이트를 통해 앱을 꾸준히 개선해주시는 노력에 진심으로 감사드립니다. 업데이트 주기가 빠른 만큼 사용자 경험을 중요하게 생각하신다는 게 느껴져서, 평소에 앱에 대한 신뢰가 높습니다.\n그런데 최근 업데이트 이후 한 가지 아쉬운 점이 생겼습니다.\n제가 직접 설정해둔 쉬는 시간이, 업데이트 후 자동으로 AI 추천 쉬는 시간으로 변경되는 문제가 발생하고 있습니다. 운동 중간에 확인하면 제가 설정한 값이 아닌 다른 시간으로 바뀌어 있어 당황스러울 때가 있었습니다. 빠른 수정 부탁드립니다!\n이 오류를 겪으면서 한 가지 기능이 있으면 정말 편리하겠다는 생각이 들었습니다.\n현재는 운동별로 쉬는 시간을 매번 수동으로 조정해야 하는데, 루틴 설정 화면에서 각 운동마다 쉬는 시간을 미리 지정할 수 있다면 어떨까요? 예를 들어 루틴에 벤치프레스, 덤벨 컬, 플라이를 넣을 때 각각 90초 / 60초 / 45초처럼 종목별로 다른 쉬는 시간을 저장해두고, 루틴을 시작하면 그 값이 자동으로 적용되는 방식입니다.\n사실 이번 오류에서 AI가 운동별로 서로 다른 쉬는 시간을 추천해주는 걸 보면서, 이미 종목별로 휴식 시간을 개별 관리하는 로직이 내부적으로 구현되어 있는 것 같다는 인상을 받았습니다. 그렇다면 사용자가 그 값을 직접 입력하고 저장할 수 있는 UI만 추가되면 기술적으로도 어렵지 않게 구현 가능하지 않을까 싶습니다.\n운동마다 적정 휴식 시간이 다른 건 기본 중의 기본인데, 지금은 매번 바꿔줘야 해서 흐름이 끊기는 느낌이 있습니다. 이 기능이 추가되면 번거로움이 크게 줄고 사용자 만족도도 올라갈 것 같습니다.",
+     "version": "3.200.2",
+     "date": "2026-05-22T04:25:11-07:00"
+    },
+    {
+     "id": "14091727077",
+     "rating": 5,
+     "title": "환불",
+     "content": "계좌 잔액이 부족한 상태에서 결제를 잘못해서 구독 취소 바로 했는데 잔액 생기니까 돈이 빠져나갔어요ㅜ 환불 받으려고 하는데 어떻게 해야 하나요",
+     "version": "3.200.2",
+     "date": "2026-05-21T21:53:54-07:00"
+    },
+    {
+     "id": "14087771981",
+     "rating": 2,
+     "title": "비어있는 루틴 웜업, 쿨다운 스트레칭",
+     "content": "비어있는 루틴 웜업, 쿨다운이 자동으로 채워지지않습니다 어떻게 해결해야하나요? 예전보다 오류도 심하네요..",
+     "version": "3.200.2",
+     "date": "2026-05-20T19:18:46-07:00"
+    },
+    {
+     "id": "14087769610",
+     "rating": 1,
+     "title": "오류 잔고장 ㅈㄴ많네",
+     "content": "자꾸 개쓸데없는 ai 추천 쉬는시간으로 그만 좀 맞춰라 ㅈ같게 진짜",
+     "version": "3.200.2",
+     "date": "2026-05-20T19:17:45-07:00"
+    },
+    {
+     "id": "14087728037",
+     "rating": 5,
+     "title": "잘쓰는데 왜 휴식시간 지맘대로함",
+     "content": "왜자꾸 내가설정하는데 ai추천으로바뀜 ㅡㅡ짜증나게",
+     "version": "3.199.4",
+     "date": "2026-05-20T19:00:34-07:00"
+    },
+    {
+     "id": "14085317395",
+     "rating": 1,
+     "title": "업데이트 유료화 관련",
+     "content": "업데이트했더니 고지도 없이 음성 가이드 유료화 전환됐네요 실망입니다",
+     "version": "3.199.4",
+     "date": "2026-05-20T04:39:49-07:00"
+    },
+    {
+     "id": "14081080279",
+     "rating": 1,
+     "title": "유료결제 유도 엄청 많음",
+     "content": "기구 없어서 대체운동 하려면 결제해야되고 다른거 하려고 누르면 3번 누르면 1번씩 유료결제 하라고 뜸ㅋㅋ",
+     "version": "3.199.4",
+     "date": "2026-05-18T23:53:34-07:00"
+    },
+    {
+     "id": "14066731460",
+     "rating": 5,
+     "title": "어플 좋네요",
+     "content": "별점 5점 줘야 위에 뜬다 해서 글 남김. AI가 추천해준 루틴에서 내가 원하는 대로 수정해도 나갔다만 오면 그대로 초기화됨. 뭐 이렇게 유저 친화적이지  않은 어플을 달에 만원이나 받나 싶음. 차라리 챗지피티한테 물어보고 루틴 달라고 해서 메모장에 복붙해서 쓰는 게 나은 수준. 상식적으로 운동 루틴 앱을 만들었으면 누구나 개인에 맞춘 루틴을 만들기 편해야 하는 거 아닌가 싶음. 그냥 AI가 짜주는 거  빼면 아무것도 없음. 전혀 유저 친화적이지 않음. 초보자한테는 유용하더라도 운동 좀 했다 하면 의미없음. 그냥 기록용으로만 쓴다고 해도 다른 무료어플 널리고 널림. 어지간하면 평 좋게 좋게 다는데 너무 어이없어서 글 남김.",
+     "version": "3.198.6",
+     "date": "2026-05-15T04:02:06-07:00"
+    },
+    {
+     "id": "14066428092",
+     "rating": 1,
+     "title": "정신병자들아 이메일 그만보내",
+     "content": "ㅅㅂ하루에도 이메일을 몇개씩 보내는거임 스팸메일처럼 보내 광고 이메일을 ㅡㅡ",
+     "version": "3.198.6",
+     "date": "2026-05-15T01:55:20-07:00"
+    },
+    {
+     "id": "14066189111",
+     "rating": 5,
+     "title": "Uiux",
+     "content": "이 어플 좋아하는데 이번에 수정된 ui ux보다 저번이 훨 나아요 기능도 운동속도 바꿨는데 갑자기 운동처음으로 돌아가고.. 진행중인 운동에서 운동리스트 보려고 가면 자동 정지되고",
+     "version": "3.198.6",
+     "date": "2026-05-15T00:01:34-07:00"
+    },
+    {
+     "id": "14062959028",
+     "rating": 4,
+     "title": "좋아요! 하지만..",
+     "content": "한달치 결제해서 사용 중인데 워밍업 시작할 때 기운나게 말을 해주는데 시간은 안흘러가요.. 재생버튼을 두번  눌러줘야 시간 흘러간 게 확인됩니다",
+     "version": "3.198.6",
+     "date": "2026-05-14T03:15:07-07:00"
+    },
+    {
+     "id": "14059662819",
+     "rating": 1,
+     "title": ".",
+     "content": "없는 운동 안한다고 다른걸로 바꿔놔도 맨날 그걸로 돌아가게 만드는짓좀 작작하셈 기싸움거는거임?",
+     "version": "3.197.6",
+     "date": "2026-05-13T05:20:53-07:00"
+    },
+    {
+     "id": "14059087228",
+     "rating": 1,
+     "title": "앱 안들어가짐",
+     "content": "ㅇㅇ",
+     "version": "3.197.6",
+     "date": "2026-05-13T01:22:59-07:00"
+    },
+    {
+     "id": "14059077216",
+     "rating": 1,
+     "title": "앱이안켜져요",
+     "content": "잘되다가 왜이러는거에요",
+     "version": "3.197.6",
+     "date": "2026-05-13T01:17:59-07:00"
+    },
+    {
+     "id": "14058360459",
+     "rating": 5,
+     "title": "환불요청",
+     "content": "7일 무료체험을 눌렀는데 1년 구독이 되었습니다. 환불요청합니다.",
+     "version": "3.197.6",
+     "date": "2026-05-12T19:25:12-07:00"
+    },
+    {
+     "id": "14055378552",
+     "rating": 3,
+     "title": "Ai코치 맥스 아이콘 안 뜸",
+     "content": "다른 사람들 보면 ai코치 대화창이 뜨던데, 저는 어디에도 뜨지않아요 \n업데이트, 재설치, 강제종료 후 재접 다 해봐도 안 떠요",
+     "version": "3.197.6",
+     "date": "2026-05-12T00:45:55-07:00"
+    },
+    {
+     "id": "14041777638",
+     "rating": 1,
+     "title": "ㅋㅋ 무료체험이라매",
+     "content": "7일 무료 체험 어쩌구 써있는거 눌렀더니 1년권 65000원 결제됨\n\n6주만에 50kg를 뺄 수 있다고 나오질 않나...",
+     "version": "3.196.3",
+     "date": "2026-05-08T07:37:32-07:00"
+    },
+    {
+     "id": "14037067614",
+     "rating": 4,
+     "title": "버그수정요청.",
+     "content": "애플워치 플랜핏 실행-아이폰 플랫핏 운동실행-바로 보이스 코칭이 실행이 되는경우엔 애플워치 플랜핏 오류가 발생을 합니다.1.프리미엄 회원임에도 프리미엄 결제요구. 2.스마트폰 운동시작을 요구 하는창에서 안넘어감. \n\n보이스 코칭 안하고 바로 그냥 운동시작을 하는경우엔 애플워치에서 정상적으로 작동이 되지만 10번중 2번은 위랑 똑같이 나옵니디.",
+     "version": "3.196.3",
+     "date": "2026-05-06T23:43:55-07:00"
+    },
+    {
+     "id": "14036696710",
+     "rating": 1,
+     "title": "개별로",
+     "content": "연동 계속 끊기고 무료면 쓸만한 수준인데 돈받고 자잘한 버그 하나 못잡는게 안타까우면서도 열받음. 국내1위 타이틀 달지 마세요. 우리나라 수준이 그렇지 않아요.ㅜ",
+     "version": "3.196.3",
+     "date": "2026-05-06T20:31:49-07:00"
+    },
+    {
+     "id": "14036041176",
+     "rating": 3,
+     "title": "같은 운동",
+     "content": "하고 싶은 운동만 골라서는 못하나요? 추천하는 데이 운동은 자꾸 같은 거만 알려줘서 잘 안쓰게 돼요 ㅠ",
+     "version": "3.195.4",
+     "date": "2026-05-06T15:46:32-07:00"
+    },
+    {
+     "id": "14034664172",
+     "rating": 2,
+     "title": "운동공유 오류가 심각합니다",
+     "content": "현재 운동을 한 후 루틴 공유를 하는데 공유가 예전엔 되다가 지금 전혀 안됩니다 공유하기를 누르면 카카오톡으로 넘어가지지않아요 일주일 째 오류입니다",
+     "version": "3.195.4",
+     "date": "2026-05-06T07:27:34-07:00"
+    },
+    {
+     "id": "14026299031",
+     "rating": 3,
+     "title": "음성가이드는 유료인가요?",
+     "content": "음성가이드가 나오다가 이제는 나오지 않네요 음성가이드 버튼 누르면 유료 가입 안내가 나오는데 유료만 나오는 건가요? 시간 카운팅 소리도 안나와서 문의드립니다",
+     "version": "3.194.3",
+     "date": "2026-05-03T22:37:52-07:00"
+    },
+    {
+     "id": "14011570758",
+     "rating": 5,
+     "title": "운동 소모 칼로리 너무 과하게 측정",
+     "content": "1. 헬스 50분 36세트 했는데 1600 kcal 넘게 소모했다고 나와요;; 끽해야 5-700kcal 태웠을텐데,, 건강앱에 연동되는 것도 참 좋은데, 그 바람에 식단 앱에서 플랜핏이 측정한 소모 칼로리 수치를 가져다가 하루 섭취 가능 칼로리를 계산하는 바람에 늘 제가 소모 칼로리를 고쳐야합니다. 좀 더 현실적으로 수치가 나오면 계속 쓸 것 같아요.\n\n2. 케이블 팔로프 프레스 운동 부위 반영 오류\n\n케이블 팔로프 했다고 기록하면 어떤 날은 주7일 분석에 코어운동 했다고 뜨고, 어떤 날은 안 떠요.",
+     "version": "3.193.10",
+     "date": "2026-04-29T21:50:29-07:00"
+    },
+    {
+     "id": "14008266542",
+     "rating": 2,
+     "title": "AI추천이 이상해요",
+     "content": "AI가 추천해준대로 하다가 허리 나갈뻔 했네요.. 제발 AI모델좀 고도화하길.. 이럴거면 그냥 ChatGPT한테 물어서 하는게 낫지..",
+     "version": "3.193.10",
+     "date": "2026-04-28T23:23:27-07:00"
+    },
+    {
+     "id": "14007747206",
+     "rating": 4,
+     "title": "운동 중 운동 루틴 순서 변경하기",
+     "content": "앱을 잘 사용하고 있는데 하나 아쉬운 게 있습니다. 추천 운동을 할려고 할 때 다른 사람이 기구를 쓰고 있으면 해당 추천 운동을 할 수 없을 경우 루틴 중 다른 운동으로 빠르게 교체할 수 있으면 좋을 것 같습니다.",
+     "version": "3.193.10",
+     "date": "2026-04-28T19:05:02-07:00"
+    },
+    {
+     "id": "14005384998",
+     "rating": 1,
+     "title": "터치",
+     "content": "맨날 업데이트만 하면 터치 안먹네 좀 고쳐라 업데이트 뭐하는지도 모르겠는데 업데이트를 하지 말던가",
+     "version": "3.192.14",
+     "date": "2026-04-28T03:54:00-07:00"
+    },
+    {
+     "id": "14002079585",
+     "rating": 5,
+     "title": "돈주고 쓸만함",
+     "content": "처음 사서 하는 헬스어플인데 상당히 잘되있음",
+     "version": "3.192.13",
+     "date": "2026-04-27T04:29:12-07:00"
+    },
+    {
+     "id": "14000859537",
+     "rating": 1,
+     "title": "오류도 많고..",
+     "content": "오류도 많소 인터페이스 자체가 불편하게 되어있어요",
+     "version": "3.192.12",
+     "date": "2026-04-26T18:20:17-07:00"
+    },
+    {
+     "id": "14000813688",
+     "rating": 1,
+     "title": "운동 루틴 변경",
+     "content": "잘 쓰고 있습니다. 헬스장을 바꾸면서 기구와 루틴이 바뀌었는데 무게랑 루틴이 좀 이상하네요. 훨씬 가벼워지고 원래 하던 기구들도 있는데 나오지도 않고 이상해졌습니다",
+     "version": "3.192.12",
+     "date": "2026-04-26T18:00:05-07:00"
+    },
+    {
+     "id": "14000400517",
+     "rating": 1,
+     "title": "귀찮게함",
+     "content": "남성인데 여성으로 되어있고 변경도 안되는데 처음에 질문이 개많음",
+     "version": "3.192.12",
+     "date": "2026-04-26T14:53:18-07:00"
+    },
+    {
+     "id": "13997953857",
+     "rating": 3,
+     "title": "헬스장에서는 사용하기편하나 맨몸운동에는 의미가없다",
+     "content": "헬스장에서는 꽤 유용하지만 맨몸운동 가짓수는 그렇다치더라도 횟수로만 카운팅해서 천천히 내려가기 천천히 당겨주기 이런 부하는 계산을 하지못함",
+     "version": "3.192.12",
+     "date": "2026-04-25T23:13:57-07:00"
+    },
+    {
+     "id": "13995605324",
+     "rating": 5,
+     "title": "구독 환불건 상담",
+     "content": "구독 후 환불원해서 구독취소 넣어놨는데\n취소만 되어있고 환불이 안 들어와서 연락드립니다\n빠른 답변 부탁드려요!",
+     "version": "3.192.12",
+     "date": "2026-04-25T07:24:45-07:00"
+    },
+    {
+     "id": "13991420404",
+     "rating": 5,
+     "title": "운동비서",
+     "content": "Good",
+     "version": "3.192.12",
+     "date": "2026-04-24T03:23:59-07:00"
+    },
+    {
+     "id": "13986651702",
+     "rating": 1,
+     "title": "왜 멋대로 설정이 됨?",
+     "content": "매일 운동하는거 다 등록해놓고 이전 운동 기록도 다 기록 해놨는데 꼭 새로 운동 기록만 하려면 지멋대로 하지도 않는 쿨다운 워밍업 설정되는거 진심 개 ㅈ 같아서 지움",
+     "version": "3.191.2",
+     "date": "2026-04-22T15:47:04-07:00"
+    },
+    {
+     "id": "13976989191",
+     "rating": 3,
+     "title": "유료랑 다른점이..",
+     "content": "유료 결재 해서 쓰는데 워치 되는거 말고 쓸만한게 없어요 에아이이 기능이 되는건줄 알앟는데, 예를 들어 오늘은 집에서 할거라면 그에 맞는걸 추천해준다든지 해야하는데 단순히 플랜수정만 가능해서 아쉬워요",
+     "version": "3.191.2",
+     "date": "2026-04-19T20:42:52-07:00"
+    },
+    {
+     "id": "13974736508",
+     "rating": 1,
+     "title": "진심개쓰레기앱",
+     "content": "자세좀 배울겸 구독했는데 운동이름 검색해도 나오지도 않는 지랄같은 운동하라고 해놓고 음성으로 알려주는거랑 동영상보여주는거랑 다름. 이런게 한두개가 아닌데 추천하지 말라고 해도 꾸역꾸역 운동 루틴에 넣어놓고, 해당 운동 댓글보니 1년도 전부터 다른사람들도 햇갈려서 글 적어놨는데 전혀 고쳐지지 않음. 돈을 벌고싶으면 일을 좀 해라 사기꾼들아.",
+     "version": "3.190.2",
+     "date": "2026-04-19T06:35:05-07:00"
+    },
+    {
+     "id": "13967280994",
+     "rating": 5,
+     "title": "머신 기록 더블요청",
+     "content": "A머신 사용이후 마지막단계A머신 한번더 사용한 기록을 올릴수 있도록 머신 두번 ADD 할수있도록 해주세요.",
+     "version": "3.190.2",
+     "date": "2026-04-17T05:55:38-07:00"
+    },
+    {
+     "id": "13962032158",
+     "rating": 4,
+     "title": "갑자기 먹통이 되었네요",
+     "content": "이년동안 잘쓰고 있는데 갑자기 이전운동하고 달라진부분이 있다고 반영하겠냐는 창이 아래쪽에 완전히 나오지 않고 한 삼분의 일정도만 나오고 위로 땡겨도 올라오지도 않고 작동이 안되네요",
+     "version": "3.188.5",
+     "date": "2026-04-15T16:12:39-07:00"
+    },
+    {
+     "id": "13955560232",
+     "rating": 5,
+     "title": "무게 기록 오류",
+     "content": "실시간 운동 볼륨에 기록이 2배씩 되는 오류가 있는 것 같아요 확인 부탁드립니다",
+     "version": "3.187.1",
+     "date": "2026-04-13T19:08:37-07:00"
+    },
+    {
+     "id": "13952871492",
+     "rating": 5,
+     "title": "운동점수 별로에요ㅠ",
+     "content": "컨디션 안좋을땐 무게 적게 할수도 있는건데.. 꾸준히 운동을 하는게 중요한 거 아닐까요? 분석점수 좋은데, 전처럼 전체분석이 메인탭으로 있던지 카톡 친구/소식 탭 처럼 바뀌었으면 좋겠네요.",
+     "version": "3.187.1",
+     "date": "2026-04-13T01:31:31-07:00"
+    },
+    {
+     "id": "13950247431",
+     "rating": 3,
+     "title": "구독해놓고 쓴적이 없어서 환불받고 싶어요",
+     "content": "구독해놓고 쓴적이 없어서 환불받고 싶어요",
+     "version": "3.185.1",
+     "date": "2026-04-12T07:17:51-07:00"
+    },
+    {
+     "id": "13949659609",
+     "rating": 1,
+     "title": "쓰레기어플",
+     "content": "쓰면 쓸수록 열받음\n초기화되고\n운동 추천도 제대로 안되고 짜증남",
+     "version": "3.185.1",
+     "date": "2026-04-12T03:48:22-07:00"
+    },
+    {
+     "id": "13944645257",
+     "rating": 1,
+     "title": "덧셈도 제대로 못함",
+     "content": "운동마다 지난 기록 살피는 편인데 총중량 이상해서 봤더니 일자별 운동별 총중량 다틀려있음. 무슨 앱이 덧셈도 다틀리나요?",
+     "version": "3.185.1",
+     "date": "2026-04-10T17:36:49-07:00"
+    },
+    {
+     "id": "13939196060",
+     "rating": 3,
+     "title": "사족이 넘 많음",
+     "content": "운동법을 알려줘서 좋긴한데 조작법이 어려움 무게수 수정하면 카운트를 처음부터 다시 셈 \n쉬는시간은 원하는대로 설정 못함 30초 아니면 1분임",
+     "version": "3.185.1",
+     "date": "2026-04-09T05:58:58-07:00"
+    },
+    {
+     "id": "13934267770",
+     "rating": 4,
+     "title": "아쉬운게 많긴하지만.. 좋았드",
+     "content": "일년전 운동 시작하면서 카운트, 운동방법 같은거 알려줄 어플 찾다가 구독까지 하면서 썼네요. 완전 만족했으면 좋았을텐데 중간중간 어플 개선좀 해달라고 메일도 보내보고 살짝씩 바뀐 어플보면서 그래도 주기적으로 뭔가 하긴하나보다 싶어서 그럭저럭 사용했습니다. 다만 건의했던 부분을 다음 업데이트때 반영하겠다는 말은 했지만 딱히 반영도 안됐고 여전한거 보면 저 처럼 어플 개선을 요구하는 사람들이 꽤나 있을거라, 그래서 다 반영하기 어려우니 늦어질거라 생각합니다. 그게 일년됐고 결국 고쳐지는걸 못보고 구독은 종료하게 돼서 아쉽네요. 다음에 또 사용할지 모르겠지만 그때는 이보다 더 좋은 어플이 되어있길 바랍니다.",
+     "version": "3.184.7",
+     "date": "2026-04-07T19:40:51-07:00"
+    },
+    {
+     "id": "13924648452",
+     "rating": 5,
+     "title": "ㅋㅋㅋㅋㅋㅋㅋ 계속 꺼지노 ㅋㅋㅋ",
+     "content": "바이브 코딩으로 탄생한 오류 범벅 앱. 환불 부탁.",
+     "version": "3.182.5",
+     "date": "2026-04-05T03:04:24-07:00"
+    },
+    {
+     "id": "13921504929",
+     "rating": 4,
+     "title": "환불",
+     "content": "결제하고 한 번도 안썼는데 환불 가능한가요…",
+     "version": "3.182.5",
+     "date": "2026-04-04T06:06:27-07:00"
+    },
+    {
+     "id": "13920678632",
+     "rating": 3,
+     "title": "초기화되는거 좀 어떻게 개선했으면",
+     "content": "다 좋은데.. 유산소같은 긴 운동하다보면 보통 유튜브나 다른거 보고 오짆아요. 그때마다 앞에했던 운동까지 싹다 초기화되서 할맛없어지게 만드네요.",
+     "version": "3.182.5",
+     "date": "2026-04-04T00:30:05-07:00"
+    },
+    {
+     "id": "13902652124",
+     "rating": 4,
+     "title": "헬스",
+     "content": "도움된다",
+     "version": "3.181.1",
+     "date": "2026-03-30T01:16:32-07:00"
+    },
+    {
+     "id": "13895832567",
+     "rating": 1,
+     "title": "음성코치 소리 안들려요",
+     "content": "왜이러죠",
+     "version": "3.181.1",
+     "date": "2026-03-28T04:17:52-07:00"
+    },
+    {
+     "id": "13894785310",
+     "rating": 5,
+     "title": "요즘 끝짱나게 운동중",
+     "content": "구독 하고 열심히 따라 하는 중. 내가 내키는 대로 하는 것 보다  코치가 있으니 너무 너무 좋음. 누군가 알아서 무게 횟수 종목을 맞게 시켜주는 느낌",
+     "version": "3.181.1",
+     "date": "2026-03-27T20:06:22-07:00"
+    },
+    {
+     "id": "13881556849",
+     "rating": 1,
+     "title": "ai코칭 휴식시간/세트 자동넘기기 못없애나요?",
+     "content": "난 준비도 안됐는데 앱 혼자 운동하고 앉았음",
+     "version": "3.178.1",
+     "date": "2026-03-24T04:09:50-07:00"
+    },
+    {
+     "id": "13881376821",
+     "rating": 4,
+     "title": "연간 결제 환불에대해",
+     "content": "연간결제를 하고 환불을 신청했는데 환불됨이라고 되어는 있지만 이번달에 결제가 완료된 상태입니다 취소가 안되는듯 한데 조취좀 부탁드릴수 있을까요",
+     "version": "3.178.1",
+     "date": "2026-03-24T02:50:11-07:00"
+    },
+    {
+     "id": "13877595871",
+     "rating": 5,
+     "title": "초보자에게도 친절한 앱, 빠른 피드백 속도",
+     "content": "헬스 초보자라면 무조건 추천하고 싶은 앱입니다! 호흡법부터 준비 자세, 운동 동작, 카운팅까지 세세하게 챙겨줘서 혼자 운동할 때 정말 큰 도움이 돼요. 기록 확인도 직관적이고, 무엇보다 인바디와 애플 헬스랑 연동이 매끄럽게 잘 되어서 사용자 경험이 정말 쾌적합니다.\n최근 업데이트 이후 음성 코치 기능이 작동하지 않는 오류가 있어 문의 메일을 보냈는데, 밤늦은 시간임에도 바로 답장을 주셔서 놀랐습니다. 심지어 주말이었는데도 불구하고 하루 만에 오류가 완벽히 해결되었더라고요.\n기술적인 문제는 언제든 발생할 수 있지만, 이렇게까지 빠르고 책임감 있게 대처해 주실 줄은 몰랐습니다. 기대 이상의 서비스에 정말 감사한 마음이 들 정도로 깔끔하게 해결해 주셨어요. 신뢰가 확 생겨서 앞으로도 기분 좋게 쭉 이용할 예정입니다. 좋은 앱 만들어 주셔서 감사합니다!",
+     "version": "3.177.3",
+     "date": "2026-03-22T23:16:04-07:00"
+    },
+    {
+     "id": "13877451060",
+     "rating": 5,
+     "title": "Good app",
+     "content": "Good app",
+     "version": "3.177.3",
+     "date": "2026-03-22T21:50:59-07:00"
+    },
+    {
+     "id": "13873409463",
+     "rating": 1,
+     "title": "실행안댐 ㅋㅋㅋㅋㅋㅋ",
+     "content": "다른어플로 가셈 ㅋㅋㅋ",
+     "version": "3.177.3",
+     "date": "2026-03-21T18:05:39-07:00"
+    },
+    {
+     "id": "13869361097",
+     "rating": 2,
+     "title": "다운로드가 안돼요",
+     "content": "지불방법을 등롣하래서 했는데도 다운로드가 안되네요 이유가 뭘까요",
+     "version": "3.177.3",
+     "date": "2026-03-20T14:49:45-07:00"
+    },
+    {
+     "id": "13864345545",
+     "rating": 1,
+     "title": "앱오류",
+     "content": "연결에 문제가 있다고 앱 아예 실행 안되는데 왜이러는건가요 오늘 업데이트랑 연관있나요",
+     "version": "3.177.3",
+     "date": "2026-03-19T05:29:48-07:00"
+    },
+    {
+     "id": "13860330843",
+     "rating": 1,
+     "title": "업데이트 해도 오류 반복",
+     "content": "추천운동 표시 안됨 오류로 인해 재로그인, 앱 재실행, 재설치, 업데이트 다 해봤는데 계속 안되네요! 운동 플랜 재설정과 프리미엄 쓰라는 광고만 무한 반복 됩니다 ㅠㅠ",
+     "version": "3.176.1",
+     "date": "2026-03-18T01:02:35-07:00"
+    },
+    {
+     "id": "13860284704",
+     "rating": 1,
+     "title": "프리미엄 환불/사용",
+     "content": "메일도 안 읽고 전화도 안받으시네요,빠른 조치 부탁드립니다!!!!!",
+     "version": "3.176.1",
+     "date": "2026-03-18T00:37:22-07:00"
+    },
+    {
+     "id": "13860203409",
+     "rating": 4,
+     "title": "따라하기가 쉬워요!",
+     "content": "보기기 쉽고 자막도 추가했으면 좋겠어요",
+     "version": "3.176.1",
+     "date": "2026-03-17T23:52:13-07:00"
+    },
+    {
+     "id": "13856532936",
+     "rating": 2,
+     "title": "1년 구독 환불",
+     "content": "회산하라는 메일로 저번주에 보냈는데 아직도 조치가 없네요. 빨리 조치해주세요",
+     "version": "3.175.1",
+     "date": "2026-03-16T21:41:34-07:00"
+    },
+    {
+     "id": "13852914318",
+     "rating": 5,
+     "title": "결제취소해주세요",
+     "content": "안쓴지\n오래됬는데\n자동결제가 되버렸네요",
+     "version": "3.175.1",
+     "date": "2026-03-15T19:51:53-07:00"
+    },
+    {
+     "id": "13850359063",
+     "rating": 1,
+     "title": "버그가 너무 심해요",
+     "content": "운동 시작하고 시간은 가는데 음성도 안나오고 애니메이션 재생도 안되고 그냥 시간만 가고 준비시간도 쓸데없이 너무 김 그리고 \n홈짐으로 선택해서 하는데 선택하지도 않은 스텝박스 이용하라그러고 덤벨은 몇개있는지 선택하는게 없는데 5kg짜리 두개 있어서 5kg 선택하면 양쪽 합산 5kg 들고 하는 운동 나오고 10kg 선택하면 10kg짜리 한개 들고 하는 운동 나오고 지멋대로임 제대로 되지도 않는걸 돈받아먹으려했다는게 괘씸해서 걍 삭제함",
+     "version": "3.175.1",
+     "date": "2026-03-15T03:58:27-07:00"
+    },
+    {
+     "id": "13845598698",
+     "rating": 2,
+     "title": "음성코치가 안되네여",
+     "content": "아이폰17, ios랑 앱이랑 최신 버젼입니다. 오늘 앱 실행시키니 음성코치가 안되네여",
+     "version": "3.175.1",
+     "date": "2026-03-13T18:49:57-07:00"
+    },
+    {
+     "id": "13836447937",
+     "rating": 3,
+     "title": "임시저장 좀 제방",
+     "content": "다 좋은데 임시저장좀…;;; 뭐 운동 하면서 매번 폰 볼수도 없고 잠깐 놓치면 기록해놨던거 다 날아가있네 개빡침",
+     "version": "3.171.1",
+     "date": "2026-03-11T04:00:48-07:00"
+    },
+    {
+     "id": "13836399155",
+     "rating": 5,
+     "title": "환불 확인부탁드립니다.",
+     "content": "깔아서 결제 후 운동프로그램 내용을 보니 제가 생각했던것과 달라 10분 뒤 구독취소 했는데 아직 환불이 되지 않았습니다.",
+     "version": "3.171.1",
+     "date": "2026-03-11T03:39:04-07:00"
+    },
+    {
+     "id": "13832946777",
+     "rating": 1,
+     "title": "실행조차 안됨",
+     "content": "등록도 안되고, 팅긴 후에 재접속하면 연결이 안된다고 하고. 사용 할 수 가 없는 어플임",
+     "version": "3.171.1",
+     "date": "2026-03-10T02:44:12-07:00"
+    },
+    {
+     "id": "13829335048",
+     "rating": 3,
+     "title": "장단점이 분명한",
+     "content": "막상 하려는 운동기구가 어디있는지 모름, 눈앞에 있는 기구 하고싶어서 찾으면 동영상 준비안됨.\n다 업로드 되면 사용하게 하는편이 나을듯.무용지물임.\n카운트 스피드나 무게 수정하는 방법이 더 쉽다면 좋겠음.",
+     "version": "3.171.1",
+     "date": "2026-03-09T00:05:38-07:00"
+    },
+    {
+     "id": "13826008206",
+     "rating": 5,
+     "title": "3분 결제를 놓쳤는데",
+     "content": "플랜핏 1년 구독이 끝나는 시점에서 3분 프로모션 결제를\n놓쳤는데 앞으로 프로모션 이벤트 등 할인 구매 기회가 있을지요?",
+     "version": "3.171.1",
+     "date": "2026-03-08T00:08:02-07:00"
+    },
+    {
+     "id": "13822282891",
+     "rating": 5,
+     "title": "굳",
+     "content": "왠만하면 리뷰 안쓰는데 헬린이일때 정말 잘써서 쓰네요",
+     "version": "3.171.1",
+     "date": "2026-03-06T23:18:49-07:00"
+    },
+    {
+     "id": "13818636466",
+     "rating": 1,
+     "title": "운동예상시간",
+     "content": "왜 사라졌나요???",
+     "version": "3.171.1",
+     "date": "2026-03-05T21:53:49-07:00"
+    },
+    {
+     "id": "13794571248",
+     "rating": 5,
+     "title": "다 좋은데..!",
+     "content": "헬린이로서 잘 사용하고 있는데 파운드와 킬로그램을 혼용해서 사용할 시 무게 오류가 있는 것 같습니다🥲🥲",
+     "version": "3.170.3",
+     "date": "2026-02-27T04:02:17-07:00"
+    },
+    {
+     "id": "13791089139",
+     "rating": 1,
+     "title": "몇달째 안고쳐주시네요 왜이렇게 느려졌죠",
+     "content": "몇 달 된 증상이지만 업데이트 되겠거니 참았습니다 근데 화면 전환된 뒤 버튼 하나 누르면 반응까지 3초 이상 걸리는게 정상인가요? 운동하다가 갯수 수정하려고 해도, 나와서 운동 순서 수정하려고 해도 답답해서 못쓰겠습니다. 누가 어떻게 개발하고 관리하는건지 궁금할 정도로 버튼 하나 눌러서 바로 반응하는게 그렇게 어려울 패치인가요",
+     "version": "3.170.3",
+     "date": "2026-02-26T04:43:55-07:00"
+    },
+    {
+     "id": "13787800122",
+     "rating": 1,
+     "title": "대체 왜",
+     "content": "분명 start 7 days free trial 눌렀는데 왜 결제 된 거냐 이해할 수가 없네..",
+     "version": "3.169.8",
+     "date": "2026-02-25T06:50:36-07:00"
+    },
+    {
+     "id": "13786959081",
+     "rating": 1,
+     "title": "쓰레기",
+     "content": "먼 한 세트 갔다오면 어픙 리셋되어있네요 ㅋㅋ 진짜 개같음",
+     "version": "3.169.8",
+     "date": "2026-02-25T01:59:51-07:00"
+    },
+    {
+     "id": "13785456628",
+     "rating": 5,
+     "title": "구독 환불 요청",
+     "content": "잘 안쓰게 되어 구독해지한다는게 오늘 돈이 빠져나갔네요. 환불 부탁드립니다.",
+     "version": "3.169.8",
+     "date": "2026-02-24T14:37:34-07:00"
+    },
+    {
+     "id": "13783075046",
+     "rating": 1,
+     "title": "운동 중 휴식 종료 알람이 안 와요",
+     "content": "ㅈㄱㄴ",
+     "version": "3.169.8",
+     "date": "2026-02-23T22:49:58-07:00"
+    },
+    {
+     "id": "13772066232",
+     "rating": 3,
+     "title": "유료 결제까지 했는데 UI가 너무 불편합니다.",
+     "content": "처음엔 익숙치 않아서 그런거겠지 했는데 기능이나 UI등 여전히 불편한 것들이 많아요. \n\n1. 루틴 저장/관리 기능 부족\n헬스장 가기 전에 여러 루틴을 미리 만들어두고 싶은데 지금은 제가 만든 루틴을 리스트로 저장해둘 수도, 정리해둘 수도 없습니다. 예전에 했던 루틴만 불러올 수 있을 뿐이라 초보자인 저에겐 불편합니다.\n\n2. 메인 화면 커스텀 불가\n제가 직접 만든 루틴보다 AI 추천 루틴이 메인에 고정되어 있어서 정작 제가 쓰고 싶은 루틴을 빠르게 접근하기가 힘들어요. 차라리 메인 화면에 ‘내 루틴(퍼스널 루틴)’ 섹션을 하나 만들어 주시면 좋겠습니다. 안되면 마이페이지에서라도 볼 수 만들어주면 좋겠어요. 프로필에 있는 SNS같은 피드나 커뮤니티 기능보다 이것들이 메인이 되어야할 것 같습니다. \n\n3. 운동 댓글 접근성 부족\n운동을 하기 전에 루틴 내부에서 운동 댓글을 확인하고 싶은데, 루틴을 저장하는 기능이 없다 보니 댓글을 보려면 운동을 일일이 검색해서 들어가야 합니다. 이건 너무 비효율적이에요.\n\n4. 운동 기록 이미지 수정 불가\n운동 기록 사진으로 하려했다가 기록으로 잘못 했는데 수정도 안되고.. \n\n기능 자체는 좋다고 생각하지만, 전반적으로 초보자에게 매우 비친절한 UI라 사용할 때마다 불편함이 커집니다.\n\n앞으로 루틴 저장 기능, 메인 커스텀, 댓글 접근성 같은 기본적인 UX 개선이 꼭 반영되면 좋겠습니다.",
+     "version": "3.169.8",
+     "date": "2026-02-20T21:08:48-07:00"
+    },
+    {
+     "id": "13771781666",
+     "rating": 5,
+     "title": "자동저장기능",
+     "content": "운동을 하면서 기록 하다 보면 운동 중에 다른 앱을 들어가보고 타이머도 쓰고 합니다. 그렇게 하다보면 어쩔 때 오늘 루틴 기록해둔 게 날아가서 다시 기억해내 작성해야할 때가 있습니다. 실시간으로 운동기록을 작성할 때 자동저장 기능이 있으면 편할 것 같습니다.",
+     "version": "3.169.8",
+     "date": "2026-02-20T19:01:13-07:00"
+    },
+    {
+     "id": "13768506705",
+     "rating": 1,
+     "title": "정말 가성비 떨어지는 앱",
+     "content": "1년 구독 중입니다. 대체 코어,유산소를 하는 날은 왜 유산소만 추천이 되나요? 인클라인 벤치는 설명에 30도,45도,60도 모두 혼재되어 있는 거도 이해가 안가고 오늘 운동한 칼로리가 3만이 넘는 기이한 오류도 있는 오류 투성이앱입니다. QA 안하고 앱 배포 하시나요? 반년 남았으나 다른 앱으로 갈아탑니다",
+     "version": "3.169.8",
+     "date": "2026-02-19T21:01:06-07:00"
+    },
+    {
+     "id": "13761374863",
+     "rating": 1,
+     "title": "앱이 갈수록 퇴보하네요",
+     "content": "휴식시간 진동 알람도 안오고... 횟수 바꿀때 완료버튼도 사라지고...",
+     "version": "3.168.2",
+     "date": "2026-02-17T20:41:38-07:00"
+    },
+    {
+     "id": "13751193279",
+     "rating": 4,
+     "title": "좋아요 근데",
+     "content": "좀 더 구체적으로 사용법을 알려주면 더 좋을 것 같아요",
+     "version": "3.168.2",
+     "date": "2026-02-15T01:08:12-07:00"
+    },
+    {
+     "id": "13744036712",
+     "rating": 5,
+     "title": "잘 사용하고 있습니다.",
+     "content": "어플 깔끔하고 좋습니다 다니는 헬스장을 변경할때에는 어떻게 변경 해야하나요?",
+     "version": "3.168.2",
+     "date": "2026-02-13T01:45:59-07:00"
+    },
+    {
+     "id": "13743829712",
+     "rating": 1,
+     "title": "메모 사라짐",
+     "content": "제 느낌인 줄 알았는데 실제로 적어놓은 메모가 몇개씩 사라지네요..",
+     "version": "3.168.2",
+     "date": "2026-02-13T00:05:22-07:00"
+    },
+    {
+     "id": "13737493208",
+     "rating": 4,
+     "title": "메모한 게 운동화면에서 바로 보였으면 합니다",
+     "content": "운동 자세랑 포인트를 메모에 기록해두는데, 음성 가이드 켠 상태에서도\n 메모가 화면에 떴으면 좋겠어요 아니면 사진 넘기듯이 옆으로 넘기면 메모를 볼 수 있게 하는 것도 좋을 것 같네요",
+     "version": "3.168.2",
+     "date": "2026-02-11T04:57:17-07:00"
+    },
+    {
+     "id": "13736511543",
+     "rating": 1,
+     "title": "스트레칭이며 대채운동도 사라지고",
+     "content": "접속두 안되더니 이젠 스트레칭 대체우동 전부다 없어지고 제대로 되는게 없는데",
+     "version": "3.168.2",
+     "date": "2026-02-10T21:36:55-07:00"
+    },
+    {
+     "id": "13736465947",
+     "rating": 1,
+     "title": "버그점 고쳐요 진짜",
+     "content": "평소에 렉도 많은데 방금 앱도 안켜짐.. 쓸데없는 기능 말고 버그좀 안나게\n해주세요",
+     "version": "3.168.2",
+     "date": "2026-02-10T21:13:52-07:00"
+    },
+    {
+     "id": "13736460422",
+     "rating": 1,
+     "title": "결제 했는데 자꾸 터져서 돈아까움",
+     "content": "안이 나 운동 해야 되는데 끝나고 다시 기록해야 하면 이걸 왜쓰죠?",
+     "version": "3.168.2",
+     "date": "2026-02-10T21:11:08-07:00"
+    },
+    {
+     "id": "13736452571",
+     "rating": 5,
+     "title": ".",
+     "content": ".",
+     "version": "3.168.2",
+     "date": "2026-02-10T21:07:20-07:00"
+    },
+    {
+     "id": "13736388249",
+     "rating": 1,
+     "title": "오프라인 연결상태 오류",
+     "content": "현재 한달?좀 넘게 사용하고있는데 자꾸 오프라인 연결상태 불량이라고 오류 뜨네요.현재 데이터 무제한 사용하고 헬스장 신호도 잘 뜨는데",
+     "version": "3.168.2",
+     "date": "2026-02-10T20:35:57-07:00"
+    },
+    {
+     "id": "13736383968",
+     "rating": 5,
+     "title": "오프라인상태",
+     "content": "데이터 정상작동중인데 자꾸 오프라인상태라고 오류로 실행이안되네요\n앱을 삭제했다가 다시 깔았는데도 이러는데 왜이러는건가요?",
+     "version": "3.168.2",
+     "date": "2026-02-10T20:33:57-07:00"
+    },
+    {
+     "id": "13736382189",
+     "rating": 5,
+     "title": "오프라인",
+     "content": "오프라인 상태로 앱 접속이 안됩니다",
+     "version": "3.168.2",
+     "date": "2026-02-10T20:33:06-07:00"
+    },
+    {
+     "id": "13736372430",
+     "rating": 5,
+     "title": "진심 몇년째 쓰는 어플이라",
+     "content": "진심 몇년째 쓰는 어플이라 그냥 계속 쓰고싶은데 오류로 안켜지는게 일년에 두세번은 있는듯 운동할라고 딱 옷갈아입고 킬라는데 오류떠서 어플 안켜지면 진짜 개좆같음 제발 그냥 좀 쓰게해주세여 별개지랄 씨잘데기없는 기능추가한다고 오류뜨게하지말고",
+     "version": "3.168.2",
+     "date": "2026-02-10T20:28:25-07:00"
+    },
+    {
+     "id": "13736370401",
+     "rating": 5,
+     "title": "계속 오프라인상태로 떠요",
+     "content": "잘쓰고 있는데 왜이러나요 ㅠㅠ?",
+     "version": "3.168.2",
+     "date": "2026-02-10T20:27:26-07:00"
+    },
+    {
+     "id": "13736367140",
+     "rating": 1,
+     "title": "유료회원인데 자꾸 오프라인이라고 안돼요",
+     "content": "유료 회원인데 앱이 안열립니다. 해결해주세요...",
+     "version": "3.168.2",
+     "date": "2026-02-10T20:25:54-07:00"
+    },
+    {
+     "id": "13736361739",
+     "rating": 3,
+     "title": "연결상태가 이상해요",
+     "content": "데이터랑 와이파이 다 연결되어있는데 오프라인상태래요",
+     "version": "3.168.2",
+     "date": "2026-02-10T20:23:22-07:00"
+    },
+    {
+     "id": "13736346545",
+     "rating": 5,
+     "title": "갑자기 접속이 안되는데여",
+     "content": "오프라인 상태라고 하고 접속이 안되네요",
+     "version": "3.168.2",
+     "date": "2026-02-10T20:16:12-07:00"
+    },
+    {
+     "id": "13736339404",
+     "rating": 1,
+     "title": "앱 안켜짐",
+     "content": "오프라인 상태라며 안켜짐",
+     "version": "3.168.2",
+     "date": "2026-02-10T20:12:50-07:00"
+    },
+    {
+     "id": "13736331424",
+     "rating": 1,
+     "title": "갑자기 오프라인이라고 접근 안됨",
+     "content": "갑자기 앱 켜려고 하니까 오프라인이라고 에러 뜨면서 접근이 아얘 안되는데요; 아니 아무것도 안했구 심지어 다른 앱들은 다 잘만 켜져요... 돈내고 하는데.. 이렇게 앱 접근 안되는거 만큼은 보상해줘야 하는거 아닌가요\n다시 지우고 깔아도 봄 ^^ 아 진짴ㅋㅋㅋㅋㅋ 열잗네",
+     "version": "3.168.2",
+     "date": "2026-02-10T20:09:11-07:00"
+    },
+    {
+     "id": "13736329266",
+     "rating": 1,
+     "title": "왜 계속 오프라인 상태라 뜨나요?? 와이파이 데이터 재다운로드까지 했는데 서비스 점검중인건가요?",
+     "content": "왜 안들어가질까요. 빨리 답변주세요 운동 가야하는데",
+     "version": "3.168.2",
+     "date": "2026-02-10T20:08:09-07:00"
+    },
+    {
+     "id": "13736326646",
+     "rating": 4,
+     "title": "자꾸 오프라인 상태라는데",
+     "content": "오프라인 상태라고 뜨면서 앱 접속이 안됩니다\n앱 셀룰러도 허용되어있고\n현재 사파리포함 온라인 접속은 잘 됩니다\n무슨 일 있나요?",
+     "version": "3.168.2",
+     "date": "2026-02-10T20:06:57-07:00"
+    },
+    {
+     "id": "13736315590",
+     "rating": 5,
+     "title": "앱 접속안됨",
+     "content": "최근 구독 1년연장까지했는데 오프라인상태라고 접속이 안됩니다",
+     "version": "3.168.2",
+     "date": "2026-02-10T20:01:51-07:00"
+    },
+    {
+     "id": "13736313701",
+     "rating": 5,
+     "title": "오프라인 오류",
+     "content": "오프라인상태라고 계속 안되는데 이거 왜이런건가요? 다른 유튜브나 이런건 다 되는데\n\n삭제후 재설치해도 안되고 핸드폰 껐다켜도 안되네요",
+     "version": "3.168.2",
+     "date": "2026-02-10T20:00:59-07:00"
+    },
+    {
+     "id": "13736312745",
+     "rating": 5,
+     "title": "접속오류",
+     "content": "지금 데이터 켜있는데 오프라인이라고 접속이 안되는 상황이에요.",
+     "version": "3.168.2",
+     "date": "2026-02-10T20:00:33-07:00"
+    },
+    {
+     "id": "13736311577",
+     "rating": 5,
+     "title": "좋긴한데",
+     "content": "자잘한 오류 너무 많고 느리고 오늘은 접속자체가 안되네요 네트워크 오류라는데 다른앱은 문제 없어요 안고쳐지면 조만간 갈아탈듯",
+     "version": "3.168.2",
+     "date": "2026-02-10T20:00:01-07:00"
+    },
+    {
+     "id": "13736309425",
+     "rating": 5,
+     "title": "오류 열받네요",
+     "content": "어플 자체가 되게 만족스러워서 잘 쓰고있었는데 갑자기 어플이 안들어가집니다 오프라인상태라고 뜨는데 할수있는 수단을 다 해봐도 안됩니다 오류 수정해주세요 서버 터진건가요 ?",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:59:02-07:00"
+    },
+    {
+     "id": "13736308714",
+     "rating": 5,
+     "title": "오프라인상태라 연결상태 확인하라는데",
+     "content": "접속이안되는데 확인 부탁드립미다",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:58:42-07:00"
+    },
+    {
+     "id": "13736307720",
+     "rating": 5,
+     "title": "오프라인으로 뜨는데",
+     "content": "지금 접속이 안돼네요 지웠다 다시 깔아도 똑같고.. 헬린이는 이거 없으면 운동 못해요ㅠㅠㅜ",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:58:16-07:00"
+    },
+    {
+     "id": "13736295790",
+     "rating": 1,
+     "title": "오프라인상태입니다",
+     "content": "라고 나오면서 앱실행이안됨 운동해야되는데 갈아탈때가 된건가",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:52:52-07:00"
+    },
+    {
+     "id": "13736294189",
+     "rating": 5,
+     "title": "갑자기 어플이안열려요. 오프라인상태라고하고 어플이 닫히네요",
+     "content": "오프라인상태라고 연결상태를 확인하라고뜨네요",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:52:09-07:00"
+    },
+    {
+     "id": "13736292299",
+     "rating": 5,
+     "title": "잘쓰다가 갑자기 접속이 안되네요",
+     "content": "오프라인 상태입니다라는 오류 메세지만 나와요. 잔버그는 그러려니하는데 어플을 못켜는건 좀",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:51:19-07:00"
+    },
+    {
+     "id": "13736288273",
+     "rating": 2,
+     "title": "오프라인 오류",
+     "content": "인터넷 연결이 안된다면거 작동을 안해요..\n\n인터넷이 안되면 전 이 리뷰를 어떻게 남기는걸까요…ㅠㅠ",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:49:32-07:00"
+    },
+    {
+     "id": "13736285381",
+     "rating": 1,
+     "title": "갑자기 연결 상태 문제로 접속 불가능",
+     "content": "데이터 잘 연결되어 있는데 이 앱만 연결 상태 문제로 접속이 안되네요;\n그래서 실제로 연결 안되게 데이터 끄고 접속해봤는데 화면이 다르더라구요 그리고 데이터 켰더니 처음 그 화면으로 나타나더니 접속이 아예 안됩니다. \n진짜 연결 상태 문제로 접속이 안되는 게 아니라는 거겠죠?\n빨리 고쳐주시던가 점검하시죠??",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:48:14-07:00"
+    },
+    {
+     "id": "13736284626",
+     "rating": 5,
+     "title": "에러확인요청",
+     "content": "잘 쓰고있었는데 인터넷 되는 상황에서도 오프라인이라고 하네요 확인 부탁드립니다",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:47:54-07:00"
+    },
+    {
+     "id": "13736281685",
+     "rating": 1,
+     "title": "오류가 너무 많아요.",
+     "content": "무료 버전은 기능이 부족해 연간 결제해서 유료 버전으로 사용하고 있습니다.\n작은 금액이 아닌데도 불구하고 오류가 너무 많습니다.\n\n1. 메모 내용 초기화\n- 운동별로 메모해두었던 내용이 다음날이면 초기화되는 경우가 일주일에 3번은 발생합니다.\n\n2. 이전 운동 기록 연동 불가\n- 직전 운동 기록 그대로 무게와 세트수를 설정해놔도 연동이 안되어 그보다 훨씬 전에 했던 무게와 세트수로 설정되는 경우가 많습니다.\n\n3. 어플 튕김 현상\n- 운동 중에 어플이 튕기거나 카운팅 도중 멈추는\n현상이 하루에도 몇번씩 발생합니다. 사용 기종은 아이폰 16 프로 입니다.\n\n4. 접속 불가 현상\n- 오늘은 헬스장 와서 어플을 키니 연결이 불가하다고 한시간 째 어플 접속이 안 됩니다. 휴대폰을 껐다 켜도 안 되고 인터넷과 다른 어플들은 문제가 없는데 이 어플만 접속이 안 됩니다.\n\n사용하면서 위에 작성한 문제 말고도 수도 없이 많은 문제가 매일 발생하는데 개선이 안 되고 있습니다. 환불 절차가 더 복잡할 것 같아 환불 요청은 드리지 않겠지만, 유료 버전 구독하실 분들은 참고하세요.",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:46:35-07:00"
+    },
+    {
+     "id": "13736274660",
+     "rating": 2,
+     "title": "계속 오프라인이라고 뜨네요",
+     "content": "폰 껏다켜도 와이파이 잡아도 계속 오프라인이라고 뜨네요;;",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:43:26-07:00"
+    },
+    {
+     "id": "13736265179",
+     "rating": 3,
+     "title": "오프라인 상태 오류",
+     "content": "와이파이 빵빵하고 어제까지 잘 됐는데 갑자기 오늘 운동하려니 오프라인상태라고 연결상태 확인하라고 뜨고 안들어가져요.. 지우고 다시깔아보기도하고 핸드폰 재부팅도 해봤는데 다 안됩니다",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:39:12-07:00"
+    },
+    {
+     "id": "13736254990",
+     "rating": 1,
+     "title": "오프라인이라고 연결안됨",
+     "content": "와이파이랑 데이터 다되는데 계속 연결이 안된다고뜨네요",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:34:40-07:00"
+    },
+    {
+     "id": "13736254358",
+     "rating": 5,
+     "title": "왜 접속이 안되나요?",
+     "content": "오프라인상태라고만 뜨고 접속이 안돼요",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:34:24-07:00"
+    },
+    {
+     "id": "13736252595",
+     "rating": 2,
+     "title": "잘 이용하고 있는데요",
+     "content": "왜 오프라인 상태입니다 라고 뜨고 접속이 안되죠?.. 몇번이고 껐다켰고 데이터 연결 상태도 확인했습니다. 또한 앱도 재설치 했는데 지금 접속이 안되네요ㅠ",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:33:36-07:00"
+    },
+    {
+     "id": "13736252421",
+     "rating": 1,
+     "title": "왜 자꾸 오프라인이라거 안들어가짐?",
+     "content": "운동대체할라니까 서버오류라고 연결안되잇다고 튕기고 어플 안켜짐",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:33:31-07:00"
+    },
+    {
+     "id": "13736251727",
+     "rating": 2,
+     "title": "어플 안 열림",
+     "content": "어플 들어가면 오프라인 상태(연결 상태 확인) 이라고 뜨고 어플이 안열려요 지웠다가 다시 깔아도 계속 뜨네요 어플 사용이 어려워요",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:33:13-07:00"
+    },
+    {
+     "id": "13736239080",
+     "rating": 1,
+     "title": "설마 외국에서 연결이 안되나요?",
+     "content": "로밍 끊고 홍콩 통신사로 연결하니까 바로 안되네요;;",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:27:46-07:00"
+    },
+    {
+     "id": "13736239036",
+     "rating": 1,
+     "title": "자꾸 오프라인이라고 작동이 안되요",
+     "content": "인터넷 연결이\n안되엇다고 하는데 뭐죠",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:27:45-07:00"
+    },
+    {
+     "id": "13736234463",
+     "rating": 5,
+     "title": "연결오류",
+     "content": "오프라인상태입니다 라는 문구로 앱 접속불가 \n왜 이러는걸까요",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:25:44-07:00"
+    },
+    {
+     "id": "13736225448",
+     "rating": 1,
+     "title": "돈아까움 툭하면 연결안됨",
+     "content": "1년치 결제하고 사용중 툭하면 연결안됨 뜨고 아예 앱 먹통\n진짜 거지같은 앱",
+     "version": "3.168.2",
+     "date": "2026-02-10T19:21:51-07:00"
+    },
+    {
+     "id": "13736142510",
+     "rating": 5,
+     "title": "사용중 오프라인 표시되며 작동안함",
+     "content": "운동중인데 오프라인이라고 뜨면서 어플이 작동 안해요. 다른 어플은 모두 작동 잘되는데 플랜핏만 안돌아가요 ㅠㅠ",
+     "version": "3.168.2",
+     "date": "2026-02-10T18:46:29-07:00"
+    },
+    {
+     "id": "13734107874",
+     "rating": 5,
+     "title": "오프라인 상태입니다.",
+     "content": "방금 연간 구독 결제했는데\n앱에서 “오프라인 상태입니다” 메시지가 뜨면서 접속이 안 됩니다.\n네트워크는 정상이고 재설치도 해봤습니다. 년간 구독 상태 중입니다. 확인 부탁드립니다.",
+     "version": "3.168.2",
+     "date": "2026-02-10T05:57:46-07:00"
+    },
+    {
+     "id": "13732636341",
+     "rating": 1,
+     "title": "초보자에게 너무 어려운운동만 추천해주네요",
+     "content": "웨이트 처음입문인데 혼자는 사용법도 모르는 운동만 계속 추천하고 몇번 다른운동 대처 눌러도 똑같이 어려운 운동뿐이네요 환불받고싶은데 가능할까여?",
+     "version": "3.168.2",
+     "date": "2026-02-09T19:06:35-07:00"
+    },
+    {
+     "id": "13732506411",
+     "rating": 5,
+     "title": "안녕하세요",
+     "content": "운동 기록용으로 항상 잘 이용하고있습니다.\n허나 제가 푸쉬데이에는 증량을 1.5키로씩 하고있는데 기록 후 저장하면 뒤에 소수점이 사라진채로 저장되더라구요..\n예:100.5 운동기록 후 저장\n후에 저장 후 확인해보면 100으로되어있음\n수정안될까요?",
+     "version": "3.168.2",
+     "date": "2026-02-09T18:12:03-07:00"
+    },
+    {
+     "id": "13721550040",
+     "rating": 1,
+     "title": "뭘 자꾸 남들을 따라잡으라고 알람을",
+     "content": "없애요 이상한 기능을 만들었어..",
+     "version": "3.168.2",
+     "date": "2026-02-06T19:26:20-07:00"
+    },
+    {
+     "id": "13719795186",
+     "rating": 5,
+     "title": "건의 사항 있어서 연락드려요",
+     "content": "새로 생긴 휘트니스피플  우먼 동묘점이 안떠서 ㅠㅠ 이거 업데이트 해주시면 안되나요? \n여기 새로 다닐려고 하는데 \n아무리 찾아도 동묘점만 안나와서 운동을 가기가 망설여져서요 ㅠ",
+     "version": "3.168.2",
+     "date": "2026-02-06T08:15:50-07:00"
+    },
+    {
+     "id": "13719059406",
+     "rating": 1,
+     "title": "정말 잘 쓰고 싶어요",
+     "content": "운동 추천이나 고를 수 있는 건 좋은데 저장기능이 없어서 너무너무너무너무 불편합니다. 피티받으면서 운동 루틴만들고 저장해서 상체 / 하체 / 컨디션에 따라 여러 루틴 저장해놓고 그날 그날 불러와서 운동하고 싶은데 이전 기록 불러오거나 그날그날 선택해야되니 시간도 오래걸리고 너무 불편해서 질 안쓰게 되요 차라리 메모장에 적어놓고 쓴적도 많아요 결제했는데 ㅠ 루틴 저장기능 + 없는 운동 커스텀으로 추가 기능 개선 해주세요 부탁드립니다",
+     "version": "3.168.2",
+     "date": "2026-02-06T04:20:16-07:00"
+    },
+    {
+     "id": "13711603550",
+     "rating": 4,
+     "title": "운동 목록에서 제거",
+     "content": "이 항목 말고도 그냥 자주 안뜨게하는 옵션을 추가해 주었으면 합니다",
+     "version": "3.162.7",
+     "date": "2026-02-04T03:45:53-07:00"
+    },
+    {
+     "id": "13707818668",
+     "rating": 3,
+     "title": "칼로리 과도측정",
+     "content": "소모칼로리가 항상 3배 넘게 나와요. 메일도 보내고 다했는데도 아직 그대로네요",
+     "version": "3.162.7",
+     "date": "2026-02-03T02:43:18-07:00"
+    },
+    {
+     "id": "13704802123",
+     "rating": 1,
+     "title": "ㅇ",
+     "content": "초보로 설정했는데 초보가 하기 어려운 운동만 하라하네요",
+     "version": "3.162.7",
+     "date": "2026-02-02T06:27:02-07:00"
+    },
+    {
+     "id": "13703764375",
+     "rating": 1,
+     "title": "구독을 취소했는데 결제가 됫습니다",
+     "content": "구독을 바로 취소했는데 결제가 됬어요;; 환불 빨리해주세요",
+     "version": "3.162.7",
+     "date": "2026-02-01T23:31:58-07:00"
+    },
+    {
+     "id": "13693125715",
+     "rating": 1,
+     "title": "구독 결제",
+     "content": "몇년전 앱 한 번 깔아서 무슨 앱인지 정도만 알아봤습니다. 갑자기 64,900원 결제가 뜨니 플랜핏이더군요. 갑자기 당황스러웠지만 구독 취소만 해놓은 상태입니다. 다시 환불 되는건가요?",
+     "version": "3.162.7",
+     "date": "2026-01-30T06:38:05-07:00"
+    },
+    {
+     "id": "13691186948",
+     "rating": 4,
+     "title": "환불",
+     "content": "환불 좀 부탁드릴게요",
+     "version": "3.159.3",
+     "date": "2026-01-29T17:48:27-07:00"
+    },
+    {
+     "id": "13691043447",
+     "rating": 5,
+     "title": "웹사이트 결제 연동 안됨",
+     "content": "선생님, 제가 이전에 너무 잘 사용해서 이번에는 웹사이트로 결제하고 어플로 들어갔습니다만, 결제에 대한 내용이 아무것도 나오지 않습니다… 사이트에서 알려주는 qr을 찍어도 앱스토어로만 연결될 뿐 아무것도 나오지 않습니다.. 한번 확인 부탁드립니다.\n\n+ 너무 신속하게 처리해주셔서 정말 감사드립니다!",
+     "version": "3.159.3",
+     "date": "2026-01-29T16:50:21-07:00"
+    },
+    {
+     "id": "13688489221",
+     "rating": 5,
+     "title": "굿",
+     "content": "운동 많이 된다",
+     "version": "3.159.3",
+     "date": "2026-01-29T01:56:58-07:00"
+    },
+    {
+     "id": "13687373913",
+     "rating": 3,
+     "title": "처음 기본 설정할 때 원하는 체중 체크 설정하려고 할 때 자꾸 나가짐",
+     "content": "자꾸 앱이 꺼져요 ㅠㅠ 오류인 건지 짜증 나네요",
+     "version": "3.159.3",
+     "date": "2026-01-28T17:37:21-07:00"
+    },
+    {
+     "id": "13683485563",
+     "rating": 3,
+     "title": "진짜 돈주고쓰는데실망임",
+     "content": "몇일 마다 버그 투성이 아니 휴식타이머나 어플들어가면 왜 노래는  멈추게 만드는거고 버스투성이",
+     "version": "3.159.3",
+     "date": "2026-01-27T17:24:25-07:00"
+    },
+    {
+     "id": "13681279041",
+     "rating": 1,
+     "title": "프리미엄 구독해있는데 자꾸 구독하라는 광고가 뜹니다",
+     "content": "프리미엄 구독해있는데 자꾸 구독하라는 광고가 뜨고, 프리미엄 기능 사용이 안됩니다. 확인 부탁 드립니다",
+     "version": "3.159.3",
+     "date": "2026-01-27T04:33:38-07:00"
+    },
+    {
+     "id": "13680468215",
+     "rating": 1,
+     "title": "사용중에 음악(애플뮤직) 꺼지는거 좀 고쳐라 제발",
+     "content": "이 버그 처음 본게 1년은 된거같은데 왜 못고치는거임.. 세트완료 누르러 갈때마다 음악 꺼짐. 멈추는게 아니라 꺼져서 음악어플 다시 들어가서 다시 재생눌러야함. 진짜 진짜 개빡쳐서 운동은 더 되네. 기본에 좀 충실하자 되도 않는 잡스런 기능 늘린다고 용량이나 늘리지말고 제발. 진짜 짜증나 죽겠다. 또 이러면 걍 갈아탈게 진짜 진짜 신경질난다.",
+     "version": "3.159.3",
+     "date": "2026-01-26T22:29:17-07:00"
+    },
+    {
+     "id": "13680442105",
+     "rating": 3,
+     "title": "ㅇ",
+     "content": "성별 여자 선택햇는데도 여자가 하기 어려운 동작들 너무 많이 넣음",
+     "version": "3.159.3",
+     "date": "2026-01-26T22:16:18-07:00"
+    },
+    {
+     "id": "13677751778",
+     "rating": 1,
+     "title": "애플워치 알람이 안옴",
+     "content": "어플 업데이트 할 때마다 쉬는 시간 끝나는 알림이 오질 않아요",
+     "version": "3.159.3",
+     "date": "2026-01-26T05:34:10-07:00"
+    },
+    {
+     "id": "13670747759",
+     "rating": 1,
+     "title": "운동 세트수",
+     "content": "운동 세트하고 세트수를 딱 맞춰서 해놨는데 day2로 넘어가고 다시 day1으로 돌아오니깐 내가 설정해놓은 세트하고 반복횟수가 초기화 되어있음 저장이 안되는거에요?",
+     "version": "3.159.3",
+     "date": "2026-01-24T08:29:03-07:00"
+    },
+    {
+     "id": "13664611939",
+     "rating": 3,
+     "title": "커스텀 플랜 문제",
+     "content": "커스텀 플랜이 세트수랑 갯수 등등을 저장할수없는건가요? 매번 할때마다 다시 설정해야해서 너무 불편하네요",
+     "version": "3.159.3",
+     "date": "2026-01-22T17:03:39-07:00"
+    },
+    {
+     "id": "13657224031",
+     "rating": 5,
+     "title": "환불요청드립니다",
+     "content": "결제를 하기는 했는데 제가 사용하기에는 어려움이 있어 바로 결제 취소를 하고 싶은데요. 우선 구독은 취소를 했는데 환불 신청은 어떻게 해야 하는지 모르겠습니다. 환붛 방법 누르면 사이트가 뜨지 않아 문의드립니다.",
+     "version": "3.158.3",
+     "date": "2026-01-20T16:33:44-07:00"
+    },
+    {
+     "id": "13651519545",
+     "rating": 5,
+     "title": "저 돈 결제하고 쓰고릿는데",
+     "content": "그 헬스장에 있는 기구가 아닌거같은데 추천에 자꾸 떠요 \n기구 업뎃좀 부탁 드립니다",
+     "version": "3.158.3",
+     "date": "2026-01-19T05:22:27-07:00"
+    },
+    {
+     "id": "13647695874",
+     "rating": 4,
+     "title": "다니는 헬스장이 없어요",
+     "content": "아파트 단지내 헬스장 이용중인데 다른 단지는 뜨는데 저희단지만\n없어요ㅠㅠ등록해주세요…그랑메종5단지입니다",
+     "version": "3.158.3",
+     "date": "2026-01-18T05:24:30-07:00"
+    },
+    {
+     "id": "13646982110",
+     "rating": 1,
+     "title": "맞춤플랜만 무한반복",
+     "content": "앱이 다음 화면으로 넘어가질 않아요\n유료 구족해서 사용하고 있는데 오히려 무료로 사용하는 지인은 오류가\n없는중!!!!!!",
+     "version": "3.158.3",
+     "date": "2026-01-18T00:59:59-07:00"
+    },
+    {
+     "id": "13645937959",
+     "rating": 4,
+     "title": "환불",
+     "content": "구독 연장 예정이 없었는데\n자동 결제가 되었습니다 \n환불 부탁드려요",
+     "version": "3.158.3",
+     "date": "2026-01-17T17:41:31-07:00"
+    },
+    {
+     "id": "13645399720",
+     "rating": 5,
+     "title": "좋아요 애플 운동 연동이 하루 전날에 기록되네요",
+     "content": "수정 부탁드려요",
+     "version": "3.158.3",
+     "date": "2026-01-17T14:11:01-07:00"
+    },
+    {
+     "id": "13639682283",
+     "rating": 5,
+     "title": "나갔다가 들어오면 운동 기록 초기화",
+     "content": "이번에 ios 업데이트 이후 표제와 같은 현상이 반복 됩니다 ㅠ 해결 부탁드립니다",
+     "version": "3.158.3",
+     "date": "2026-01-16T04:33:21-07:00"
+    },
+    {
+     "id": "13638486394",
+     "rating": 3,
+     "title": "너무 자주 팅겨서 운동한게 계속 날라가네요",
+     "content": "운동하다가 창 나가고 다시 들어가보면 갑자기 오류나면서 첫화면으로 돌아가서 그 날 운동하고 있던 기록이 다 사라져벟립니다 중요한 부분인데 개선 안되나요?",
+     "version": "3.158.3",
+     "date": "2026-01-15T19:37:46-07:00"
+    },
+    {
+     "id": "13634324140",
+     "rating": 5,
+     "title": "메모 날라가는 이슈",
+     "content": "저도 저 아래 리뷰처럼 메모 작성해두면 나중에 자꾸 삭제됩니다. 혹시 몰라 내가 기억이 잘못된건가 싶어가지고, 메모 작성하고 바로 운동완료한 후에 새 운동 시작하고 해당운동 불러왔더니 입력한게 하나도 저장 안돼있더라구요. 해결좀 부탁드려요.",
+     "version": "3.156.1",
+     "date": "2026-01-14T16:38:28-07:00"
+    },
+    {
+     "id": "13631740225",
+     "rating": 1,
+     "title": "첫날쓰고 바로 구취함",
+     "content": "뭔 밴치를 하는데 초보라고 분명히 체크했는데 35kg? 뭐 어캐듬? 다른운동들도 무게 지 맘대로 무겁게하고 뭐 운동들어갈때마다 선택하는것도 블편하네 바로 구취함",
+     "version": "3.156.1",
+     "date": "2026-01-14T01:19:06-07:00"
+    },
+    {
+     "id": "13628353104",
+     "rating": 3,
+     "title": "업데이트 이후 운동 종목 바뀔때마다 노래가 꺼져요",
+     "content": "업데이트 이후 운동 종목 바뀔때마다 노래가 꺼져요.. 제발 빨리 개선좀 해주세요..",
+     "version": "3.156.1",
+     "date": "2026-01-13T03:42:46-07:00"
+    },
+    {
+     "id": "13628081466",
+     "rating": 1,
+     "title": "환불",
+     "content": "환불해주세요 몇일 안썻어여 도움 안되요",
+     "version": "3.156.1",
+     "date": "2026-01-13T01:49:45-07:00"
+    },
+    {
+     "id": "13625086374",
+     "rating": 4,
+     "title": "다크모드가 눈이아픈사람도 있어요 라이트모드도 추가해주세요",
+     "content": "구독해서 이것저것 잘쓰고있는데 다크모드뿐이네요 다크모드가 눈에 오히려 안좋게느껴집니다",
+     "version": "3.156.1",
+     "date": "2026-01-12T06:12:53-07:00"
+    },
+    {
+     "id": "13624459800",
+     "rating": 1,
+     "title": "제발 ux 디자이너좀 고용하세요",
+     "content": "왜 자꾸 업데이트 할 때마다 사용자 경험을 박살내는건가요\n\n휴식 타이머 자동으로 시작되는건 그렇다 치는데 \n휴식타이머 설정 들어가서 타이머 자동으로 열고닫기/타이머 자동으로 시작하기 기능을 꺼도 앱 다시켜면 설정이 초기화 되어있네요.\n\n업데이트 전에 기본적인 사용성 테스트도 안거치는건지 이곳저곳 광고도 하고 앱 체급도 키우려는거 같은데 전문 ux디자이너 하나 안쓰는건지 아님 능력이 없는건지 자꾸 아쉬운 점이 한두개씩 보이네요",
+     "version": "3.156.1",
+     "date": "2026-01-12T02:28:29-07:00"
+    },
+    {
+     "id": "13623532060",
+     "rating": 5,
+     "title": "첫날",
+     "content": "초보라 시작해봤는데 따라하기 넘 좋아요",
+     "version": "3.156.1",
+     "date": "2026-01-11T19:07:17-07:00"
+    },
+    {
+     "id": "13623370503",
+     "rating": 1,
+     "title": "사용빈도없음",
+     "content": "구매 후 1회 사용 후 불필요하다고 느끼고 있습니다. \n앞으로도 사용하지 않을 거 같습니다.환불 부탁드립니다.",
+     "version": "3.156.1",
+     "date": "2026-01-11T18:03:04-07:00"
+    },
+    {
+     "id": "13614166522",
+     "rating": 3,
+     "title": "음악이 끊겨요",
+     "content": "무료로 몇달 쓰다가 이번달부터 유료구독중인데 자꾸 다음 운동으로 넘어갈때마다 새 운동화면만 넘어가면\n(홈화면 갔다가 다시 운동설명화면 가도 음악 끊김)\n음악을 강제 중단시키니까\n너무 짜증나서 돌아버리겠음",
+     "version": "3.156.1",
+     "date": "2026-01-09T11:13:57-07:00"
+    },
+    {
+     "id": "13612821732",
+     "rating": 1,
+     "title": "업데이트 이후로 이상해졌네요",
+     "content": "당분간 더 써 보고 계속 이러면 지워야 될 거 같아요\n소리 나던 것도 안나고\n휴식 시간도 이상해졌어요",
+     "version": "3.156.1",
+     "date": "2026-01-09T04:21:36-07:00"
+    },
+    {
+     "id": "13612393826",
+     "rating": 1,
+     "title": "루틴대로 운동하기 불가능한 앱",
+     "content": "운동 계획 저장, 지난 운동과 비교해서 오늘 운동 계획 조정 등 아주 기본적인 기능조차 제대로 작동하지 않고 중량 푸쉬업 무게 설정에 바벨 무게 20kg이 기본으로 표시되고, 세트간 쉬는시간은 조정하려면 좌우 스크롤이 안먹습니다. 대표적인게 이정도고 오류가 너무 많습니다. AI 추천은 비셉컬 다음 해머컬을 추천해주질 않나 매 운동마다 새로운 운동이 계석 튀어나와서 루틴대로 할 수가 없습니다",
+     "version": "3.156.1",
+     "date": "2026-01-09T01:36:15-07:00"
+    },
+    {
+     "id": "13612252166",
+     "rating": 5,
+     "title": "음악이...",
+     "content": "다음운동으로 넘어갈때 (튜토리얼이 나오면서) 음악이 계속 멈춰요 고쳐주세요",
+     "version": "3.156.1",
+     "date": "2026-01-09T00:31:31-07:00"
+    },
+    {
+     "id": "13610981941",
+     "rating": 3,
+     "title": "음성코치 최악..",
+     "content": "쉬는시간 스킵 또는 안내 스킵하면 음성코치가 3명이 다른 타이밍에 떠들고 있어요. 패턴이 망가집니다.. 운동패턴 짜주는 것도 좋고, 진짜 도움많이 되는데 이것만 빨리 해결해주셨으면 좋겠어요",
+     "version": "3.156.1",
+     "date": "2026-01-08T15:17:11-07:00"
+    },
+    {
+     "id": "13608123091",
+     "rating": 1,
+     "title": "불편한 부분 체크해도 운동에 반영 안 됨",
+     "content": "제목 그대로 아픈 부위 있어서 체크 했는데도 반영 안하고 운동 플랜 짜줘요… 무릎 아프다고 체크했는데 무게치면서 스쿼트라뇨…",
+     "version": "3.156.1",
+     "date": "2026-01-07T22:13:46-07:00"
+    },
+    {
+     "id": "13604718408",
+     "rating": 5,
+     "title": "음악이 끊어지는 업데이트",
+     "content": "업데이트 이후에 새 운동 들어가면서 배우기세트 나오면 다른앱에서 재생중이던 노래를 끊어버리네요 새로트는거 구찮아죽겠어요",
+     "version": "3.156.1",
+     "date": "2026-01-07T01:54:10-07:00"
+    },
+    {
+     "id": "13603886722",
+     "rating": 1,
+     "title": "애플워치 연동도 안되고 숫자도 지 맘대로 바뀜",
+     "content": "애플워치 연동은 최악임. 숫자 바꿔도 다시 제자리고, 워치는 첵덱플라이하는데 폰은 벤치프레스하고 완전 엉망\n\n16pro+워치 울트라2인데 기기 탓 할거냐?",
+     "version": "3.156.1",
+     "date": "2026-01-06T19:26:42-07:00"
+    },
+    {
+     "id": "13601946360",
+     "rating": 1,
+     "title": "환불요청",
+     "content": "연간 결제 후 한번도 이용을 안했습니다\n환불 부탁드립니다",
+     "version": "3.156.1",
+     "date": "2026-01-06T07:48:49-07:00"
+    },
+    {
+     "id": "13601661198",
+     "rating": 3,
+     "title": "만족스러우면서도 가장 불편한 단점",
+     "content": "이 앱 덕분에 운동을 꾸준히 잘하게되는것도 맞아서 고마운 앱이지만 일시정지나 뛰어넘기를 눌렀을시에 딜레이가 생겨서 한번 생기면 없어지질 않고 처음부터 다시 껐다가 다시 켜야합니다... 음성코칭 딜레이 중복오류좀 고쳐주세요 부탁드립니다",
+     "version": "3.156.1",
+     "date": "2026-01-06T06:20:53-07:00"
+    },
+    {
+     "id": "13600837932",
+     "rating": 4,
+     "title": "이전에 보였던 기능이 안 보여요",
+     "content": "오랜만에 운동을 다시 시작해서 들어왔는데 예전처럼 ’현재 세트에 대해 몇 회 더 할 수 있을 것 같나요?‘ 이 문구가 안 뜨네요…?\n그걸로 도움 받은 게 많았는데,,\n지금 운동 데이터가 부족해서 그런가요?\n아니면 업데이트로 없어졌거나 저한테만 안 나오는 오류인가요? \n예전부터 잘 쓰고 있었는데.. 어떻게 된 건지 모르겠습니다",
+     "version": "3.156.1",
+     "date": "2026-01-06T01:27:01-07:00"
+    },
+    {
+     "id": "13596872423",
+     "rating": 3,
+     "title": "사용법",
+     "content": "제가 결제는 했는데 사용법을 모르겠어요 어떻게 물어봐야지요?",
+     "version": "3.156.1",
+     "date": "2026-01-05T00:54:38-07:00"
+    },
+    {
+     "id": "13596025161",
+     "rating": 3,
+     "title": "소리",
+     "content": "왜 소리가 안나나요? 잘 되다가",
+     "version": "3.156.1",
+     "date": "2026-01-04T18:42:59-07:00"
+    },
+    {
+     "id": "13594188130",
+     "rating": 1,
+     "title": "휴",
+     "content": "오류 반영도 너무 늦고 업로드 시 스티커도 20년대 스티커 같은 스타일에 머물러있고 피드백 적는 기능은 왜 있는건가요 받아주지도 않을거면서.\n마음 같아서 환불하고 싶습니다. 진심.",
+     "version": "3.155.5",
+     "date": "2026-01-04T08:23:06-07:00"
+    },
+    {
+     "id": "13584370035",
+     "rating": 1,
+     "title": "어깨 수술해서 회복기간이라 어깨말고 다른운동 추천해달라고 선택했는데",
+     "content": "첫날부터 죄다 어깨쓰는 운동 추천하네여",
+     "version": "3.155.5",
+     "date": "2026-01-02T00:49:36-07:00"
+    },
+    {
+     "id": "13583654105",
+     "rating": 1,
+     "title": "무료버전 사용이 안됨",
+     "content": "유료 구독까지 고려하고 한번 써보려고 깔았는데 깔자마자 계속 프리미엄 결제 페이지만 뜨고 거기서 나갈 수 없음…",
+     "version": "3.155.5",
+     "date": "2026-01-01T20:05:22-07:00"
+    },
+    {
+     "id": "13582435421",
+     "rating": 1,
+     "title": "비현실적인 운동등",
+     "content": "사람이 아닌 움직이는 이미지로 운동을 설명해 주는데 너무 비현실적으로 운동을 알려줘요. 결제 1년치 했는데\n돈 버린 기분이에요",
+     "version": "3.155.5",
+     "date": "2026-01-01T12:59:33-07:00"
+    },
+    {
+     "id": "13579533681",
+     "rating": 5,
+     "title": "오류나 없는 운동이 너무 많음",
+     "content": "만족하면서 사용하는데 업데이트 하고 드롭 세트 끝나고 다음 운동으로 넘어가는 타이밍에 타이머가 작동 안하네여 그리고 스탠딩 체스트 프레스 및 다른 운동이 없어서 비슷한 부류의 운동으로 기록하는데 그때문에 그 운동 기록이 너무 많이 늘어남 이런거만 보완되면 최고의 운동 어플임",
+     "version": "3.155.5",
+     "date": "2025-12-31T20:05:18-07:00"
+    },
+    {
+     "id": "13579327239",
+     "rating": 1,
+     "title": "에러가 너무 많아요",
+     "content": "일단 앱 들어가면 노래끊기는건 기본이고 운동종목 교체했는데 계속 원래 운동종목으로 바뀌고 느리고 끊기고 답답해요",
+     "version": "3.155.5",
+     "date": "2025-12-31T18:46:28-07:00"
+    },
+    {
+     "id": "13568546509",
+     "rating": 5,
+     "title": "예전에 썻을땐",
+     "content": "제가 다니던 헬스장 이름이 있었는데 지금은 주소는 있는데 이름이 달라요 왜이런걸까요?ㅠㅠ",
+     "version": "3.155.5",
+     "date": "2025-12-29T03:57:47-07:00"
+    },
+    {
+     "id": "13561497296",
+     "rating": 1,
+     "title": "환불요청",
+     "content": "운동기구 사용법 알려준다고 광고하고, 헬스장 등록하니 운동기구 3개있네요..회원권 환불해주세요ㅡㅡ",
+     "version": "3.155.5",
+     "date": "2025-12-27T08:43:43-07:00"
+    },
+    {
+     "id": "13559994031",
+     "rating": 3,
+     "title": "폰바꾸고 이상해짐",
+     "content": "무료버젼으로 쓰고있긴한데 갑자기 쉬는시간 끝났다고 애플워치 알림도 안오고 핸드폰에 알림도 안뜹니다 0;00 이렇게 시간 끝난거만 표시되고 알림이 안울립니다 유료버젼 기능으로 넘어간건가요?",
+     "version": "3.155.5",
+     "date": "2025-12-26T23:54:04-07:00"
+    },
+    {
+     "id": "13559640140",
+     "rating": 1,
+     "title": "업데이트하고 개쓰레기 됐음",
+     "content": "1. 잡렉\n전체적으로 느려짐. 멈춤현상 증가, 가끔 실행 자체가 안됨\n2. 기능의 저하\n기구 사용 방법 미출력, 소모 칼로리 오류(종목을 지웠는데 높아지는 등), 운동 시작 후 초기화 되는 등\n\n아이폰13사용중",
+     "version": "3.155.5",
+     "date": "2025-12-26T21:12:41-07:00"
+    },
+    {
+     "id": "13547572774",
+     "rating": 1,
+     "title": "업데이트후 폭망",
+     "content": "업데이트 이후 느려지고 버벅대고 팅기고 최악이네요 ㅜㅜ",
+     "version": "3.155.5",
+     "date": "2025-12-23T14:03:52-07:00"
+    },
+    {
+     "id": "13544310117",
+     "rating": 1,
+     "title": ".",
+     "content": "운동시작하고 3초 카운트 왜 있는건지 모르겠고 다른 운동으로 넘기고 싶을때 현재 진행중인 종목 창을 나가고 다른 종목 창을 선택해서 들어가야 하는것도 불편합니다 그냥 스크롤을 길게 해서 다른 종목들도 볼 수 있게 하는게 훨씬 좋을거라 봅니다. 또 쉬는시간을 운동 종목 별로 설정이 가능하게 하고 고정시킬 수 있으면 더 좋겠네요.운동할 때 옆에 켜두고 사용하는데 기타 미묘하게 불편한 부분이 많네요. 기록 앱인 만큼 잡다한 효과모션은 줄이고 실용적인 기능만 있으면 좋겠습니다.",
+     "version": "3.155.5",
+     "date": "2025-12-22T17:02:28-07:00"
+    },
+    {
+     "id": "13540839409",
+     "rating": 1,
+     "title": "플랜은 하체 코어인데",
+     "content": "운동부위는 하체만 있고 뭔 플랜을 선택해도 코어만 자꾸 제외되는데 왜이러죠? 앱도 재설치 했는데 소용없네요",
+     "version": "3.155.5",
+     "date": "2025-12-21T18:42:11-07:00"
+    },
+    {
+     "id": "13530196921",
+     "rating": 1,
+     "title": "업데이트 후 앱 구려지",
+     "content": "느려지고 입력 안되는 버그도 많고 \n걍 이전 버전이 훨씬 좋은듯….\n\n업데이트를 또 했는데 할때마다 버그가 주룩주룩..",
+     "version": "3.155.5",
+     "date": "2025-12-18T23:53:45-07:00"
+    },
+    {
+     "id": "13526941878",
+     "rating": 5,
+     "title": "굿굿 아주좋니요",
+     "content": "좋아요 앞으로 잘 애용할게요",
+     "version": "3.155.5",
+     "date": "2025-12-18T02:40:32-07:00"
+    },
+    {
+     "id": "13522858737",
+     "rating": 2,
+     "title": "횟수",
+     "content": "30번회 이상은 안되나요?50회설정했는데 30회가 끝\n맨몸운동할때 켜두는데 안되네여 ㅠㅠ",
+     "version": "3.154.2",
+     "date": "2025-12-16T23:12:58-07:00"
+    },
+    {
+     "id": "13519645096",
+     "rating": 5,
+     "title": "Fitness",
+     "content": "Like",
+     "version": "3.154.2",
+     "date": "2025-12-16T02:41:07-07:00"
+    },
+    {
+     "id": "13519532874",
+     "rating": 1,
+     "title": "구매하지 마세요.",
+     "content": "1년짜리 구독 결제 하고 사용하던 중 핸드폰 바꾸고 나니 이전 계정 비밀번호가 기억이 나질 않는 상황이었습니다.\n그런데 앱 내에 비밀번호 찾기 또는 변경 탭도 없고요, 그래서 고객센터에 문의 남겼는데 대응이 엄청 느리네요.\n지난주 목요일에 문의한 뒤 금요일 답이 왔는데, 가입할 당시 이메일 주소가 뭐냐고 물어보십니다. 그래서 바로 메일 주소 알려 드렸는데 지금까지 4일이 지나도록 답이 없네요.\n\n비밀번호 변경 또는 기타 대응이 어려운것도 아닌데 지금 시간까지 답을 못받는건 이해가 안가고요, as 대응이 별로라는 인상이 있네요.\n\n\n그리고 추가로 제가 다니는 헬스장에 없는 기구로 운동하라고 계속 추천이 뜹니다.\nAI는 개뿔..\n계속 대체 운동으로 변경해도 계속 똑같은 운동이 추천되던데요\n\n그리고 추가로 유산소는 왜 누가 세트운동으로 하나요? 그렇게 하는 사람도 있나요?\n등산도 세트운동으로 표현되던데..\nAI는 개뿔",
+     "version": "3.154.2",
+     "date": "2025-12-16T01:52:31-07:00"
+    },
+    {
+     "id": "13519032757",
+     "rating": 1,
+     "title": "어플 최적화에서 안넘어감",
+     "content": "유료로 이용중인 회원인데 어제 저녁부터 앱 최적화 중이라는 화면에서 아예 안넘어가네요. 앱 지웠다 다시 깔아보고, 핸드폰도 껐다 켜봐도 안되고, 혹시나해서 남편이 남편 폰에 깔아봤는데도 똑같이 그 화면에서 안넘어가요.",
+     "version": "3.154.2",
+     "date": "2025-12-15T21:48:37-07:00"
+    },
+    {
+     "id": "13517989257",
+     "rating": 2,
+     "title": "매번 버그",
+     "content": "업뎃할때마다 매번 버그가 생기네요. 이번에 전체화면 카운트다운은 꼭 넣어야했는지, 카운트다운하다 알림창 잠깐 내렷다 오면 또 왜 앱이 멈추는지",
+     "version": "3.154.2",
+     "date": "2025-12-15T14:20:04-07:00"
+    },
+    {
+     "id": "13516300206",
+     "rating": 2,
+     "title": "앱 실행 안됨",
+     "content": "앱 최적화 중이라고 뜨는데 30분이 넘게 같은 상태네요. 아예 내부로 접근이 안되는 거 같은데 이 부분 확인해주세요. 헬스장에 비해서는 저렴하지만 그래도 유료 어플인데 아예 앱 최적화 상태에서 버퍼링 걸린 것처럼 되어있으니 당황스럽네요",
+     "version": "3.154.2",
+     "date": "2025-12-15T04:44:36-07:00"
+    },
+    {
+     "id": "13516285356",
+     "rating": 1,
+     "title": "앱이 안넘어가요",
+     "content": "최적화만 몇분째 하는건지 서버 오류만 서버오류다 아니면 다른 오류 메시지라도 주셔야지 최적화중이라고만 몇분째 뜨고 앱 삭제하고 나서 다시 깔아도 그대로네요..",
+     "version": "3.154.2",
+     "date": "2025-12-15T04:39:39-07:00"
+    },
+    {
+     "id": "13516249527",
+     "rating": 1,
+     "title": "어플이 실행되지 않습니다 ㅠㅠ",
+     "content": "처음 다운로드하고 구독까지 문제없었는데 다음날 되니까 안되네요 ㅠ 안정성 검사?에서 10분을 기다려도 안넘어가유",
+     "version": "3.154.2",
+     "date": "2025-12-15T04:27:23-07:00"
+    },
+    {
+     "id": "13516200562",
+     "rating": 5,
+     "title": "시작 화면에서 안 넘어가요..",
+     "content": "혼자 운동하기 좋아보여서 유료 결제까지 했는데  초기 화면(최적화 진행)에서 안 넘어가요..... 하루 꽁으로 날림.....",
+     "version": "3.154.2",
+     "date": "2025-12-15T04:10:10-07:00"
+    },
+    {
+     "id": "13516093242",
+     "rating": 1,
+     "title": "앱안들어가짐 사기인가요",
+     "content": "어플 다운로드한지 2일밖에 안됬는데 갑자기 최적화한다면서 접속이 안되네요\n이미 유료결제까지했는데 사기인건가요\n\n운동하러 와서 켯는데 결국은 안켜져서 사용도 못했습니다;;",
+     "version": "3.154.2",
+     "date": "2025-12-15T03:30:46-07:00"
+    },
+    {
+     "id": "13515907714",
+     "rating": 1,
+     "title": "최적화를",
+     "content": "최적화를 하루종일 하네욤…\n돈을냈는데 ( •᷄⌓•᷅ ) ꖶዞ¿? 안들어가는지 이해할수 없어요…",
+     "version": "3.154.2",
+     "date": "2025-12-15T02:13:19-07:00"
+    },
+    {
+     "id": "13515880299",
+     "rating": 1,
+     "title": "최적화 진행을 얼마나 하는거죠",
+     "content": "오류메뉴얼 같은거 제공해주던지\n해결 좀 해주세요\n아이폰 17프로",
+     "version": "3.154.2",
+     "date": "2025-12-15T02:00:59-07:00"
+    },
+    {
+     "id": "13515326826",
+     "rating": 5,
+     "title": "운동중메모",
+     "content": "운동중 하루동안 종목별로 메모한거를 일단위로 프로필들어가면 한번에 볼수있게 해주셨으면 좋겠습니다",
+     "version": "3.154.2",
+     "date": "2025-12-14T21:30:25-07:00"
+    },
+    {
+     "id": "13508337467",
+     "rating": 2,
+     "title": "Updates",
+     "content": "Do not change the customized schedules when new update arrival. \nWasted my alot of time because of this.",
+     "version": "3.154.2",
+     "date": "2025-12-13T03:46:11-07:00"
+    },
+    {
+     "id": "13508052334",
+     "rating": 5,
+     "title": "구독 바로 취소 했는데 환불이 안돼요.",
+     "content": "환불 되게 해주세요!!!",
+     "version": "3.154.2",
+     "date": "2025-12-13T01:58:06-07:00"
+    },
+    {
+     "id": "13506503085",
+     "rating": 3,
+     "title": "음성코치….",
+     "content": "중간에 말 계속 끊기고 지금 내가 하고 있는 운동횟수 말고 엉뚱한 운동횟수 이야기하고… 맨몸운동으로 설정했음에도 대체운동엔 거의 대부분이 기구운동이고… 음성코치 오류부터 좀 잡아주세요! 세트가 끝나지도 않았는데 다음운동으로 넘어가고.. 총체적난국임!!! 돈아까울라고 합니다!!!!!예?!!!",
+     "version": "3.154.2",
+     "date": "2025-12-12T15:21:55-07:00"
+    },
+    {
+     "id": "13497120090",
+     "rating": 1,
+     "title": "왜 자꾸 세트수를 지맘대로",
+     "content": "세트수 저장해놔도 매번 껏다키면 지맘대로 세트수랑 무게바꿔놓는데\n이거 언제 고치실생각인가요?",
+     "version": "3.153.2",
+     "date": "2025-12-10T04:10:00-07:00"
+    },
+    {
+     "id": "13497037922",
+     "rating": 2,
+     "title": "소리도 안들리고 하는법도 안알려줘요",
+     "content": "ㅠ",
+     "version": "3.153.2",
+     "date": "2025-12-10T03:40:49-07:00"
+    },
+    {
+     "id": "13480204281",
+     "rating": 5,
+     "title": "추천운동 변경관련",
+     "content": "어플 잘 활용하고 있습니다. 하체 코어/ 등 이두 삼두 이렇게 매일의 세트가 구성되는거 같은데, 매번 추천 해주는 운동이 같네요. 혹시나 다른 플랜으로도 선택해봤는데도 같구요. 한 주의 하체 코어를 일주일에 2번 한다 가정하면 2회의 추천된 운동들을 다르게 추천이 되었으면 합니다",
+     "version": "3.152.5",
+     "date": "2025-12-05T19:30:10-07:00"
+    },
+    {
+     "id": "13469767817",
+     "rating": 1,
+     "title": "가만히 있으면 반이라도 간다죠",
+     "content": "왜 자꾸 이상한 업데이트를해서 메모했던것도 사라지고 운동시작 누르면 3초 기다려야하는거죠 각종 오류들도 많아짐",
+     "version": "3.152.5",
+     "date": "2025-12-03T02:54:55-07:00"
+    },
+    {
+     "id": "13467384302",
+     "rating": 5,
+     "title": "진짜 혁명…",
+     "content": "이 어플로 지금 8kg 감량했습니다ㅎㅎ 개발자님께 정말 감사합니다",
+     "version": "3.151.3",
+     "date": "2025-12-02T10:24:47-07:00"
+    },
+    {
+     "id": "13464179303",
+     "rating": 2,
+     "title": "오류와 버퍼링",
+     "content": "오류와 버퍼링이 심하네요 전ㅠㅠ 어제 결제했는데 환불이 가능할까요?",
+     "version": "3.151.3",
+     "date": "2025-12-01T14:10:29-07:00"
+    },
+    {
+     "id": "13461743488",
+     "rating": 3,
+     "title": "걸음 수 카운팅 문제",
+     "content": "애플 건강 앱의 걸음 수와 플랜핏의 걸음 수가 연동이 안되는 문제가 있는거 같은데 연동을 해제했다가 다시 연결하고 그래야 하나요?",
+     "version": "3.151.3",
+     "date": "2025-12-01T00:36:28-07:00"
+    },
+    {
+     "id": "13459333767",
+     "rating": 5,
+     "title": "목소리 좀",
+     "content": "코치 목소리 모델 좀 다른 걸로 바꿔주시면 좋겠어요... 너무 기계틱하고 어색해서 좀 귀가 불편하고 몰입이 깨져요",
+     "version": "3.151.3",
+     "date": "2025-11-30T09:00:30-07:00"
+    },
+    {
+     "id": "13441289124",
+     "rating": 1,
+     "title": "결제 유도",
+     "content": "결제 안내도 없이 그냥 결제가 되어버리네요",
+     "version": "3.150.2",
+     "date": "2025-11-25T16:52:03-07:00"
+    },
+    {
+     "id": "13438986685",
+     "rating": 3,
+     "title": "편의 개선 필요",
+     "content": "생긴지 오래 된 어플인데도 아쉬운 점이 많이 느껴지네요. 좌우 교대가 필요한 운동의 경우 왜 좌우 세트 운동 지원을 하지 않는지 궁금하구요. 운동 모션이 화면에서 너무 작게 뜨는 것도 답답합니다. 휴대폰을 바닥에 두고 하면 자세가 너무 안 보여요. 음성 모드 설명을 듣다가 중간에 설명이 끊기고 시간이 넘어 가기도 합니다. 기본적인 건데 아쉬움이 크네요.",
+     "version": "3.150.2",
+     "date": "2025-11-25T03:48:13-07:00"
+    },
+    {
+     "id": "13438473973",
+     "rating": 4,
+     "title": "애플워치 버그",
+     "content": "애플워치에서 무게나 개수 입력할 때, 숫자가 정확히 안 적힙니다.. 40찍으면 36이 나오거나 그럽니다..\n\n그리고 또 슈퍼세트로 지정해서 운동하면 다음 번에 불러올 때 슈퍼세트 풀려있습니다.",
+     "version": "3.150.2",
+     "date": "2025-11-25T00:12:08-07:00"
+    },
+    {
+     "id": "13426113906",
+     "rating": 1,
+     "title": "운동완료후 저장이 안됩니다",
+     "content": "지웠다 다시 깔기를 몇달전부터\n하고 있습니다",
+     "version": "3.150.2",
+     "date": "2025-11-21T18:28:06-07:00"
+    },
+    {
+     "id": "13412918634",
+     "rating": 1,
+     "title": "오류 투성이 앱",
+     "content": "오류 너무많아여ㅋㅋ .왜 소수점이 안돼여 자꾸",
+     "version": "3.148.7",
+     "date": "2025-11-18T06:10:59-07:00"
+    },
+    {
+     "id": "13407083103",
+     "rating": 1,
+     "title": "환불",
+     "content": "쓰지도 않고 무료체험 한 적도 없는데 몇 달째 10900씩 결제되고 있었음",
+     "version": "3.148.7",
+     "date": "2025-11-16T16:28:36-07:00"
+    },
+    {
+     "id": "13394502445",
+     "rating": 5,
+     "title": "다른 요금제로 재구독",
+     "content": "1년 넘게 잘 사용하고 있고,\n기존 요금제말고 다른 요금제로 개국하고싶은데, 앞전 요금제가 자동으로 결제되어서 환불하고 다시 결제하려고 합니다!\n\n결제되고, 바로 취소 눌렷는데, 언제환불되나요?\n다른 요금제로 변경해도 기존에 기록은 그대로\n유지되는 건가요~? \n\n항상 잘 사용하고 있습니다? 플랜핏 최고👍🏻",
+     "version": "3.148.7",
+     "date": "2025-11-13T15:27:47-07:00"
+    },
+    {
+     "id": "13390518929",
+     "rating": 5,
+     "title": "건의 드립니다",
+     "content": "안녕하세요. 늘 감사히 잘 사용하고 있습니다\n다름이 아니라 ‘이 운동을 00플랜에 반영하겠습니까?’ 알림이 안 떴으면 좋겠습니다..\n기본 플랜 설정해두고 가끔 다른 루틴 만들어서 운동하는데\n알림+앱 버벅임 때문에 바꾸고 싶지 않던 기존 플랜 변경 버튼이 눌립니다\n그럼 다시 제 플랜을 원래대로 수정해야 되는데, 조금 번거로워서요\n\n가능하다면 오늘 운동을 기존 플랜에 반영하는 기능이 자동 알림으로 안 뜨면 좀 더 편리하게 사용할 수 있을 것 같습니다\n\n감사힙니다",
+     "version": "3.148.7",
+     "date": "2025-11-12T15:18:24-07:00"
+    },
+    {
+     "id": "13389642263",
+     "rating": 1,
+     "title": "오류",
+     "content": "결제해서 2달째 쓰고있는데 전체적으로 오류가 있네요 \n1 운동추천 오류\n(하체하는 날에 등이 설정되어 있어서 바꿔도 바뀌지 않습니다)\n2 앱이 켜지지않는 오류\n3 앱이 멈춰버리는 오류\n\n빠른 수정좀 부탁드립니다 2달동안 오류가 사라지질 않네요\n\n최근 업데이트 이후 추천운동도 뜬금없는 운동을 추천해주네요 요즘 들어서 결제한게 아깝다고 느껴지네요",
+     "version": "3.148.7",
+     "date": "2025-11-12T10:05:15-07:00"
+    },
+    {
+     "id": "13383462182",
+     "rating": 1,
+     "title": "환불요청",
+     "content": "환불해주세요 잘못 결제되었어요",
+     "version": "3.147.12",
+     "date": "2025-11-10T22:05:18-07:00"
+    },
+    {
+     "id": "13383263672",
+     "rating": 1,
+     "title": "1년구독후 하루사용했는데 취소안되나요",
+     "content": "1년구독했고 사용방법이 너무 어렵고\n매번 제가 설정을 들어가 확인해야하고\n운동초보가 보면서 하기엔 어려워서\n하루 사용해보고 취소하려는데 1년치 결제가 되버렸네요\n1년구독 아예 취소부탁드려요",
+     "version": "3.147.12",
+     "date": "2025-11-10T20:33:27-07:00"
+    },
+    {
+     "id": "13382703826",
+     "rating": 5,
+     "title": "좋아요~",
+     "content": "꾸준히 운동하는데 도움이 됩니다~",
+     "version": "3.147.12",
+     "date": "2025-11-10T16:50:48-07:00"
+    },
+    {
+     "id": "13382676499",
+     "rating": 1,
+     "title": "어플 다운로드 했는데 화면이 안 넘어가요",
+     "content": "어플 다운로드 했는데 화면이 안 넘어가요.. 기대되요! 버튼 누르면 맞춤분석 100% 하면 다시 기대되요! 화면으로 됩니다.. 오류인가요?",
+     "version": "3.147.12",
+     "date": "2025-11-10T16:40:14-07:00"
+    },
+    {
+     "id": "13382118649",
+     "rating": 1,
+     "title": "이거 오류 ㄹㅈㄷ",
+     "content": "환불 해줘요",
+     "version": "3.147.12",
+     "date": "2025-11-10T13:11:06-07:00"
+    },
+    {
+     "id": "13382011664",
+     "rating": 5,
+     "title": "무한 로딩 오류",
+     "content": "초반 플랜 짜주는 화면에서 로딩이 끝나도 기대돼요! 버튼 화면으로 자꾸 돌아가고 안 넘어가지네요",
+     "version": "3.147.12",
+     "date": "2025-11-10T12:34:01-07:00"
+    },
+    {
+     "id": "13381278249",
+     "rating": 1,
+     "title": "삭제 후 재설치 했는데도",
+     "content": "삭제후 재설치 했는데도 초기 시작학 화면에서 안넘어가요..ㅠ",
+     "version": "3.147.12",
+     "date": "2025-11-10T08:47:01-07:00"
+    },
+    {
+     "id": "13380449505",
+     "rating": 2,
+     "title": "기대돼요 화면에서 계속 반복돼요",
+     "content": "분석하고 설문도 다 했는데 계속 기대돼요 무한 반복되는데 어떻게 해여되나요",
+     "version": "3.147.12",
+     "date": "2025-11-10T04:54:49-07:00"
+    },
+    {
+     "id": "13380428236",
+     "rating": 1,
+     "title": "기대돼요!",
+     "content": "이후로 페이지 안넘어가지는디요",
+     "version": "3.147.12",
+     "date": "2025-11-10T04:48:34-07:00"
+    },
+    {
+     "id": "13379048265",
+     "rating": 1,
+     "title": "메모 초기화",
+     "content": "그간 썼던 메모들이 다 초기화됐습니다….",
+     "version": "3.147.12",
+     "date": "2025-11-09T19:34:25-07:00"
+    },
+    {
+     "id": "13371195743",
+     "rating": 3,
+     "title": "렉",
+     "content": "진짜 너무 잘쓰고있는데 요즘 렉이 너무 심함, 그냥 수정하겠지 하고 그냥 썼는데 오늘은 진짜 못참겠음, 거의 사용 불가정도의 렉인데 언제 수정하실건가요?",
+     "version": "3.147.12",
+     "date": "2025-11-08T00:52:53-07:00"
+    },
+    {
+     "id": "13354525593",
+     "rating": 2,
+     "title": "오류 많이 뜸",
+     "content": "원래 딜레이도 없고 메모같은 것도 잘 켜졌는데 어느새부턴가 화면 멈추거나 안들어가지는 자잘한 오류가 다수 발견됨",
+     "version": "3.146.3",
+     "date": "2025-11-04T00:50:46-07:00"
+    },
+    {
+     "id": "13350528967",
+     "rating": 5,
+     "title": "자꾸 에러가 발생합니다. 구독 취서 및 환불 요청 드립니다.",
+     "content": "앱에 들어갈때마다 시간이 초기화되고 에러가 발생합니다. 구독 취소 및 환불 요청 드립니다!!",
+     "version": "3.146.3",
+     "date": "2025-11-03T02:30:56-07:00"
+    },
+    {
+     "id": "13342225698",
+     "rating": 5,
+     "title": "항상 중간에 렉걸려서 강종해야함",
+     "content": "잘가게",
+     "version": "3.146.3",
+     "date": "2025-11-01T06:26:38-07:00"
+    },
+    {
+     "id": "13340476679",
+     "rating": 5,
+     "title": "비밀번호 찾기는 어떻게 하나요?",
+     "content": "비밀번호가 기억이 안나는데 비밀번호  찾기는 어떻게 하나요?",
+     "version": "3.146.3",
+     "date": "2025-10-31T20:27:36-07:00"
+    },
+    {
+     "id": "13335753675",
+     "rating": 5,
+     "title": "애플워치와 연동 후 사용시 타이머 증발",
+     "content": "아이폰 에어와 애플워치 울트라 3로 연동하여 사용하는데 애플워치로 운동 한세트 후 완료를 누르고 아이폰 잠금 해제 혹은 플랜핏 앱 들어가면 타이머가 사라집니다… 반대의 경우도 그렇구요\n나머지는 너무 좋은ㄷ 이 부분만 해결해주세요 ㅠㅠ",
+     "version": "3.146.3",
+     "date": "2025-10-30T17:17:12-07:00"
+    },
+    {
+     "id": "13332169115",
+     "rating": 5,
+     "title": "환불요청",
+     "content": "잘못눌러서 결제가됐는데 환불받고싶어요 사용한번도안했는데환불어떻게하나요 문의하기들어가서 환불하기눌렀는데 오류로 페이지가ㅜ안넘어가요",
+     "version": "3.146.3",
+     "date": "2025-10-29T21:40:25-07:00"
+    },
+    {
+     "id": "13322759302",
+     "rating": 1,
+     "title": "구독 환불",
+     "content": "구독 환불을 원하는데 메일 확인을 며칠동안 안 하시네요 확인 좀 부탁드립니다",
+     "version": "3.146.3",
+     "date": "2025-10-27T15:29:38-07:00"
+    },
+    {
+     "id": "13320483512",
+     "rating": 1,
+     "title": "기록오류",
+     "content": "기록할때 파운드로 바꾸니까 60파운드면 60적혀야되는데 27.21552이딴식으로 적히는거 언제 고칠거임? 드랍세트 무게 적을때도 적으면 이상한 버그 걸린거 마냥 좆대로 적히는거 빨리 고쳐라 언제까지 방치할건데;;",
+     "version": "3.146.3",
+     "date": "2025-10-27T04:22:21-07:00"
+    },
+    {
+     "id": "13317045532",
+     "rating": 4,
+     "title": "정말 좋은 어플입니당!",
+     "content": "정말 좋은데 왜인지 모르겠지만 요즘 들어서 렉이 조금 많이 걸리는 거 같아용..화면이 위아래로 반복하고 타이머도 시간도 아예 멈췄다가 어플 끄고 다시 들어가면 또 되고 또 렉걸리고 무한 반복이에용..고쳐주세용..",
+     "version": "3.146.3",
+     "date": "2025-10-26T08:11:49-07:00"
+    },
+    {
+     "id": "13314454910",
+     "rating": 5,
+     "title": "갑자기 거지같아짐",
+     "content": "왜이렇게 느리거 왜 이렇게 버벅거리거 뭔 운동 대체하려고 누를때마다 꺼지고 난리",
+     "version": "3.146.3",
+     "date": "2025-10-25T17:41:57-07:00"
+    },
+    {
+     "id": "13309792634",
+     "rating": 3,
+     "title": "오류 고쳐주세요.",
+     "content": "달력보면서 지난운동 따라하기 기능에 오류 있습니다. 지난운동이랑 똑같은 세트가 아닌 가장 최근에 시행했던 세트 수 따라가는 것 같습니다. 기존에 잘 작동하다가 2달쯤 전부터 안 고쳐져서 문의남깁니다.",
+     "version": "3.146.3",
+     "date": "2025-10-24T16:08:32-07:00"
+    },
+    {
+     "id": "13306806894",
+     "rating": 5,
+     "title": "헬스장 설정",
+     "content": "도대체 헬스장 설정하는건 어디에 있나요?? 기능이 없어진건가요? 아니먄 구독해야 가능한가요?",
+     "version": "3.146.3",
+     "date": "2025-10-24T00:50:18-07:00"
+    },
+    {
+     "id": "13303390379",
+     "rating": 5,
+     "title": "사진 크기 왜 다 짤리나요",
+     "content": "사진 두장만 올려도 들어가서보면 크기 다 짤리네요\n오늘 운동기록 스티커도 다 짤리고… 고쳐주세요",
+     "version": "3.145.2",
+     "date": "2025-10-23T05:08:10-07:00"
+    },
+    {
+     "id": "13301825243",
+     "rating": 5,
+     "title": "애플워치 어플 전반적으로 수정이 필요합니다.",
+     "content": "2년차 프리미엄 이용자입니다.\n몇가지 건의 드리고 싶습니다.\n1. 기존에 하던 운동 위주로 ai가 자동으로 추천해줬으면 좋겠습니다. 매번 헬스장 기구에 맞게 내 취향에 맞게 선택하고 있는데 생각보다 번거롭습니다.\n\n2. 애플워치 어플이 너무 엉망입니다. 무게와 세트조절 오류는 1년 전부터 있던 것이고 무게에서 뒷자리가 없어지는 오류도 최근에 생긴 것 같더라구요. \n\n말씀드린 부분들 수정해주시면 더 쾌적한 플랜핏 이용이 될 것 같습니아. 항상 잘 사용하고 있습니다. 감사합니다.",
+     "version": "3.145.2",
+     "date": "2025-10-22T18:57:01-07:00"
+    },
+    {
+     "id": "13301432174",
+     "rating": 4,
+     "title": "에러가 나요",
+     "content": "+아니 ㅠ 어제 운동하고 맨몸 운동 2개 못하고 폰으로 운동종료 한 후 애플워치에서 계~~속 연동을 못하고 운동하고 있는 중이라고 체크뜨고 있어요... 하물며 중간에 워치 충전하고 다시 워치를 차고 잤더니 오늘 12-6시까지 계~~속 운동중이어서 활동량이 자동으로 채워져서 짜증나요.... 앱에 활동량은 지울수도 없고... 폰이랑 워치랑 개별로 따로 노는데... 이건 어떻게해요... 전에 밑에 말한 부분은 개선이 된듯 한데... 요 근래 가끔씩 폰으로 운동 다 한후 운동종료 해도 워치는 계속 운동 중으로 체크한 적이 있긴 하지만 이정도로 길게 체킹되면 곤란하죠... 이정도는 큰 타격이라 계속 이러면 못 써여ㅠㅠㅠㅠ\n\n모든게 다 만족스럽지만 아쉬운 부분이 있어요.\n일단 기구파악이 안되는것 같아요.. 대체 직접 시켜야하고, 그건 대체하면 되는데 웜업 운동할때 좀 더 하고 싶어서 정지 시켜놓으면 평소엔 잘 정지하다가 어제는 화면은 정지상태인데 음성안내는 자동으로 넘어가버리고 다시 재생했다가 정지시켜도 몇번 넘어가버리는 경우가 있더라구요ㅠ",
+     "version": "3.145.2",
+     "date": "2025-10-22T16:21:26-07:00"
+    },
+    {
+     "id": "13299450385",
+     "rating": 5,
+     "title": "잘못눌렀어요 바로 구독했는데 환불해주세요",
+     "content": "환불부탁드립니다",
+     "version": "3.145.2",
+     "date": "2025-10-22T06:13:00-07:00"
+    },
+    {
+     "id": "13294690141",
+     "rating": 5,
+     "title": "자꾸 재부팅 되고 멈춥니다..",
+     "content": "플랜핏 1년째 결제해서 쓰는데 운동목록에서 멈추고 대체 운동 고르면 튕깁니다.. 아이폰 15pro 기종입니다. 불편하네요",
+     "version": "3.145.2",
+     "date": "2025-10-21T03:33:08-07:00"
+    },
+    {
+     "id": "13294512195",
+     "rating": 1,
+     "title": "아니 무슨 어플이 이렇게 렉이 심함??",
+     "content": "돈 내고 히는데 너무 엉망임",
+     "version": "3.145.2",
+     "date": "2025-10-21T02:28:34-07:00"
+    },
+    {
+     "id": "13294333135",
+     "rating": 5,
+     "title": "좋아보이는데..",
+     "content": "좋긴한데 홈화면가면 초기화되서 다시 눌러야함 ㅠㅠ",
+     "version": "3.145.2",
+     "date": "2025-10-21T01:17:26-07:00"
+    },
+    {
+     "id": "13290610790",
+     "rating": 5,
+     "title": "플랜핏",
+     "content": "그냥 인생앱 평생토록 이런 좋은앱을 처음봄",
+     "version": "3.145.2",
+     "date": "2025-10-20T04:28:17-07:00"
+    },
+    {
+     "id": "13290274331",
+     "rating": 5,
+     "title": "구독 환불 부탁드립니다",
+     "content": "프리미엄 구독 잘못 눌렀습니다\n아직 한번도 사용하지 않았으니 환불 부탁드립니다",
+     "version": "3.145.2",
+     "date": "2025-10-20T02:36:16-07:00"
+    },
+    {
+     "id": "13290001254",
+     "rating": 1,
+     "title": "오늘 운동 반영하기 그대로두기",
+     "content": "기구 누가 차지해서\n오늘하루만 쓴건데 그냥 이 기능 없애주면 안되요?\n맨날 반영하기 눌러서 운동 바꾸는것도 귀찮습니다.;",
+     "version": "3.145.2",
+     "date": "2025-10-20T01:00:52-07:00"
+    },
+    {
+     "id": "13288915084",
+     "rating": 1,
+     "title": "마지막 단계에서 안넘어감",
+     "content": "사용해보려했으나 마지막 알게된 경로 선택하고 다음누르면 반응이 없습니다. 세번 시도했으나 불가..",
+     "version": "3.145.2",
+     "date": "2025-10-19T17:30:44-07:00"
+    },
+    {
+     "id": "13288808217",
+     "rating": 2,
+     "title": "너무 잘 쓰고 있었는데",
+     "content": "운동 대체하면 90% 확률로 앱이 꺼져요;; 몇주째 이러고있는데 불편합니다.",
+     "version": "3.145.2",
+     "date": "2025-10-19T16:48:51-07:00"
+    },
+    {
+     "id": "13288391191",
+     "rating": 1,
+     "title": "계속 꺼짐",
+     "content": "운동 바꾸기만 해도 지혼자 계속 꺼집니다",
+     "version": "3.145.2",
+     "date": "2025-10-19T14:09:30-07:00"
+    },
+    {
+     "id": "13285782306",
+     "rating": 4,
+     "title": "앱 튕김",
+     "content": "운동 대체할때마다 앱 튕김때문에 어플이 꺼져요 ㅠㅠ",
+     "version": "3.145.2",
+     "date": "2025-10-19T01:25:18-07:00"
+    },
+    {
+     "id": "13285434049",
+     "rating": 1,
+     "title": "초기설정오류",
+     "content": "핸드폰 바꾸게 돼서 처음부터 다시 깔았는데 정보입렫 후 운동으로 안넘어가요… 두시간동아 시도하다 포기..",
+     "version": "3.145.2",
+     "date": "2025-10-18T23:15:03-07:00"
+    },
+    {
+     "id": "13284529050",
+     "rating": 5,
+     "title": "이거",
+     "content": "1000세대이상 아파트단지내에 헬스장도 가능한건가요?",
+     "version": "3.145.2",
+     "date": "2025-10-18T17:25:26-07:00"
+    },
+    {
+     "id": "13282623463",
+     "rating": 1,
+     "title": "헬스장 연동의 의미가 없어요",
+     "content": "등록한 헬스장과, 해당 헬스장의 기구 등록까지 잘 되어있는 상황입니다.\n그런데 정작 루틴 추천에는 제 헬스장에 없는 기구를 추천하네요..\n그럼 헬스장 등록은 왜 하는겁니까?",
+     "version": "3.145.2",
+     "date": "2025-10-18T07:31:23-07:00"
+    },
+    {
+     "id": "13282179860",
+     "rating": 1,
+     "title": "키워드 입력",
+     "content": "검색 키워드 입력 이후 다음 누르면 안넘어감",
+     "version": "3.145.2",
+     "date": "2025-10-18T05:38:36-07:00"
+    },
+    {
+     "id": "13276219964",
+     "rating": 5,
+     "title": "처음시작할때",
+     "content": "인적사항 다 적고 마지막에 딱 맞춰볼게요 거기에서 넘어가질않아요",
+     "version": "3.145.2",
+     "date": "2025-10-16T19:20:40-07:00"
+    },
+    {
+     "id": "13273214283",
+     "rating": 1,
+     "title": "회원가입하고 내정보 넣었는데 다음을 눌러도 안넘어가요",
+     "content": "너무 별로네요",
+     "version": "3.145.2",
+     "date": "2025-10-16T03:23:16-07:00"
+    },
+    {
+     "id": "13272708985",
+     "rating": 1,
+     "title": "처음 정보 작성 마지막에서 안넘어감",
+     "content": "어플을 사용할려고 처음 정보 작성을 하는데 \n“플랜핏을 어떻게 알게 되셨나요?”에서 안넘아가네요. 사용하고 싶어도 못 사용하면 어떻게 써야 할까요? 폰 기종은 아이폰 14 plus 입니다.",
+     "version": "3.145.2",
+     "date": "2025-10-16T00:04:03-07:00"
+    },
+    {
+     "id": "13272185739",
+     "rating": 2,
+     "title": "아…",
+     "content": "설문답 다 했는데 플랜맞춰볼께요! 라는 화면에서 안넘어가요 삭제하고 다시설치했는데도 안돼고 설문답을 몇번이나 했는지모르겟네요",
+     "version": "3.145.2",
+     "date": "2025-10-15T20:25:23-07:00"
+    },
+    {
+     "id": "13272168900",
+     "rating": 1,
+     "title": "사용해 보지도 못했어요...",
+     "content": "앱 다운로드 받고 온갖 질문 다 답변했는데 어떻게 알게 됐는지에 대한 질문에서 넘어가지지 않는 에러 때문에 가입도 완료 못해보고 지웁니다.",
+     "version": "3.145.2",
+     "date": "2025-10-15T20:18:23-07:00"
+    },
+    {
+     "id": "13263646346",
+     "rating": 3,
+     "title": "신체기록 조회순서",
+     "content": "업데이트 전에는 신체기록(몸무게) 조회순서가 최신순이었는데, 어느 순간부터 과거기록이 가장 위에 떠서 잘 안보게 돼요 ㅠ ㅠ 그래도 플랜핏만한 어플이 없어서 계속 사용하고싶은데, 가장 위에 뜨는 일자를 최신순으로 수정해주세요! 데이터가 쌓이면서 계속 아래로 더 내려가서 조회를 해여하니 너무 번거로워요.",
+     "version": "3.144.4",
+     "date": "2025-10-13T19:28:17-07:00"
+    },
+    {
+     "id": "13260324852",
+     "rating": 4,
+     "title": "환불관련",
+     "content": "무료체험만 할려햇는데 써본적없어요 환불 어떻게하나요",
+     "version": "3.144.4",
+     "date": "2025-10-13T01:38:54-07:00"
+    },
+    {
+     "id": "13255356045",
+     "rating": 4,
+     "title": "좋긴한데",
+     "content": "순서가 지맘대로 막 넘어가네요 뭘까요",
+     "version": "3.144.4",
+     "date": "2025-10-11T21:17:11-07:00"
+    },
+    {
+     "id": "13248468584",
+     "rating": 1,
+     "title": "저장 안되는 이유",
+     "content": "계속 세트완료 눌러도 완료 안되고 처음으로 다시 돌아가는 이유가 뭔가요 ㅡㅡ 휴식시간도 제대로 안되고 느린 건지 안되는 건지 세트 횟수랑 무게 바꾸려고 해도 한번에 안되고 밀려서 되던데 오류인건가요 너무 심해서 개짜증남 어플 바꾸고 싶어요",
+     "version": "3.144.3",
+     "date": "2025-10-10T07:04:50-07:00"
+    },
+    {
+     "id": "13247335191",
+     "rating": 5,
+     "title": "업데이트 이후 앱이 너무 버벅여요",
+     "content": "앱이 너무 버벅이고 기존에 작성해놓은 메모들은 다 지워졌네요..\n개선 부탁드립니다..",
+     "version": "3.144.3",
+     "date": "2025-10-10T01:06:15-07:00"
+    },
+    {
+     "id": "13245864925",
+     "rating": 5,
+     "title": "좋은 앱이네요.",
+     "content": "체계적으로 코칭하고 기구 사용법까지 쉬고 잘 가르쳐줍니다. 따라만 하면되니    너무 좋네요.",
+     "version": "3.144.3",
+     "date": "2025-10-09T15:14:15-07:00"
+    },
+    {
+     "id": "13242980526",
+     "rating": 5,
+     "title": "환불요청",
+     "content": "제가 할인코드를 입력못해서 다시 하려고요 카드취소 부탁드립니다!\n이메일로도 다보내드렸어요",
+     "version": "3.144.3",
+     "date": "2025-10-09T00:08:18-07:00"
+    },
+    {
+     "id": "13242412281",
+     "rating": 3,
+     "title": "어플이 점점 무거워지네요",
+     "content": "처음엔 빠릿빠릿했었는데 갈수록 무겁네요\n다른 어플 보고 오면 가끔 다시 재부팅되고..",
+     "version": "3.144.3",
+     "date": "2025-10-08T20:05:30-07:00"
+    },
+    {
+     "id": "13239956894",
+     "rating": 1,
+     "title": ".",
+     "content": "아니 들어가서 개인정보 입력 다 했는데 프리미업 돈내라고 하는게 맞나 싶다",
+     "version": "3.144.3",
+     "date": "2025-10-08T06:38:24-07:00"
+    },
+    {
+     "id": "13238232647",
+     "rating": 1,
+     "title": "초심없다 처음에만 좋다가 그냥 메모장됨",
+     "content": "초기에 기능 다 사용했는데 이제 돈내야됨 초심도 없고 유료로 바꿀꺼면 사용 절대안함 이거보다 좋은어플 널림",
+     "version": "3.144.3",
+     "date": "2025-10-07T20:20:09-07:00"
+    },
+    {
+     "id": "13235086495",
+     "rating": 3,
+     "title": "업데이트 적용 시간이 너무 오래 걸려요 ㅠㅠ",
+     "content": "업데이트 한번하고 난 뒤에 새로 켜면 ‘업데이트를 적용중입니다.’라고 뜨고 나서 너무 오래 걸립니다.",
+     "version": "3.144.3",
+     "date": "2025-10-07T03:41:23-07:00"
+    },
+    {
+     "id": "13233676068",
+     "rating": 1,
+     "title": "전에 했던 무게 계속 초기화",
+     "content": "그리고 무게or횟수 기입 변경후 운동 완료 누를시 씹힘",
+     "version": "3.144.3",
+     "date": "2025-10-06T18:29:09-07:00"
+    },
+    {
+     "id": "13223026147",
+     "rating": 1,
+     "title": "프리미어 구독 환불",
+     "content": "잘못보고.. 결제를 해서 환불 요청 부탁드리겠습니다.\n한번도 안썼습니다.",
+     "version": "3.144.3",
+     "date": "2025-10-04T08:32:07-07:00"
+    },
+    {
+     "id": "13221227393",
+     "rating": 1,
+     "title": "느리고 버벅임",
+     "content": "어느 순간부터 데이터 기록할 때 엄청 버벅이고 반응이 느림 사용이 너무 불편함",
+     "version": "3.144.3",
+     "date": "2025-10-03T23:37:22-07:00"
+    },
+    {
+     "id": "13221036007",
+     "rating": 1,
+     "title": "렉,버그 ㅈ되는 앱ㅋㅋ",
+     "content": "허구한 날 메모 삭제, 음악 꺼짐, 렉걸림",
+     "version": "3.144.3",
+     "date": "2025-10-03T22:22:27-07:00"
+    },
+    {
+     "id": "13217055092",
+     "rating": 5,
+     "title": "짱이다",
+     "content": "이런 어플에 대한 신뢰가 없어서 아니 좋은 리뷰가 왜이렇게 많지 광고인가 생각했는데 진짜 좋네요 ㄷㄷㄷㄷ 다른거 쓰다가 갈아타고 일년결제도 갈깁니다",
+     "version": "3.144.3",
+     "date": "2025-10-03T00:53:51-07:00"
+    },
+    {
+     "id": "13216283022",
+     "rating": 3,
+     "title": "오류 개선안됨",
+     "content": "계속 오류나고…ㅠ 정말 좋은\n어플인데",
+     "version": "3.144.3",
+     "date": "2025-10-02T19:52:59-07:00"
+    },
+    {
+     "id": "13212735765",
+     "rating": 1,
+     "title": "업데이트 후 너무 불편함",
+     "content": "업데이트 한 이후로 무게나\n횟수 수정하면 무척 느립니다.\n반응이 느려서 불편하네요",
+     "version": "3.144.2",
+     "date": "2025-10-02T01:35:37-07:00"
+    },
+    {
+     "id": "13209568060",
+     "rating": 1,
+     "title": "업데이트 이후 앱 접속이 되지 않음",
+     "content": "비추천/ 신뢰할 수 없음/ 다른 앱 사용할 예정",
+     "version": "3.144.2",
+     "date": "2025-10-01T07:52:45-07:00"
+    },
+    {
+     "id": "13206969358",
+     "rating": 4,
+     "title": "왜 계속 무한 재시작 될까요?",
+     "content": "구매해서 잘 쓰고 있었는데, 계속 무한 재부팅 되가지고 운동하다보면 음성안들려서 들어가보면 다시 시작되고 계속 이래요. 왜이러는걸까요? 아이폰 최신버전으로 업데이트 하고나서 이러는거같은데 서로부딫히는건지..시스템이...",
+     "version": "3.143.4",
+     "date": "2025-09-30T17:55:29-07:00"
+    },
+    {
+     "id": "13203992639",
+     "rating": 2,
+     "title": "앱이 엄청 느랴졌어요",
+     "content": "글씨체가 볼드해지고 난 후 엄청느려요",
+     "version": "3.143.4",
+     "date": "2025-09-30T03:12:45-07:00"
+    },
+    {
+     "id": "13203426138",
+     "rating": 1,
+     "title": "신흥강자라 생각해서",
+     "content": "결제까지 해가며 썼지만.. Ai 적용 실패와 잦은 오류.. 굳이 기록장을 소비자가 왜 결제하는지 알텐데 난 떠난다 번핏으로",
+     "version": "3.143.4",
+     "date": "2025-09-29T23:34:34-07:00"
+    },
+    {
+     "id": "13203352899",
+     "rating": 5,
+     "title": "음성코칭 소리가 안 납니다",
+     "content": "음성코칭 기능이 좋아서 유료구독해서 쓰고 있는데, 계속 소리가 났다가 안 났다가 하네요\n심지어 껐다켜도 소리가 계속 안 납니다",
+     "version": "3.143.4",
+     "date": "2025-09-29T23:03:54-07:00"
+    },
+    {
+     "id": "13202278456",
+     "rating": 5,
+     "title": "문의",
+     "content": "잘 쓰고 있는데..휴대폰 기기 변경을 하면서 다시 어플을 깔고 시작을 했는데 애플이랑 카카오톡으로 로그인을 둘 다 해봤는데 완전 처음으로 리셋되었더라고요..물론 프리미엄도 없어졌습니다..확인부탁드립니다..ㅜ",
+     "version": "3.143.4",
+     "date": "2025-09-29T15:59:19-07:00"
+    },
+    {
+     "id": "13199743175",
+     "rating": 1,
+     "title": "환불",
+     "content": "사용하지도 않았는데 결제되었어요\n탈퇴, 구독 취소는 했지만 빠져나간 것 환불해 주세요\n이메일도 보냈는데 읽씹하셨네요",
+     "version": "3.143.4",
+     "date": "2025-09-29T03:21:06-07:00"
+    },
+    {
+     "id": "13199529453",
+     "rating": 1,
+     "title": "갑자기 튕기네요",
+     "content": "아니 갑자기 어플 계속 튕기면서 초기화 되는데 어ㅖ쓰라는거예요??? 빨리 업뎃해주세여",
+     "version": "3.143.4",
+     "date": "2025-09-29T02:00:10-07:00"
+    },
+    {
+     "id": "13199498646",
+     "rating": 1,
+     "title": "다 좋아요~그런데 운동 자세좀 모션으로 넣어주세요",
+     "content": "초보자들은 해당 운동 이름만 듣고는 무슨 운동인지 모릅니다. 각부위 운동 하기전에 어떤 자세로 어떻게 해야하는지 모션이 나와야 따라할꺼 아닙니까..",
+     "version": "3.143.4",
+     "date": "2025-09-29T01:47:46-07:00"
+    },
+    {
+     "id": "13199447625",
+     "rating": 1,
+     "title": "업데이트",
+     "content": "업데이트 하지마세요 그냥",
+     "version": "3.143.4",
+     "date": "2025-09-29T01:27:12-07:00"
+    },
+    {
+     "id": "13198829289",
+     "rating": 3,
+     "title": "느리고 튕기는게 많아요",
+     "content": "돈 내고 사용 하고 있는데 앱이 멈추거나 튕김이 많아요.",
+     "version": "3.143.4",
+     "date": "2025-09-28T21:03:22-07:00"
+    },
+    {
+     "id": "13198225746",
+     "rating": 2,
+     "title": "개발자들이 오류개선을 안하는어플",
+     "content": "매일 오류 개선해달라고  n번째 글 올려도\n개선의지 없고 항상 그자리에 머물러있음\n업데이트는 물론이거니와\n오류가 엄청 많음\n\n운동 부의 별로 나눠서 하고싶으나\n가슴,어깨 묶여있고 따로 분리 하려면\n운동 루틴 수동으로 짜야함..\n\n그리고 활동일지라고 운동일지 매일\n기록해서 올리는데 5분정도 붙잡고 있어야 올라감ㅋㅋㅋㅋㅋㅋㅋ\n다음날 되면 활동일지 사라짐 \n\n유료 결제해서 쓰고있으나 후회중",
+     "version": "3.143.4",
+     "date": "2025-09-28T17:04:47-07:00"
+    },
+    {
+     "id": "13194488368",
+     "rating": 1,
+     "title": "진짜개쓰레기앱",
+     "content": "1 폰 발열 너무 심함과 동시에 배터리도 금방 닮 (90프로에서 시작해서 1시간 백그라운드로 해놨더니 75프로됨)\n2 프리미엄인데도 불구하고 자꾸 어플 꺼지 (백그라운드로 냅뒀더니 5분간격으로 계속꺼짐)\n3 이 상황이 5일내내 연속임 미친거아님?\n문의를 3일내내 했는데도 안고쳐 왜? 걍 사용하지말라는건가? 미쳐돌아버리겠네 ….",
+     "version": "3.143.4",
+     "date": "2025-09-27T21:27:14-07:00"
+    },
+    {
+     "id": "13192222105",
+     "rating": 1,
+     "title": "죄다 유료야,,",
+     "content": "뭐 제대로 사용하려고 하면 돈내라고 떠서 지우러갑니다,, 일주일 체험판이라도 만들어 주면 사용하다가 필요해서 결제하겠는데,,, 죄다 돈내라고 하니 반감만 생기네요 ㅠ 딴 앱으로 갈아타렵니다",
+     "version": "3.143.4",
+     "date": "2025-09-27T08:39:06-07:00"
+    },
+    {
+     "id": "13190419050",
+     "rating": 5,
+     "title": "업데이트 이후 너무 버벅거려요",
+     "content": "잘 쓰구 있었는데 ui몇번 바꾸고 확실히 편리해지기는 했어요 근데 버벅거려서 세트당 두번 터치되고 다른 운동 터치하면 버벅거리면서 들어가져요 이부분이 불편하네요",
+     "version": "3.143.4",
+     "date": "2025-09-26T23:37:23-07:00"
+    },
+    {
+     "id": "13190099611",
+     "rating": 4,
+     "title": "소수점 입력이 안 돼요",
+     "content": "업데이트를 할때마다 발생하는 문제같은데 수정부탁드릴게요",
+     "version": "3.143.4",
+     "date": "2025-09-26T21:30:30-07:00"
+    },
+    {
+     "id": "13187062291",
+     "rating": 3,
+     "title": "오류 수정좀요",
+     "content": "자꾸 어플이 꺼저요 운동하다가 흥 다 깨집니다",
+     "version": "3.143.4",
+     "date": "2025-09-26T05:26:12-07:00"
+    },
+    {
+     "id": "13186924757",
+     "rating": 4,
+     "title": "IOS 26으로 업뎃하고..",
+     "content": "애플 워치랑 운동시 동기화가 안됩니다\n운동 프로그램은 잘 넘어오는데 운동 현황(횟수나 무게, 유산소 운동시 운동시간 같은)이 동기화가 안되네요 지금 따로 맞춰주고 있어요;;",
+     "version": "3.143.4",
+     "date": "2025-09-26T04:48:22-07:00"
+    },
+    {
+     "id": "13186057447",
+     "rating": 1,
+     "title": "운동을 할수가 없네요",
+     "content": "결제도 한 계정인데 운동 횟슈 세다가 꺼지고 쉬는시간에 꺼지고 쉬는시간 끝나고 꺼지고,,,,, 이럴거면 결제가 왜있는거죠?",
+     "version": "3.143.4",
+     "date": "2025-09-25T23:37:38-07:00"
+    },
+    {
+     "id": "13181609814",
+     "rating": 1,
+     "title": "메모 삭제됨",
+     "content": "1년 넘게 쓰고 있는데 메모가 갑자기 다 사라져서 열불터집니다 제 운동팁들 다 어디갔나요…???",
+     "version": "3.143.4",
+     "date": "2025-09-24T22:52:02-07:00"
+    },
+    {
+     "id": "13179019427",
+     "rating": 5,
+     "title": "구독 취소 환불",
+     "content": "구독 취소 환불 부탁드려요",
+     "version": "3.142.7",
+     "date": "2025-09-24T08:17:42-07:00"
+    },
+    {
+     "id": "13178768523",
+     "rating": 3,
+     "title": "정보 모두작성했는데 마지막 단계에서 암넘어가요",
+     "content": "마지막단계에서 다음 누르면 시작되어애하는데 되지않아요",
+     "version": "3.142.7",
+     "date": "2025-09-24T07:13:01-07:00"
+    },
+    {
+     "id": "13178043619",
+     "rating": 2,
+     "title": "음악좀 꺼뜨리지 마세요",
+     "content": "노래 들으면서 운동하는데 플랜핏 들어갈때마다 자꾸 지 사운드 내려고 제 노래를 멈추네요;; 귀찮게만들지마세요",
+     "version": "3.142.7",
+     "date": "2025-09-24T03:49:43-07:00"
+    },
+    {
+     "id": "13177266179",
+     "rating": 1,
+     "title": "환불 어떻게해요??",
+     "content": "환불어떻게하나요.",
+     "version": "3.142.7",
+     "date": "2025-09-23T22:41:52-07:00"
+    },
+    {
+     "id": "13176249572",
+     "rating": 3,
+     "title": "순서 병경이 안 돼요",
+     "content": "운동할 때 도움이 많이 됩니다\n다만 운동 순서 변경이 안 돼요\n오류 수정했다고 하는데 여전하네요\n3일 루틴으로 짜놨는데 둘째날 운동들 순서 변경이 안 됩니다",
+     "version": "3.142.7",
+     "date": "2025-09-23T15:59:11-07:00"
+    },
+    {
+     "id": "13172893084",
+     "rating": 4,
+     "title": "제한된 사진 접근으로도 사용 가능하게 해주세요",
+     "content": "운동 기록용으로 잘 사용하고 있습니다. 얼마전부터 친구랑 활동 사진도 공유하고 있는데 사진 접근권한을 제한된 사진으로 하면 앨범속 사진을 아예 사용할 수 없더라구요ㅠ 꼭 앨범 전체를 다 접근 허용해야 사용할 수 있나요??",
+     "version": "3.142.7",
+     "date": "2025-09-22T21:49:15-07:00"
+    },
+    {
+     "id": "13169806642",
+     "rating": 5,
+     "title": "헬스장 등록",
+     "content": "플랜핏과 함께 운동한지 몇년이 지났는데도 여전히 좋은 앱입니다 다만 이번에 업데이트 되면서 사라진건지 헬스장 등록하는게 사라졌어요ㅠㅠ 확인 한번 부탁드리겠습니다~~",
+     "version": "3.141.2",
+     "date": "2025-09-22T05:06:40-07:00"
+    },
+    {
+     "id": "13168036565",
+     "rating": 2,
+     "title": "ios 26",
+     "content": "애플 업데이트 후 운동할수 없는 정도로 팅깁니다. 꼭 버그 수정 해주세요.",
+     "version": "3.141.2",
+     "date": "2025-09-21T17:29:25-07:00"
+    },
+    {
+     "id": "13165984233",
+     "rating": 1,
+     "title": "결제취소 환불 문의",
+     "content": "일단 구독 취소는 한 상태입니다.\n사용도 안했는데 우연치 않게 통신요금을 조회하니까 7월부터 8월 돈이 빠지고 있는데 환불해주세요.\n\n언제쯤 환불 해주시나요 빨리 조치 부탁드립니다.",
+     "version": "3.141.2",
+     "date": "2025-09-21T07:09:11-07:00"
+    },
+    {
+     "id": "13164662834",
+     "rating": 5,
+     "title": "로그인이안돼요",
+     "content": "처음 앱깔고 이것저것 설문조사 후 마지막단계에서 다음으로 안넘어가는데 어떻게 하죠?ㅜㅜ",
+     "version": "3.141.2",
+     "date": "2025-09-21T00:16:08-07:00"
+    },
+    {
+     "id": "13162324693",
+     "rating": 2,
+     "title": "구독 환불요청",
+     "content": "5월쯤 한달 구독으로 신청하고 사용한적이 없는데 저절로 7월부터 구독이 자동결제가 됐습니다 환불해주세요 7,8,9월 결제 된걸로 나오네요 심지어 새벽2시에 결제되게 해놨네요 이정도면 사기아니에요??",
+     "version": "3.141.2",
+     "date": "2025-09-20T10:27:15-07:00"
+    },
+    {
+     "id": "13159708376",
+     "rating": 4,
+     "title": "프리미엄 유료의 차이점?",
+     "content": "몇년간 운동을해오면서 어플로도움을 받고싶어 몇몇 어플을 사용해봤으나 플랜핏이 앱스토어에서도 피드백도빠르고 옵션이 많아서 좋다고 느껴집니다.\n 제가잘못찾는걸수도있겠으나 다른회원분들 특히 운동잘하시는분들의 다양한부위의 루틴을 바로알아볼수있는. . 팔로워해서 확인할수있었으면 좋겠습니다.\n그리고 무엇보다 지금유료로 전환을 생각중인데 뭐가 더 특별한가요? ㅎ ㅎ",
+     "version": "3.141.2",
+     "date": "2025-09-19T21:17:02-07:00"
+    },
+    {
+     "id": "13156517016",
+     "rating": 4,
+     "title": "후기",
+     "content": "운동 기록용으로 잘 사용하고 있습니다. 식단 기록 기능도 추가되면 좋을꺼 같은데, 업데이트 예정이 있나요?",
+     "version": "3.141.2",
+     "date": "2025-09-19T04:33:09-07:00"
+    },
+    {
+     "id": "13156398053",
+     "rating": 5,
+     "title": "유료결제 해지",
+     "content": "유료결제 연동 해지는 어떻게 해야하나요?",
+     "version": "3.141.2",
+     "date": "2025-09-19T03:56:34-07:00"
+    },
+    {
+     "id": "13154293759",
+     "rating": 3,
+     "title": "초보자용",
+     "content": "운동 목적을 심폐 향상이나 민첩성 향상에 두어도 그저 흔한 보디빌딩식 분할법 추천만 해주네요. 아쉽습니다.",
+     "version": "3.141.2",
+     "date": "2025-09-18T14:10:46-07:00"
+    },
+    {
+     "id": "13148385312",
+     "rating": 4,
+     "title": "메모창 오류 개선 부탁드립니다",
+     "content": "덕분에 혼자 운동하면서 잘 사용하고 있습니다. 다만 일부 기구들의 경우 메모를 추가하려고 누르면 앱이 멈춰버립니다. 개선 부탁드립니다.",
+     "version": "3.139.5",
+     "date": "2025-09-17T05:48:56-07:00"
+    },
+    {
+     "id": "13146505258",
+     "rating": 1,
+     "title": "대체 언제부터 ‘보통’ 운동 시간이 3시간이 됐죠?",
+     "content": "누구 기준입니까? 보디빌더 기준도 아닌 것 같은데요? 다른 건 몰라도 유료결제 유도하는 방법 중에 할 수 있는 가장 개짜치는 방법이었습니다. 덕분에 다른 앱으로 갈아탑니다 ㅋㅋ",
+     "version": "3.139.5",
+     "date": "2025-09-16T17:49:01-07:00"
+    },
+    {
+     "id": "13143863261",
+     "rating": 5,
+     "title": "운동하다가 영상 끊김",
+     "content": "운동하다가 운동 동작 보여주는 모션이 끊기고 안 나와요. 결국 어플을 껐다가 켜야 다시 돌아오는데 이 버그 좀 고쳐주세여",
+     "version": "3.139.5",
+     "date": "2025-09-16T03:41:13-07:00"
+    },
+    {
+     "id": "13142374193",
+     "rating": 3,
+     "title": "앱 실행 오류",
+     "content": "앱 자체는 너무 잘쓰고 있는데 앱 실행이 안되는 오류가 자주 발생해요 유독 플랜핏 앱만 그런 문제가 반복적으로 생기더라고요 ㅜ",
+     "version": "3.139.5",
+     "date": "2025-09-15T17:03:37-07:00"
+    },
+    {
+     "id": "13140931877",
+     "rating": 5,
+     "title": "운동 초기에 도움을 많이 받은 어플입니다",
+     "content": "과거에 pt도 받았었지만 기억도 잘 안나고 직접 루틴을 짜자니 엄두가 안나서 다운로드 받았습니다. 제가 원하는 목표에 맞춰서 추천을해주고, 자세도 설명과 댓글 혹은 유튜브를 참고하여 운동하니 얼추 눈바디가 점점 좋아지는게보여 기분이 좋습니다 ㅎㅎ 다만 아쉬운 점은 애플워치와 어플이 연동이 됐을 때 애플워치에서 운동완료 버튼을 누르고, 휴대폰으로 어플을 들어가면 휴식시간이 초기화가 됩니다. 이 부분만 수정됐으면 좋겠습니다! 좋은 어플을 만들어주셔서 감사합니다",
+     "version": "3.139.5",
+     "date": "2025-09-15T08:38:21-07:00"
+    },
+    {
+     "id": "13137809401",
+     "rating": 5,
+     "title": "요즘은 운동추가 손 떼셨나요?",
+     "content": "4년간 유료로 잘 쓰고 있는데 오버헤드 슈러그를 메일로도 보내고 앱에서 요청해도 추가를 안 해주시네요!",
+     "version": "3.139.5",
+     "date": "2025-09-14T12:34:47-07:00"
+    },
+    {
+     "id": "13126033579",
+     "rating": 5,
+     "title": "이거로 정착",
+     "content": "이거 저거 운동앱 쓰다가 이거로 정착한지 1년정도 됐는데\n첨에도 느꼈지만 너무 완벽하고 좋아요 광고도 없고 제발 이대로만 이대로만 가주세요 제발 평생 쓰고싶어요",
+     "version": "3.139.5",
+     "date": "2025-09-11T13:44:51-07:00"
+    },
+    {
+     "id": "13124444864",
+     "rating": 4,
+     "title": "전반적으로 좋은데 버그가 몇개있어 아쉬움",
+     "content": "유료결제하고 2년째 사용중입니다\n\n이런 어플이 있으면 좋겠다 싶었는데 광고보고 써보고 좋아서 계속 쓰고있습니다\n\n근데 업데이트 하면서 새로생긴 잔버그가 많아요\n기능추가보단 버그개선에 집중바랍니다 ㅋㅋ\n\n1. 언젠가부터 휴식타이머 켜져있을때 아이폰 화면 들어가면 타이머 꺼져버림\n\n2. 워밍업 세트 후 본세트 휴식타이머 씹힘\n\n3. 웨이트 다하고 유산소 할 차례에서 스킵되고 쿨다운으로 넘어감->이건 2년째 .. ㅡㅡ",
+     "version": "3.139.5",
+     "date": "2025-09-11T05:10:19-07:00"
+    },
+    {
+     "id": "13124189272",
+     "rating": 1,
+     "title": "오류 난리나네",
+     "content": "뭐 회원님을 위한 혜택만 계속 뜨고 실행이 아무것도 안되네요",
+     "version": "3.139.5",
+     "date": "2025-09-11T03:42:54-07:00"
+    },
+    {
+     "id": "13122940890",
+     "rating": 5,
+     "title": "플랜핏 메모오류",
+     "content": "제폰만 그런진 모르겠지만 메모창 클릭시 어플이 아에 멈춰버리네요 어플 껐다켜도 동일합니다",
+     "version": "3.139.5",
+     "date": "2025-09-10T18:14:11-07:00"
+    },
+    {
+     "id": "13115239736",
+     "rating": 5,
+     "title": "환불 받고 싶어요 구독취소해주세요",
+     "content": "기능이나 성능은 다 좋은데 저랑은 맞지 않아요",
+     "version": "3.139.5",
+     "date": "2025-09-08T17:00:50-07:00"
+    },
+    {
+     "id": "13115063505",
+     "rating": 1,
+     "title": "접속이 아예 안되네요",
+     "content": "서버 확인 중이라는 안내만 계속 뜨고 아예 켜지지를 않아요. 삭제하고 다시 깔아도 똑같네요. 무료로 쓸 때는 이런일 한 번도 없었는데 유료 결제하고 처음 사용하는 날 이런 일이 일어난 건 유료 결제 때문인가요?",
+     "version": "3.139.5",
+     "date": "2025-09-08T15:46:28-07:00"
+    },
+    {
+     "id": "13115030505",
+     "rating": 5,
+     "title": "구독취소 환불 부탁드립니다",
+     "content": "실수로 구독을 해버려서 바로 취소했어요 \n아예 쓰지도 않았어요 환불부탁드립니다",
+     "version": "3.139.5",
+     "date": "2025-09-08T15:33:09-07:00"
+    },
+    {
+     "id": "13113571893",
+     "rating": 5,
+     "title": "헬린이 루틴",
+     "content": "자극도 잘 모르는 데 초보자가 하기 힘들고 이상한 케이블, 덤벨 운동을 자꾸 2-3개씩 추천함.. 그냥 이상한 운동은 삭제하고 하고 싶은 거 넣은 다음 타이머 기능으로 쓰면 좋은 듯",
+     "version": "3.139.5",
+     "date": "2025-09-08T07:09:53-07:00"
+    },
+    {
+     "id": "13113365247",
+     "rating": 4,
+     "title": "오류",
+     "content": "사용도중 갑자기 꺼지거나 실수로 껐을때\n다시 앱을 실행 시키면 아무것도 안눌려요\n\n아이폰13pro 사용중입니다",
+     "version": "3.139.5",
+     "date": "2025-09-08T06:08:02-07:00"
+    },
+    {
+     "id": "13104690850",
+     "rating": 5,
+     "title": "헬스 가슴 어깨운동",
+     "content": "비싼 트레이너 필요 없네요 굿👍🏻💪🏻😊😁",
+     "version": "3.139.5",
+     "date": "2025-09-06T00:59:17-07:00"
+    },
+    {
+     "id": "13101589029",
+     "rating": 5,
+     "title": "다좋은데",
+     "content": "렉이 존ㄴ심하네요",
+     "version": "3.137.1",
+     "date": "2025-09-05T06:03:57-07:00"
+    },
+    {
+     "id": "13100571801",
+     "rating": 5,
+     "title": "전체적으로 만족. 하지만 개선이 느림",
+     "content": "헬스장에 없는 기구 반영요청을 해도 반영이 되지 않고 설명이 잘못 된 운동, 직관적이지 않은 무게 설명 등 개선점이 보이고 수많은 사람들의 요청이 있음에도 개선이 안되고 있음 개선된다면 결제 이어 할 예정",
+     "version": "3.137.1",
+     "date": "2025-09-04T23:44:22-07:00"
+    },
+    {
+     "id": "13096861530",
+     "rating": 1,
+     "title": "자동결제주의",
+     "content": "무료체험이라고 해서 사용했는데 결제가 되었어요. 6만 얼마이고 결제가 되면 무료체험이 아니지 않나요? 사용하려면 무조건 결제해야하는 방식인가요? 환불 정책도 어렵고 일주일 안에 해야한대요. \n이럴거면 사용 안했어요\n무료 체험> 결제 순 아닌가요?",
+     "version": "3.137.1",
+     "date": "2025-09-04T00:52:22-07:00"
+    },
+    {
+     "id": "13093717461",
+     "rating": 5,
+     "title": "인클라인 트레이드밀 수정해주세요",
+     "content": "소숫점 너무 많이 나와요",
+     "version": "3.137.1",
+     "date": "2025-09-03T05:10:01-07:00"
+    },
+    {
+     "id": "13092578290",
+     "rating": 5,
+     "title": "몸무게 기록에 시간도 추가해주세요!",
+     "content": "플랜핏으로 몸무게 기록하고 있는 유저입니다. 운린이도 친절히 알려주고 세부적으로 쓸 수 있어 좋아요.\n\n다만 몸무게를 전날 저녁, 당일 아침 이렇게 기록하고 또 당일 저녁, 다음날 아침 기록했을 때 당일에 몸무게가 두\n번 찍힙니다. 이때 작성 시간도 같이 기재되면 좀 더 좋을 것 같아요.\n\n그래프는 깔끔하게 날짜만 기재되고\n\n 스크롤 내려서 밑에 몸무게 목록에는 날짜와 더불어 시간까지 기재되었음 좋겠네요.\n\n자기 전 몸무게, 기상 후 몸무게를 적는 사람들에게 좀 더 보기 편할 것 같아 건의드립니다!!",
+     "version": "3.137.1",
+     "date": "2025-09-02T21:11:54-07:00"
+    },
+    {
+     "id": "13092498875",
+     "rating": 1,
+     "title": "아니 미친것",
+     "content": "운동하기전까지 세팅까지도 잘됐는데 갑자기 헬스끊고 헬스장 들어서니까 터치하나도안되고 삭제했다 깔아도 안됨\n운동할라고 했는디 싹 다 망침",
+     "version": "3.137.1",
+     "date": "2025-09-02T20:34:53-07:00"
+    },
+    {
+     "id": "13091667908",
+     "rating": 5,
+     "title": "구독 취소해주해요 ㅜ",
+     "content": "ㅜㅜ",
+     "version": "3.137.1",
+     "date": "2025-09-02T14:49:06-07:00"
+    },
+    {
+     "id": "13089981857",
+     "rating": 1,
+     "title": "리뷰",
+     "content": "몇번을 삭제하고 다시 깔아도 접속이 안되네요",
+     "version": "3.137.1",
+     "date": "2025-09-02T05:42:11-07:00"
+    },
+    {
+     "id": "13088152856",
+     "rating": 3,
+     "title": "너무 자주 뭠춰요 …",
+     "content": "운동하다가 웹이 반응이 없어요. 기움이 쫙 빠져요",
+     "version": "3.137.1",
+     "date": "2025-09-01T16:58:53-07:00"
+    },
+    {
+     "id": "13088116347",
+     "rating": 1,
+     "title": "스크롤내려가고 터치안됌ㅡㅡ",
+     "content": "돈내고 시작할려고핵더니 되지도않고 다이어트할려는 사람 진짜 화나게하네요 이럴거면 돈받고 왜히나요?? ㅡㅡ진짜어이업네 지금 10분째 안되는ㄷ 장난하나요 지금??",
+     "version": "3.137.1",
+     "date": "2025-09-01T16:43:27-07:00"
+    },
+    {
+     "id": "13085802957",
+     "rating": 5,
+     "title": "안눌려요",
+     "content": "아이폰 사용자인데, 요즘 계속 안눌려요. 먹통입니다...정상 작동 되게 업데이트 좀 해주세요",
+     "version": "3.137.1",
+     "date": "2025-09-01T04:12:22-07:00"
+    },
+    {
+     "id": "13082211867",
+     "rating": 3,
+     "title": "어플 안들어가짐",
+     "content": "결제했는데 안들어가져요",
+     "version": "3.137.1",
+     "date": "2025-08-31T05:44:54-07:00"
+    },
+    {
+     "id": "13080174916",
+     "rating": 3,
+     "title": "구독취소해주세요",
+     "content": "구독취소해주세요",
+     "version": "3.137.1",
+     "date": "2025-08-30T16:01:01-07:00"
+    },
+    {
+     "id": "13079095798",
+     "rating": 3,
+     "title": "최근 업데이트 메모장 사라짐",
+     "content": "2년 가까이 앱 이용 정말 잘하고 있었습니다. 2년정도 시간이면 운동 종목별로 메모장에 참 많은 팁과 피드백 내용이 담겨있는데 업데이트 이후 메모가 초기화 된건지 사라져있습니다. 다른 친구들이 다른 헬스앱을 권유해도 플랜핏만 고집해왔는데 제 2년간의 일기장도 같은 메모장 내용들 다시 돌려주세요 제발….",
+     "version": "3.137.1",
+     "date": "2025-08-30T09:35:35-07:00"
+    }
+   ]
+  },
+  "liftup": {
+   "ios": {
+    "kr": {
+     "name": "리프트업 AI 트레이너 - 헬스 PT 운동루틴",
+     "version": "1.1.64",
+     "released": "2026-12-06T19:51:31Z",
+     "notes": "• 처음 하는 운동의 무게를 더 빨리 찾아요 — 가볍게 시작한 첫 세트가 '쉬웠어요'면 그 자리에서 계산한 무게까지 올려요\n• 작은 문제들을 고쳤어요",
+     "rating": 5,
+     "ratings": 1,
+     "rating_current_version": 5,
+     "ratings_current_version": 1,
+     "price": "무료",
+     "size_mb": 74.7,
+     "min_os": "15.0",
+     "description": "리프트업 AI 트레이너는 내 운동 기록을 먼저 확인하고 답하는 AI PT 앱입니다. \"레그 프레스 말고 다른 거 해도 돼?\"라고 물으면 플랜의 운동이 실제로 바뀌고, \"운동 알림 저녁 7시로\"라고 하면 알림 시간이 바뀝니다. 알려준 부상과 취향은 기억해 다음 추천에 반영합니다.\n\nAI PT가 하는 일\n• 답하기 전에 필요한 기록을 확인합니다 — 최근 운동, 운동별 무게 추이, 오늘 운동, 근육 회복 상태, 오늘 식단\n• 요청할 때만 플랜의 운동을 바꾸고, 무엇을 바꿨는지 채팅에 보여줍니다\n• 운동 시간을 바꾸면 알림 일정도 같이 바뀝니다\n• 부상 부위나 피하고 싶은 운동처럼 알려준 내용을 30개까지 기억하고, 언제든 지울 수 있습니다\n• 말투가 다른 AI 트레이너 10명 중에서 고릅니다(무료 4명)\n\n운동 계획과 기록\n• 목표, 경험, 쓸 수 있는 기구, 회복 상태로 오늘의 운동을 짭니다\n• 세트마다 무게와 횟수를 기록하고, 지난 기록으로 다음 무게를 제안합니다\n• 1,300개 이상의 운동 데이터베이스와 부위별 운동 방법\n• 휴식 타이머와 운동 알림\n\n이런 분께 맞습니다\n• 헬스를 시작했지만 루틴을 어떻게 짤지 모르는 분\n• PT 없이도 기록 관리와 무게 조절을 받고 싶은 분\n• AI 챗봇에 내 운동 기록을 매번 다시 설명하기 번거로운 분\n\n무료로 쓸 수 있는 것\n• 운동 기록, 세트·횟수 관리, 1,300개 운동 데이터베이스, 휴식 타이머, 알림 — 기간 제한 없음\n• 빠른 운동 추천과 AI PT 채팅 각각 하루 3회\n• 기본 AI 트레이너 4명\n\nLiftUp Pro\n• AI PT 채팅과 AI 맞춤 운동 추천 무제한\n• AI 트레이너 10명 전원\n• 음식 사진으로 칼로리·영양소 분석, 목표에 맞춘 식단 추천\n• 주간·월간 통계, 1RM 추이, 근육 회복 추적, 점진적 과부하 무게 제안\n• 월간·연간 구독은 1주 무료 체험으로 시작할 수 있고, 한 번 결제하는 평생 이용권도 있습니다\n\n구독 안내\n• 결제는 구매 확인 시 Apple ID 계정으로 청구됩니다\n• 구독은 현재 기간 종료 최소 24시간 전에 해지하지 않으면 자동으로 갱신됩니다\n• 갱신 요금은 현재 기간 종료 전 24시간 이내에 청구됩니다\n• 무료 체험 중에 해지하면 요금이 청구되지 않습니다\n• 구독은 구매 후 App Store 계정 설정에서 관리하고 해지할 수 있습니다\n\n이용약관: https://relic-baboon-412.notion.site/AI-278766a8bb4680b884ccd0de8c31f6e0?pvs=74\n개인정보 처리방침: https://liftupai.net/privacy",
+     "genres": [
+      "건강 및 피트니스",
+      "스포츠"
+     ],
+     "content_rating": "4+",
+     "screenshots": [
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/75/26/14/752614e5-1118-df50-f556-0cb9186b7e0d/1_65_home.png/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/0c/ca/1d/0cca1d3f-c0ac-2a96-fef9-39e66a59d70c/2_65_workout.png/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/df/e1/69/dfe16962-e751-da8b-466e-9ea12aa44c5c/3_65_chat.png/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/f7/34/9f/f7349f31-a43a-0075-7338-5eb79aca9383/4_65_recovery.png/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/03/7d/97/037d97f6-25ff-2463-b240-e2efdb2902c5/5_65_stats.png/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/c1/ce/c1/c1cec1a6-3d12-bddc-295e-c6b9b799051c/6_65_trainers.png/320x480bb.jpg"
+     ],
+     "ipad_screenshots": [
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/11/d1/fc/11d1fc63-506c-5a82-db40-66a8c60770ae/1_ipadPro129_home.png/360x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/6a/74/1f/6a741fdc-20cf-600e-1fbe-cdaa29d8722b/2_ipadPro129_workout.png/360x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/25/a3/08/25a30806-76e5-018e-8a31-6f37fe6b692f/3_ipadPro129_chat.png/360x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/79/c9/ac/79c9ac71-7263-f721-b5cf-985ab190a75d/4_ipadPro129_recovery.png/360x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/56/35/c2/5635c254-0dd4-8964-4996-22762c842f70/5_ipadPro129_stats.png/360x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/a8/35/29/a8352964-e4a0-4558-75a4-8bd28525118a/6_ipadPro129_trainers.png/360x480bb.jpg"
+     ],
+     "screenshots_hash": "85f1714584a4"
+    },
+    "us": {
+     "name": "LiftUp AI: Personal Trainer",
+     "version": "1.1.64",
+     "released": "2026-12-06T19:51:31Z",
+     "notes": "• Finds your weight faster on new exercises: if your light first set was Easy, we go straight to your calculated weight\n• Minor fixes",
+     "rating": 0,
+     "ratings": 0,
+     "rating_current_version": 0,
+     "ratings_current_version": 0,
+     "price": "Free",
+     "size_mb": 74.7,
+     "min_os": "15.0",
+     "description": "LiftUp AI is a personal trainer app that checks your workout log before it answers. Ask \"Can I do something instead of leg press?\" and the exercise in your plan actually changes. Say \"Move my workout reminder to 7 pm\" and the reminder moves. Tell it about an injury or what you like, and it remembers for the next suggestion.\n\nWhat your AI coach does\n• Before answering, it checks the records it needs: recent workouts, weight history per exercise, today's workout, muscle recovery and today's meals\n• It swaps exercises in your plan only when you ask, and shows what it changed in the chat\n• Changing your workout time also updates your reminder schedule\n• It remembers up to 30 things you tell it, like an injured area or exercises you avoid, and you can delete them anytime\n• Choose from 10 AI coaches with different styles (4 free)\n\nPlans and logging\n• Today's workout is built from your goal, experience, available equipment and recovery\n• Log weight and reps for every set; your last session sets the next suggested weight\n• 1,300+ exercises with how-to guides by muscle group\n• Rest timer and workout reminders\n\nA good fit if you\n• Just started at the gym and don't know how to build a routine\n• Want progress tracking and weight adjustments without paying for a personal trainer\n• Are tired of re-explaining your training history to an AI chatbot every time\n\nFree\n• Workout logging, sets and reps, 1,300+ exercise database, rest timer, reminders, with no time limit\n• Quick workout suggestions and AI coach chat, 3 times a day each\n• 4 basic AI coaches\n\nLiftUp Pro\n• Unlimited AI coach chat and AI workout planning\n• All 10 AI coaches\n• Photo meal analysis for calories and nutrients, plus meal suggestions for your goal\n• Weekly and monthly stats, 1RM trends, muscle recovery tracking and progressive overload weight suggestions\n• Monthly and yearly plans start with a 1-week free trial. A one-time lifetime purchase is also available\n\nSubscription details\n• Payment is charged to your Apple ID account at confirmation of purchase\n• Subscriptions renew automatically unless canceled at least 24 hours before the end of the current period\n• Your account is charged for renewal within 24 hours before the end of the current period\n• Cancel during the free trial and you won't be charged\n• Manage or cancel your subscription in your App Store account settings after purchase\n\nTerms of Use: https://relic-baboon-412.notion.site/AI-278766a8bb4680b884ccd0de8c31f6e0?pvs=74\nPrivacy Policy: https://liftupai.net/en/privacy",
+     "genres": [
+      "Health & Fitness",
+      "Sports"
+     ],
+     "content_rating": "4+",
+     "screenshots": [
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/b1/c8/ca/b1c8cacd-af52-bb6f-c01f-6be8ba7a7fdf/1_65_home.png/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/a9/72/f9/a972f9f1-9dbc-a32c-78af-573b97f88227/2_65_workout.png/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/32/36/ba/3236baad-e988-010a-1c17-1ce3b52d769e/3_65_chat.png/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/1b/bb/b3/1bbbb36f-8d59-5a80-596e-c7b82db3cf82/4_65_recovery.png/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/06/3a/c5/063ac5f4-c0df-3b61-65d1-e26366fa9131/5_65_stats.png/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/4d/4d/e5/4d4de565-7482-a8a9-d275-36b5360ded94/6_65_trainers.png/320x480bb.jpg"
+     ],
+     "ipad_screenshots": [
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/52/b4/8a/52b48a35-6b60-dd13-5833-2877d9f01b24/1_ipadPro129_home.png/360x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/89/ea/03/89ea03f9-e89f-1a2c-5e33-fa547ecd1c60/2_ipadPro129_workout.png/360x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/fa/27/59/fa275978-9997-0442-8183-db6007ce450d/3_ipadPro129_chat.png/360x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/83/c4/e5/83c4e553-05fa-3bcb-ae5b-2506470dd4b3/4_ipadPro129_recovery.png/360x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/69/4a/ae/694aae84-3337-80e9-5c0e-21081a8463ee/5_ipadPro129_stats.png/360x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d7/d7/7f/d7d77f61-a70b-2f9d-613a-a51e9df0d3ce/6_ipadPro129_trainers.png/360x480bb.jpg"
+     ],
+     "screenshots_hash": "b2a7a6807745"
+    },
+    "jp": {
+     "name": "LIFTUP AIパーソナルジム・筋トレ記録",
+     "version": "1.1.64",
+     "released": "2026-12-06T19:51:31Z",
+     "notes": "• はじめての種目で重量が早く決まります：軽めの1セット目が「楽だった」なら、その場で計算した重量まで上げます\n• 細かな不具合を修正しました",
+     "rating": 0,
+     "ratings": 0,
+     "rating_current_version": 0,
+     "ratings_current_version": 0,
+     "price": "無料",
+     "size_mb": 74.7,
+     "min_os": "15.0",
+     "description": "LIFTUP AIパーソナルジムは、あなたのトレーニング記録を確認してから答えるAIパーソナルトレーナーアプリです。パーソナルジムのように、目標・経験・使える器具に合わせたメニュー作成と記録の振り返りをスマホひとつで。「レッグプレスの代わりに別の種目にして」と頼めばプランの種目が実際に入れ替わり、「トレーニングの通知を19時に」と伝えれば通知の時間が変わります。伝えたケガや好みは覚えておき、次の提案に反映します。\n\nAIトレーナーができること\n• 答える前に必要な記録を確認します — 最近のトレーニング、種目ごとの重量の推移、今日のメニュー、筋肉の回復状態、今日の食事\n• 頼んだときだけプランの種目を入れ替え、何を変えたかをチャットに表示します\n• トレーニング時間を変えると、通知のスケジュールも一緒に変わります\n• ケガのある部位や避けたい種目など、伝えた内容を30件まで覚え、いつでも削除できます\n• 話し方の違う10人のAIトレーナーから選べます（無料で4人）\n\nメニュー作成と記録\n• 目標、経験、使える器具、回復状態から今日のメニューを作ります\n• セットごとに重量と回数を記録し、前回の記録から次回の重量を提案します\n• 1,300種目以上のデータベースと部位別のやり方\n• レストタイマーとトレーニング通知\n\nこんな方に\n• ジムに通い始めたけれど、メニューの組み方がわからない方\n• パーソナルジムに通わずに、記録の管理と重量の調整をしてほしい方\n• AIチャットに自分の記録を毎回説明し直すのが面倒な方\n\n無料で使えること\n• 筋トレ記録、セット・回数の管理、1,300種目以上のデータベース、レストタイマー、通知 — 期間の制限なし\n• クイックワークアウト提案とAIトレーナーとのチャットがそれぞれ1日3回\n• 基本のAIトレーナー4人\n\nLiftUp Pro\n• AIトレーナーとのチャットとAIメニュー作成が無制限\n• AIトレーナー10人全員\n• 写真で食事のカロリー・栄養素を解析、目標に合わせた食事の提案\n• 週間・月間の統計、1RMの推移、筋肉の回復状態、漸進性過負荷にもとづく重量提案\n• 月額・年額プランは1週間の無料体験から始められます。一度の支払いで使える買い切りプランもあります\n\n定期購入について\n• お支払いは購入確認時にApple IDアカウントに請求されます\n• 現在の期間が終わる24時間前までに解約しない限り、自動更新されます\n• 更新料金は現在の期間が終わる前の24時間以内に請求されます\n• 無料体験中に解約すれば料金はかかりません\n• 購入後はApp Storeのアカウント設定から管理・解約できます\n\n利用規約: https://relic-baboon-412.notion.site/AI-278766a8bb4680b884ccd0de8c31f6e0?pvs=74\nプライバシーポリシー: https://liftupai.net/ja/privacy",
+     "genres": [
+      "ヘルスケア／フィットネス",
+      "スポーツ"
+     ],
+     "content_rating": "4+",
+     "screenshots": [
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/8a/e9/b4/8ae9b45d-1c84-7916-317f-c1341505517d/1_65_home.png/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/50/c5/9a/50c59a2f-52e4-f78d-ae61-1591db37b693/2_65_workout.png/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/1b/d8/ed/1bd8ed59-fcac-df5d-9cd4-069fb076aaa1/3_65_chat.png/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/1a/94/f6/1a94f6b7-4af5-a73f-bf8d-295beb992062/4_65_recovery.png/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/7b/c3/b6/7bc3b60d-90db-fad0-4369-16bba9dd3f0d/5_65_stats.png/320x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a6/75/d9/a675d90a-a690-6396-1759-abd61771738d/6_65_trainers.png/320x480bb.jpg"
+     ],
+     "ipad_screenshots": [
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/da/df/44/dadf4478-c8b0-a503-a54a-3f5b7d59f0ee/1_ipadPro129_home.png/360x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/19/ab/7d/19ab7dc8-5014-db9f-71a3-1eb28ae0f1a4/2_ipadPro129_workout.png/360x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/32/4e/f5/324ef5e7-096a-6fcd-68da-39e07ab5e8b3/3_ipadPro129_chat.png/360x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/7c/26/d0/7c26d076-9119-1b7d-c681-23e427b18a26/4_ipadPro129_recovery.png/360x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/70/0b/e6/700be684-c697-d226-98c9-9e9bcf64e659/5_ipadPro129_stats.png/360x480bb.jpg",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/a7/3a/30/a73a30c9-bf17-600e-e61d-4aa50cb73a98/6_ipadPro129_trainers.png/360x480bb.jpg"
+     ],
+     "screenshots_hash": "aa33041170bd"
+    }
+   },
+   "android": {
+    "rating": null,
+    "ratings": null,
+    "installs": "10+",
+    "updated": "2026. 12. 6.",
+    "title": null
+   },
+   "reviews_kr": []
+  }
+ }
+}
