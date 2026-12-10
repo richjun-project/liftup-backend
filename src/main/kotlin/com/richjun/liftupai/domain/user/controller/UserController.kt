@@ -17,6 +17,7 @@ class UserController(
     private val userPlanService: com.richjun.liftupai.domain.workout.service.UserPlanService,
     private val equipmentPlanFit: com.richjun.liftupai.domain.workout.service.EquipmentPlanFitService,
     private val userRepository: com.richjun.liftupai.domain.auth.repository.UserRepository,
+    private val onboardingInjuryGuard: com.richjun.liftupai.domain.user.service.OnboardingInjuryGuard,
 ) {
 
     @GetMapping("/profile")
@@ -47,8 +48,10 @@ class UserController(
         @RequestParam(required = false) locale: String?
     ): ResponseEntity<ApiResponse<Map<String, Any>>> {
         val userId = userDetails.getId()
-        val equipmentBefore = request.availableEquipment?.let { userPlanService.currentEquipment(userId) }
-        val profile = userService.updateProfileV4(userId, request)
+        // 온보딩 직후 앱이 보내는 injuries=[] 는 방금 저장한 부상을 지우므로 무시한다(OnboardingInjuryGuard 참고)
+        val update = if (onboardingInjuryGuard.shouldIgnoreInjuryClear(userId, request.injuries)) request.copy(injuries = null) else request
+        val equipmentBefore = update.availableEquipment?.let { userPlanService.currentEquipment(userId) }
+        val profile = userService.updateProfileV4(userId, update)
         // 장비를 바꿨으면 활성 플랜도 그 장비에 맞춘다(2026-11-14 — 304 가 '운동 플랜 설정'에서 맨몸으로 바꿨는데 플랜은 헬스장 그대로였다).
         // 플랜 맞춤이 실패해도 프로필 저장은 성공으로 돌려준다.
         if (equipmentBefore != null && userPlanService.currentEquipment(userId) != equipmentBefore) {
@@ -68,6 +71,7 @@ class UserController(
         @RequestParam(required = false) locale: String?
     ): ResponseEntity<ApiResponse<UserProfileResponse>> {
         val profile = userService.completeOnboarding(userDetails.getId(), request, locale)
+        onboardingInjuryGuard.markOnboarded(userDetails.getId())
         return ResponseEntity.ok(ApiResponse.success(profile))
     }
 

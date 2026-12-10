@@ -17,7 +17,8 @@ import org.springframework.web.bind.annotation.*
 @RequestMapping("/api/auth")
 class AuthController(
     private val authService: AuthService,
-    private val oAuthService: OAuthService
+    private val oAuthService: OAuthService,
+    private val onboardingInjuryGuard: com.richjun.liftupai.domain.user.service.OnboardingInjuryGuard,
 ) {
 
     private fun resolveLocale(request: HttpServletRequest): String {
@@ -99,6 +100,7 @@ class AuthController(
     @PostMapping("/device/register")
     fun registerDevice(@Valid @RequestBody request: DeviceRegisterRequest): ResponseEntity<ApiResponse<DeviceAuthResponse>> {
         val response = authService.registerDevice(request)
+        onboardingInjuryGuard.markOnboarded(response.user.id)
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(ApiResponse.success(response))
     }
