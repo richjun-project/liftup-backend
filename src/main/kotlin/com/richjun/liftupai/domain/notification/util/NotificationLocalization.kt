@@ -1,6 +1,7 @@
 package com.richjun.liftupai.domain.notification.util
 
 import com.richjun.liftupai.domain.notification.entity.NotificationType
+import com.richjun.liftupai.global.i18n.KoreanJosa
 import java.text.MessageFormat
 import java.util.Locale
 import java.util.ResourceBundle
@@ -27,7 +28,7 @@ object NotificationLocalization {
         val pattern = lookup(key, normalizedLocale)
         // 인자가 없으면 MessageFormat 을 거치지 않는다 — 거치면 "don't" 의 아포스트로피가 인용 기호로 먹혀 사라진다.
         if (args.isEmpty()) return pattern
-        return MessageFormat(pattern, toLocale(normalizedLocale)).format(args)
+        return KoreanJosa.resolveFor(normalizedLocale, MessageFormat(pattern, toLocale(normalizedLocale)).format(args))
     }
 
     /** 키가 번들에 있는가(요청 언어 또는 영어). */

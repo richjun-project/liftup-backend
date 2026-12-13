@@ -17,6 +17,19 @@ object TemplateRecoReason {
         val name = WorkoutLocalization.maybeMessage("template.${t.code}.name", locale) ?: t.code
         val parts = mutableListOf<String>()
 
+        // 0) 부상 — 실제로 빼는 종목이 있을 때만, 맨 앞에.
+        // 앱 결과 화면은 이유를 3줄에서 자른다(2.0 CoachLine) — 목표·일수 뒤에 두면 사용자가 말한 부상을 반영한다는
+        // 가장 개인적인 문장이 결제 화면 바로 앞에서 늘 잘려 안 보였다(2026-12-13 시뮬레이터 확인).
+        // 결과 화면의 Day 목록은 원본 템플릿이라, 문구는 '플랜을 만들 때 바꾼다'(적용 시점)로 쓴다.
+        val injuredParts = profile.injuries.filter { it in KNOWN_INJURIES }
+        val injuryApplied = injuredParts.isNotEmpty() && outcome.best.skippedForInjury > 0
+        if (injuryApplied) {
+            parts += WorkoutLocalization.message(
+                "template.reco.injury", locale,
+                injuredParts.joinToString(", ") { WorkoutLocalization.message("template.reco.injury.$it", locale) }
+            )
+        }
+
         // 1) 목표/수준 한 문장
         parts += WorkoutLocalization.message(goalKey(t, profile), locale)
 
@@ -27,13 +40,9 @@ object TemplateRecoReason {
             WorkoutLocalization.message("template.reco.days.near", locale, profile.weeklyDays, t.totalDays)
         }
 
-        // 3) 장비 또는 부상 — 실제로 반영된 것을 하나
-        val injuredParts = profile.injuries.filter { it in KNOWN_INJURIES }
+        // 3) 장비 — 부상 문장이 없을 때만(문장 수를 늘리지 않는다)
         when {
-            injuredParts.isNotEmpty() && outcome.best.skippedForInjury > 0 -> parts += WorkoutLocalization.message(
-                "template.reco.injury", locale,
-                injuredParts.joinToString(", ") { WorkoutLocalization.message("template.reco.injury.$it", locale) }
-            )
+            injuryApplied -> Unit
             isHomeTemplate(t) -> parts += WorkoutLocalization.message(
                 if (t.days.flatMap { it.exercises }.all { it.exercise.equipment?.name == "BODYWEIGHT" || it.exercise.equipment == null }) "template.reco.equipment.bodyweight"
                 else "template.reco.equipment.home",

@@ -108,4 +108,27 @@ class TemplateRecommendationEngineTest {
         val noInjury = profile(goals = listOf("weight_loss"))
         assertFalse(TemplateRecoReason.compose(recommend(noInjury), noInjury, "ko").contains("부상"))
     }
+
+    @Test
+    fun `추천 이유 - 한국어 병기 조사가 남지 않고 부상 문장은 이름 바로 뒤에 온다`() {
+        // 2026-12-13 시뮬레이터: 결과 화면(결제 화면 바로 앞)이 "초급자 2일 전신을(를) 추천해요" 를 보였고,
+        // 부상 문장은 네 번째라 3줄 자르기에 늘 가려졌다.
+        val p = profile(days = 2, injuries = setOf("shoulder"))
+        val out = recommend(p)
+        val ko = TemplateRecoReason.compose(out, p, "ko")
+        assertFalse(Regex("""\((를|을|가|이|는|은|와|과|으)\)""").containsMatchIn(ko), "병기 조사가 그대로 나갔다: $ko")
+        assertTrue(out.best.skippedForInjury > 0, "이 프로필은 어깨 때문에 빠지는 종목이 있어야 한다(운영 beginner_2day 와 같음)")
+        val sentences = ko.split(". ")
+        assertTrue(sentences.size >= 2 && sentences[1].contains("어깨"), "부상 문장이 두 번째 문장이 아니다: $ko")
+        assertTrue(TemplateRecoReason.compose(out, p, "ja").split("。")[1].contains("肩"))
+        // 이름 끝 받침에 맞는 조사(을/를) — 모든 템플릿 이름에 대해
+        val codes = out.ranked.map { it.template.code }
+        codes.forEach { code ->
+            val name = com.richjun.liftupai.domain.workout.util.WorkoutLocalization.message("template.$code.name", "ko")
+            val line = com.richjun.liftupai.domain.workout.util.WorkoutLocalization.message("template.reco.reason", "ko", name, "")
+            val last = name.last()
+            val expected = if ((last.code - 0xAC00) % 28 != 0) "을" else "를"
+            assertTrue(line.startsWith("$name$expected 추천해요"), "$code: $line")
+        }
+    }
 }

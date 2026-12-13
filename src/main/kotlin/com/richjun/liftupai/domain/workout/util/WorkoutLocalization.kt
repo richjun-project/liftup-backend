@@ -2,6 +2,7 @@ package com.richjun.liftupai.domain.workout.util
 
 import com.richjun.liftupai.domain.workout.entity.MuscleGroup
 import com.richjun.liftupai.domain.workout.entity.WorkoutType
+import com.richjun.liftupai.global.i18n.KoreanJosa
 import java.text.MessageFormat
 import java.util.Locale
 import java.util.ResourceBundle
@@ -26,7 +27,7 @@ object WorkoutLocalization {
     fun message(key: String, locale: String = "en", vararg args: Any?): String {
         val normalizedLocale = normalizeLocale(locale)
         val pattern = lookup(key, normalizedLocale)
-        return MessageFormat(pattern, toLocale(normalizedLocale)).format(args)
+        return KoreanJosa.resolveFor(normalizedLocale, MessageFormat(pattern, toLocale(normalizedLocale)).format(args))
     }
 
     fun maybeMessage(key: String, locale: String = "en", vararg args: Any?): String? {
