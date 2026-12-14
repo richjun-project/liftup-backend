@@ -17,6 +17,11 @@ ev AS (
   UNION ALL SELECT CONCAT('signups_onboarded_', COALESCE(s.language, 'none')), FLOOR(TIMESTAMPDIFF(SECOND, u.join_date, UTC_TIMESTAMP()) / 86400), u.id
     FROM users u JOIN user_profiles p ON p.user_id = u.id LEFT JOIN user_settings s ON s.user_id = u.id WHERE u.id <> 22 AND u.id NOT IN (SELECT user_id FROM tu)
      AND EXISTS (SELECT 1 FROM app_events ev WHERE ev.user_id = u.id)
+  -- 나이대(2026-12-14): 최근 Android 실가입 6명(426·472·491·494·514·515)이 모두 11~17세였다 — 미성년은 결제를 거의 못 한다.
+  -- 매출로 이어질 수 있는 실가입을 따로 본다: adult = 만 18세 이상, minor = 18세 미만, 나이를 비운 사람은 어느 쪽에도 안 센다.
+  UNION ALL SELECT IF(p.age >= 18, 'signups_onboarded_adult', 'signups_onboarded_minor'), FLOOR(TIMESTAMPDIFF(SECOND, u.join_date, UTC_TIMESTAMP()) / 86400), u.id
+    FROM users u JOIN user_profiles p ON p.user_id = u.id WHERE u.id <> 22 AND u.id NOT IN (SELECT user_id FROM tu) AND p.age IS NOT NULL
+     AND EXISTS (SELECT 1 FROM app_events ev WHERE ev.user_id = u.id)
   UNION ALL SELECT 'deleted_accounts', FLOOR(TIMESTAMPDIFF(SECOND, u.deleted_at, UTC_TIMESTAMP()) / 86400), u.id
     FROM users u WHERE u.deleted_at IS NOT NULL AND u.id <> 22
   -- 활성화: 처음으로 세트를 완료한 사용자(그 날짜 기준)
