@@ -52,6 +52,12 @@ internal object Progression {
     const val FAR_BELOW_MAX_RATIO = 2.0
     /** 낮춘 무게가 쉬웠으면 이 비율 안에서 원래 무게로. */
     const val RETURN_EASY_RATIO = 1.25
+    /** 미성년·60세 이상의 복합 종목은 이보다 적은 횟수로 처방하지 않는다(DESIGN 4.6). */
+    const val COMPOUND_MIN_REPS = 8
+    /** 피드백 없이 두 번 올린 뒤(조용형 보호)에도, 범위 끝보다 이만큼 더 하면 한 칸 올린다 — 조용한 사용자도 천천히 오른다(원칙 5). */
+    const val QUIET_EXTRA_REPS = 4
+    /** 최근에 못 채운 칸으로 다시 올리기 전에 범위 끝보다 이만큼 더 해 본다(5kg ↔ 10kg 핀을 오가던 것). */
+    const val MISSED_EXTRA_REPS = 3
 
     /**
      * 기준이 되는 세션.
@@ -92,8 +98,9 @@ internal object Progression {
      * @param all 이 종목의 받아들인 기록 전부(날짜순)
      * @param gentle 초보의 스쿼트·데드리프트 첫 4회 — 크게 올리지 않는다
      * @param prior 표 기본값(자기 신고 수준 그대로)으로 계산한 무게. 연달아 쉬웠을 때 여기까지는 더 크게 올린다
+     * @param minReps 이보다 적은 목표 횟수는 내지 않는다(미성년·60세 이상의 복합은 [COMPOUND_MIN_REPS], 그 밖은 [MIN_TARGET])
      */
-    fun step(base: SessionEv, all: List<SessionEv>, lo: Int, ladder: Ladder, gentle: Boolean, prior: Double = 0.0): Step {
+    fun step(base: SessionEv, all: List<SessionEv>, lo: Int, ladder: Ladder, gentle: Boolean, prior: Double = 0.0, minReps: Int = MIN_TARGET): Step {
         val load = base.load
         val r = base.reps
         val r1 = base.firstReps
@@ -108,8 +115,9 @@ internal object Progression {
         }
         if (base.workingWeight) {
             // 알려 준 그대로 처방한다. 1~2회짜리(최대 무게)는 그 무게로 여러 번 들 수 없으니 범위 시작 횟수의 무게로 바꾼다.
-            if (r >= MIN_TARGET) return Step(ReasonCode.USER_SET, load, min(r, hi), load, r, hi, userSet = true, variant = "working")
-            val w = ladder.snap(Evidence.e1rmOf(load, r, 0.0) / (1 + (lo + Rules.RIR_DEFAULT) / 30.0))?.takeIf { it <= load } ?: ladder.min ?: load
+            // 미성년·60세 이상의 복합 종목은 8회 아래(30kg × 3회 등)도 같은 식으로 바꾼다(DESIGN 4.6).
+            if (r >= max(MIN_TARGET, minReps)) return Step(ReasonCode.USER_SET, load, min(r, hi), load, r, hi, userSet = true, variant = "working")
+            val w = workingFromMax(ladder, load, r, lo)
             return Step(ReasonCode.USER_SET, w, lo, load, r, Load.repHi(lo, w, ladder.up(w)), userSet = true, variant = "working_max")
         }
 
@@ -147,7 +155,8 @@ internal object Progression {
             // 아래 칸이 없거나 한 칸이 너무 크다(5kg 핀의 10kg → 5kg 은 절반이다): 무게는 두고, 첫 세트에 한 만큼만 목표로 한다.
             val down = ladder.down(load)
             // 첫 세트에 5회도 못 했으면 횟수를 낮춰 버틸 무게가 아니다 — 한 칸이 크더라도 내린다.
-            if (down != null && r1 < COARSE_HOLD_MIN_REPS) return out(ReasonCode.TOO_HEAVY_DOWN, down, lo)
+            // 미성년·60세 이상의 복합은 8회 아래로 버티게 하지 않는다(65세 머신 10kg 에 5회 → 10kg × 5회로 남던 것).
+            if (down != null && (r1 < COARSE_HOLD_MIN_REPS || r1 < minReps)) return out(ReasonCode.TOO_HEAVY_DOWN, down, lo)
             return out(ReasonCode.TOO_HEAVY_DOWN, load, r1.coerceIn(MIN_TARGET, max(MIN_TARGET, floorTarget)), reducedBase, variant = if (down == null) "no_lower" else "coarse")
         }
         // 정체: 같은 무게에서 3회 연속 첫 세트부터 목표에 모자라고 횟수도 안 늘었다. 낮춰 둔 무게에서는 다시 깎지 않는다.
@@ -172,7 +181,8 @@ internal object Progression {
         val repsUp = when {
             next == null -> null
             rx == null -> next.takeIf { r >= hi + 2 }
-            r >= target + 2 && next <= load * byReps * 1.03 + EPS -> raiseWithin(ladder, load, min(byReps * 1.03, FINDING_RATIO))
+            // 초보의 스쿼트·데드리프트 첫 4회(gentle)는 횟수로 계산해도 15% 안이다(40kg 에 20회 → 50kg 으로 25% 뛰던 것).
+            r >= target + 2 && next <= load * byReps * 1.03 + EPS -> raiseWithin(ladder, load, min(byReps * 1.03, if (gentle) GENTLE_RATIO else FINDING_RATIO))
             else -> null
         }
         val easy = effort == Effort.EASY && finished
@@ -219,9 +229,16 @@ internal object Progression {
         if (effort == Effort.HARD) return out(ReasonCode.HARD_HOLD, load, holdTarget, reducedBase)
         // 범위 끝 달성 → 한 칸 위, 처음 횟수로
         if (r >= hi) {
-            if (next != null && !quietBlocked(real)) return out(ReasonCode.PROGRESS_LOAD, next, lo)
-            // 맨 위 칸이거나, 피드백 없이 두 번 연속 올린 뒤라 확인 전까지는 횟수만 올린다.
-            return out(ReasonCode.PROGRESS_REPS, load, min(MAX_TARGET, r + 1), quiet = next != null, variant = if (next != null) "quiet" else "top")
+            if (next == null) return out(ReasonCode.PROGRESS_REPS, load, min(MAX_TARGET, r + 1), variant = "top")
+            // 피드백 없이 두 번 연속 올린 뒤에는 확인 전까지 횟수를 먼저 늘리되, 범위 끝 + 4회를 채우면 한 칸 올린다.
+            // 예전에는 횟수만 30회까지 올라가 몇 달씩 같은 무게에 멈췄다(리뷰 12-15).
+            val quiet = quietBlocked(real)
+            // 다음 칸이 한참 무겁고(30% 넘게) 최근에 그 칸을 못 채웠으면 횟수를 조금 더 채운 뒤에 다시 간다
+            // (5kg 에 18회 → 10kg 실패 → 5kg → 다시 18회에 10kg 를 되풀이하던 것). 칸이 촘촘하면 예전처럼 — 모든 칸에 걸면 추적 오차가 늘었다.
+            val missed = next > load * COARSE_RATIO + EPS && missedAt(real, load, next)
+            val need = hi + max(if (quiet) QUIET_EXTRA_REPS else 0, if (missed) MISSED_EXTRA_REPS else 0)
+            if (r >= need) return out(ReasonCode.PROGRESS_LOAD, next, lo)
+            return out(ReasonCode.PROGRESS_REPS, load, min(MAX_TARGET, r + 1), quiet = quiet, variant = if (quiet) "quiet" else null)
         }
         if (finished) return out(ReasonCode.PROGRESS_REPS, load, (r + 1).coerceIn(min(lo, r + 1), hi), reducedBase)
         // 뒤 세트에서 조금 모자랐다: 같은 무게로, 한 만큼을 다시 목표로.
@@ -229,6 +246,14 @@ internal object Progression {
     }
 
     private val HOLD_CODES = setOf(ReasonCode.PROGRESS_REPS, ReasonCode.RETRY, ReasonCode.HARD_HOLD)
+
+    /** 1~2회 최대 무게(또는 범위보다 적은 횟수)를 알려 줬을 때, 범위 시작 횟수를 여유 2회로 할 무게. 그 무게보다 무겁지 않다. */
+    fun workingFromMax(ladder: Ladder, load: Double, reps: Int, lo: Int): Double =
+        ladder.snap(Evidence.e1rmOf(load, reps, 0.0) / (1 + (lo + Rules.RIR_DEFAULT) / 30.0))?.takeIf { it <= load + 0.005 } ?: ladder.min ?: load
+
+    /** 최근 4세션 안에 [load] 보다 무겁고 [next] 이하인 무게에서 횟수를 실제로 못 채운 적이 있는가. */
+    private fun missedAt(real: List<SessionEv>, load: Double, next: Double): Boolean =
+        real.takeLast(4).any { s -> misses(s).any { it > load + 0.005 && it <= next + 0.005 } }
 
     private fun snapBase(ladder: Ladder, base: Double): Double = if (ladder.contains(base)) base else ladder.snap(base) ?: base
 

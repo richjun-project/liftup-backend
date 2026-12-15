@@ -77,6 +77,11 @@ class Reco3DayAssembler {
             notes = row?.notes,
             substitutes = subs,
             targetMuscles = ex?.muscleGroups?.map { WorkoutLocalization.muscleGroupName(it, l.locale) }.orEmpty(),
+            belowLadder = rx.belowLadder,
+            quietCheck = rx.quietCheck,
+            tempo = rx.tempo,
+            swap = rx.swap?.let { Reco3SwapDto(it.exerciseId, it.slug, it.direction.name) },
+            swappedFromExerciseId = rx.swappedFromExerciseId,
         )
     }
 
@@ -105,6 +110,11 @@ class Reco3DayAssembler {
             confidence = round2(rx.confidence),
             prescriptionId = r.prescriptionId,
             catchUp = rx.catchUp,
+            belowLadder = rx.belowLadder,
+            quietCheck = rx.quietCheck,
+            tempo = rx.tempo,
+            swap = rx.swap?.let { Reco3SwapDto(it.exerciseId, it.slug, it.direction.name) },
+            swappedFromExerciseId = rx.swappedFromExerciseId,
         )
     }
 

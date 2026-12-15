@@ -102,19 +102,24 @@ internal object Rotation {
 
         class Cand(val type: String, val last: LocalDate?, val staleDays: Long, val exerciseId: Long)
 
+        val blocked = ev.input.blockedExerciseIds
         val cands = days(plan).mapNotNull { typeOf(it) }.distinct().filter { it != todayType }.sorted().mapNotNull { type ->
             val ofType = doneList.filter { byNumber[it.dayNumber]?.let(::typeOf) == type }
             val last = ofType.maxOfOrNull { it.date }
             val others = doneList.filter { byNumber[it.dayNumber]?.let(::typeOf) != type && (last == null || it.date.isAfter(last)) }
             if (others.size < CATCH_UP_OTHER_SESSIONS) return@mapNotNull null
             val since = last ?: others.minOf { it.date }
-            val stale = daysBetween(since, now)
-            if (stale <= CATCH_UP_DAYS) return@mapNotNull null
-            // 그 유형의 주력 종목(없으면 보조 복합) 중 오늘 Day 에 없는 계열
+            if (daysBetween(since, now) <= CATCH_UP_DAYS) return@mapNotNull null
+            // 그 유형의 주력 종목(없으면 보조 복합) 중 오늘 Day 에 없는 계열. 부상으로 막힌 종목은 넣지 않는다(무릎 부상에 스쿼트 보충).
             val pool = days(plan).filter { typeOf(it) == type }.flatMap { d -> d.exercises.sortedBy { it.order } }
                 .mapNotNull { pe -> ev.profileOf(pe.exerciseId)?.let { pe.exerciseId to it } }
-                .filter { (id, p) -> id !in todayIds && p.family.strength && p.family != Family.CORE && p.family !in todayFamilies && p.loadUnit != LoadUnit.TIME }
+                .filter { (id, p) -> id !in todayIds && id !in blocked && p.family.strength && p.family != Family.CORE && p.family !in todayFamilies && p.loadUnit != LoadUnit.TIME }
             val pick = pool.firstOrNull { it.second.role == Role.MAIN } ?: pool.firstOrNull { it.second.role == Role.ACCESSORY } ?: return@mapNotNull null
+            // 그 계열을 그 사이에 했으면(어제 보충으로 스쿼트를 했다) 그날부터 센다 — 다음 날 같은 보충이 또 들어가던 것.
+            val trained = ev.familyLastTrained(pick.second.family)
+            val from = if (trained != null && trained.isAfter(since)) trained else since
+            val stale = daysBetween(from, now)
+            if (stale <= CATCH_UP_DAYS) return@mapNotNull null
             Cand(type, last, stale, pick.first)
         }
         val c = cands.maxWithOrNull(compareBy<Cand> { it.staleDays }.thenByDescending { it.type }) ?: return null

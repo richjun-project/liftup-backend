@@ -8,6 +8,8 @@ import kotlin.math.roundToInt
  * 줄인 무게는 임시다 — 원래 무게를 처방에 같이 적어 두고(baseLoadKg), 무리 없이 마치면 RETURN_UP 으로 돌아간다.
  */
 object Break {
+    /** 가장 긴 공백(224일 이상)의 감량 비율. 이때 초보는 표 기본값 아래로 내리지 않는다(DESIGN 4.4). */
+    const val LONGEST_PCT = 0.25
     /** 쉰 날 수 → 감량 비율. 13일 이하 0, 14~27 −5%, 28~55 −10%, 56~111 −15%, 112~223 −20%, 그 이상 −25%. */
     fun pct(days: Long?): Double = when {
         days == null || days <= 13 -> 0.0

@@ -28,7 +28,8 @@ class Reco3PrescriptionLog(
         val now = AppTime.utcNow()
         val out = LinkedHashMap<Long, Long>()
         for (rx in list) {
-            val same = existing[rx.exerciseId].orEmpty().filter { sameValue(it, rx, planId, dayNumber) }.maxByOrNull { it.id }
+            // 이미 다른 세션에 붙은 처방은 다시 쓰지 않는다 — 같은 날 두 번째 운동이 오전 처방을 가져가던 것(리뷰 12-15).
+            val same = existing[rx.exerciseId].orEmpty().filter { it.sessionId == null && sameValue(it, rx, planId, dayNumber) }.maxByOrNull { it.id }
             if (same != null) {
                 out[rx.exerciseId] = same.id
                 continue

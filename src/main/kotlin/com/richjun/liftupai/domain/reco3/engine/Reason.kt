@@ -70,6 +70,7 @@ object ReasonText {
                 }
                 ReasonCode.RETURN_UP -> if (variant == "partial") "지난번 무리 없이 마쳐서 ${v("load")}로 올려요 (원래 ${v("base")})" else "지난번 무리 없이 마쳐서 원래 무게로 돌아가요"
                 ReasonCode.COLD_START -> when (variant) {
+                    "below_swap" -> "빈 봉도 아직 무거워서 ${v("from")} 대신 ${v("exercise")}부터 해요. 첫 세트 후 알려 주세요"
                     "bw_down" -> "처음이라 한 단계 쉬운 ${v("exercise")}부터 권해요. 첫 세트 후 알려 주세요"
                     else -> "처음이라 가볍게 시작해요. 첫 세트 후 알려 주시면 바로 맞출게요"
                 }
@@ -123,6 +124,7 @@ object ReasonText {
                 }
                 ReasonCode.RETURN_UP -> if (variant == "partial") "前回無理なく終えたので ${v("load")}に上げます (元は ${v("base")})" else "前回無理なく終えたので、元の重さに戻します"
                 ReasonCode.COLD_START -> when (variant) {
+                    "below_swap" -> "空のバーでもまだ重いので、${v("from")}の代わりに${v("exercise")}から始めます。1セット目のあとに教えてください"
                     "bw_down" -> "初めてなので一段階やさしい${v("exercise")}からおすすめします。1セット目のあとに教えてください"
                     else -> "初めてなので軽めに始めます。1セット目のあとに教えてくれればすぐ合わせます"
                 }
@@ -176,6 +178,7 @@ object ReasonText {
                 }
                 ReasonCode.RETURN_UP -> if (variant == "partial") "Last time went fine, so up to ${v("load")} (originally ${v("base")})" else "Last time went fine, so back to your usual weight"
                 ReasonCode.COLD_START -> when (variant) {
+                    "below_swap" -> "The empty bar is still heavy for ${v("from")}, so start with ${v("exercise")} instead. Tell us after the first set"
                     "bw_down" -> "It's your first time, so we suggest the easier ${v("exercise")}. Tell us after the first set"
                     else -> "It's your first time, so start light. Tell us after the first set and we'll adjust right away"
                 }

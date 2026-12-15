@@ -25,7 +25,15 @@ internal class Strength(private val ev: Evidence) {
 
     private class Fam(val e1rm: Double, val n: Double, val members: List<Ex>, val excluded: Set<Long>)
 
-    private val families: Map<Family, Fam> = exercises.values.filter { it.p.contributes }.groupBy { it.p.family }
+    /** 계열 계산에 넣는 종목 값 — 한 손 기준인지 물어볼 기록(양손 합계 의심)은 빼고 계산한다(DESIGN 4.6 '계열 계산에서 빼고'). */
+    private val familyMembers: List<Ex> = exercises.values.mapNotNull { x ->
+        if (ev.unitSuspects.none { it.exerciseId == x.id }) return@mapNotNull x
+        val ss = ev.accepted(x.id).filter { it !in ev.unitSuspects }
+        val e = exerciseE1rm(ss, today) ?: return@mapNotNull null
+        Ex(x.id, x.p, e, evidenceCount(ss, today))
+    }
+
+    private val families: Map<Family, Fam> = familyMembers.filter { it.p.contributes }.groupBy { it.p.family }
         .mapValues { (_, xs) -> familyOf(xs) }
 
     /**
@@ -39,7 +47,18 @@ internal class Strength(private val ev: Evidence) {
             val (a, b) = sorted
             val hi = if (a.base >= b.base) a else b
             val lo = if (hi === a) b else a
-            if (hi.base > Evidence.OUTLIER_FACTOR * lo.base) excluded += hi.id
+            if (hi.base > Evidence.OUTLIER_FACTOR * lo.base) {
+                // 둘이 어긋나면 어느 쪽을 믿을지: 프리웨이트와 머신이면 프리웨이트(머신은 기구마다 저항이 다르다),
+                // 근거가 두 배 넘게 많은 쪽, 그 밖에는 예전처럼 낮은 쪽. 도르래 비율이 큰 머신 한 번으로 세 번 한 바벨 벤치가
+                // 계열에서 빠지던 것(리뷰 12-15).
+                val drop = when {
+                    free(hi.p) && !free(lo.p) -> lo
+                    !free(hi.p) && free(lo.p) -> hi
+                    hi.n >= 2 * lo.n -> lo
+                    else -> hi
+                }
+                excluded += drop.id
+            }
         } else if (sorted.size >= 3) {
             for (x in sorted) {
                 val ref = Evidence.weightedMedian(sorted.filter { it !== x }.map { it.base to it.n }) ?: continue
@@ -51,6 +70,8 @@ internal class Strength(private val ev: Evidence) {
         val e = Evidence.weightedMedian(kept.map { it.base to it.n }) ?: kept.first().base
         return Fam(e, kept.sumOf { it.n }, kept, excluded)
     }
+
+    private fun free(p: LoadProfile) = p.loadUnit == LoadUnit.TOTAL || p.loadUnit == LoadUnit.PER_HAND
 
     /** 표 기본값(온보딩 맨몸 횟수 반영). */
     fun table(f: Family): Double = Rules.tableE1rm(f, profile) * Rules.onboardingMultiplier(profile, f.lower)

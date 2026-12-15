@@ -99,12 +99,22 @@ class Reco3StrengthTest {
     }
 
     @Test
-    fun `180일이 넘은 기록과 미래 날짜 기록은 쓰지 않는다`() {
+    fun `400일이 넘은 기록과 미래 날짜 기록은 쓰지 않는다`() {
         val h = Kit.history {
-            session("2026-05-01") { ex(bench, 60.0, 10) }
+            session("2025-10-01") { ex(bench, 60.0, 10) }
             session("2026-12-20") { ex(bench, 70.0, 10) }
         }
         assertEquals(ReasonCode.COLD_START, rx(h, bench).reason.code)
+    }
+
+    @Test
+    fun `181일이 넘은 기록도 쉬고 돌아온 처방이다 - 처음 하는 종목으로 떨어지지 않는다(리뷰 12-15)`() {
+        // 예전: 기록을 180일까지만 읽어 181일째에 80kg → 빈 봉 20kg(처음 하는 종목)으로 하루 만에 급락했다.
+        val h = Kit.history { session("2026-05-01") { ex(bench, 60.0, 10) } } // 218일 전 → 112~223일 구간 −20%
+        val r = rx(h, bench)
+        assertEquals(ReasonCode.RETURN_AFTER_BREAK, r.reason.code)
+        assertEquals(47.5, r.loadKg) // 60 × 0.8 = 48 → 칸 47.5
+        assertEquals(60.0, r.baseLoadKg)
     }
 
     @Test

@@ -105,7 +105,9 @@ object AutoLoad {
             "CABLE" -> { unit = LoadUnit.STACK; ladder = LadderKind.STACK }
             "MACHINE" -> when {
                 has("assisted") && !has("on-a-bench") && (p == "PULLUP_CHINUP" || p == "DIPS") -> { unit = LoadUnit.ASSIST; ladder = LadderKind.ASSIST }
-                has("inverted-row", "hyperextension", "back-extension", "glute-ham", "45-degree", "on-a-bench") -> { unit = LoadUnit.NONE; ladder = null }
+                // "45-degree" 는 맨몸 백 익스텐션이다 — 45도 레그프레스(무게 종목)는 아니다.
+                has("inverted-row", "hyperextension", "back-extension", "glute-ham", "on-a-bench") ||
+                    (has("45-degree") && p != "LEG_PRESS" && !has("leg-press")) -> { unit = LoadUnit.NONE; ladder = null }
                 has("smith") -> { unit = LoadUnit.TOTAL; ladder = LadderKind.PLATE }
                 p == "LEG_PRESS" || has("hack-squat", "plate-loaded", "hammer-strength", "t-bar") -> { unit = LoadUnit.STACK; ladder = LadderKind.PLATE }
                 else -> { unit = LoadUnit.STACK; ladder = LadderKind.STACK }
@@ -292,6 +294,10 @@ object AutoLoad {
             }
             Family.CONDITIONING, Family.MOBILITY -> 1.00
         }
-        return r
+        // 한 팔·한 다리로 하는 케이블·머신은 양쪽 기준 비율의 절반이다(원암 케이블 로우가 두 팔 시티드 로우 무게로 나가던 것).
+        // 덤벨(한 손 표기)과 이미 한쪽으로 따진 계열(레그 익스텐션·컬, 레그프레스, 레이즈)은 위에서 다룬다.
+        val oneSideMachine = single && !hand && !free && (eq == "CABLE" || eq == "MACHINE") &&
+            f in setOf(Family.PUSH_H, Family.PUSH_V, Family.PULL_V, Family.PULL_H, Family.BICEPS, Family.TRICEPS, Family.CALF, Family.CHEST_FLY)
+        return if (oneSideMachine) r * 0.5 else r
     }
 }

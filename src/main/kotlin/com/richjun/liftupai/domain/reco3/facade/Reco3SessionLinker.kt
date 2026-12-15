@@ -91,7 +91,8 @@ class Reco3LinkWriter(
         for (we in wes) {
             var rx = we.prescriptionId?.let { linkedRows[it] }
             if (rx == null) {
-                val list = candidates[we.exercise.id].orEmpty()
+                // 다른 세션이 이미 가져간 처방은 후보가 아니다(같은 날 두 번째 운동에 오전 처방·Day 가 붙던 것). 처방이 없으면 처방 없는 기록으로 둔다.
+                val list = candidates[we.exercise.id].orEmpty().filter { it.sessionId == null || it.sessionId == sessionId }
                 rx = list.lastOrNull { !it.issuedAt.isAfter(start.plusMinutes(START_SLACK_MINUTES)) } ?: list.firstOrNull()
                 if (rx != null) {
                     we.prescriptionId = rx.id

@@ -2,10 +2,12 @@ package com.richjun.liftupai.domain.reco3.facade
 
 import com.richjun.liftupai.domain.reco3.engine.DayChoice
 import com.richjun.liftupai.domain.reco3.engine.ExerciseRx
+import com.richjun.liftupai.domain.reco3.engine.LadderKind
 import com.richjun.liftupai.domain.reco3.engine.Reco3
 import com.richjun.liftupai.domain.reco3.engine.SessionRx
 import com.richjun.liftupai.domain.reco3.engine.StrengthView
 import com.richjun.liftupai.domain.workout.service.FirstSessionRule
+import com.richjun.liftupai.domain.workout.service.PlanWorkoutEnricher
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import kotlin.math.ceil
@@ -34,6 +36,8 @@ class Reco3StrengthResult(val loaded: Reco3Loaded, val items: List<StrengthView>
 class Reco3Facade(
     private val loader: Reco3InputLoader,
     private val prescriptionLog: Reco3PrescriptionLog,
+    /** 빈 봉도 무거운 종목의 대체 후보(장비·부상·수준 규칙은 대체 후보 API 와 같다). 없으면 바꾸지 않는다. */
+    private val planWorkoutEnricher: PlanWorkoutEnricher? = null,
 ) {
     private val log = LoggerFactory.getLogger(Reco3Facade::class.java)
 
@@ -45,10 +49,47 @@ class Reco3Facade(
         sessionOf(load(userId, locale), dayNumber, record, shadow)
 
     fun sessionOf(loaded: Reco3Loaded, dayNumber: Int?, record: Boolean = false, shadow: Boolean = false): Reco3SessionResult {
-        val raw = Reco3.session(loaded.input, dayNumber)
-        val (session, trimmed) = applyFirstSession(loaded, raw)
-        val ids = if (record && session.exercises.isNotEmpty()) safeRecord(loaded, session.dayNumber, session.exercises, shadow) else emptyMap()
-        return Reco3SessionResult(loaded, session, ids, trimmed)
+        val (l, raw) = swapBelowLadder(loaded, Reco3.session(loaded.input, dayNumber))
+        val (session, trimmed) = applyFirstSession(l, raw)
+        val ids = if (record && session.exercises.isNotEmpty()) safeRecord(l, session.dayNumber, session.exercises, shadow) else emptyMap()
+        return Reco3SessionResult(l, session, ids, trimmed)
+    }
+
+    /**
+     * 빈 봉도 무거운 종목(belowLadder, DESIGN 4.2-5)을 같은 계열의 덤벨·머신 종목으로 바꿔 처방한다.
+     * 예전에는 표시만 하고 응답에도 싣지 않아, 51kg 입문 여성에게 바벨 스쿼트 20kg × 10회가 그대로 나갔다(리뷰 12-15).
+     * 후보는 대체 후보 API 와 같은 순위·규칙(보유 장비·부상·수준)이고, 바꾼 종목도 빈 봉 문제가 없을 때만 고른다.
+     * 바꿀 종목을 못 찾으면 그대로 두고 belowLadder 를 응답에 실어 앱이 알 수 있게 한다. 실패해도 처방은 막지 않는다.
+     */
+    private fun swapBelowLadder(loaded: Reco3Loaded, raw: SessionRx): Pair<Reco3Loaded, SessionRx> {
+        val below = raw.exercises.filter { it.belowLadder && !it.catchUp && it.swappedFromExerciseId == null }
+        if (below.isEmpty() || planWorkoutEnricher == null) return loaded to raw
+        return try {
+            val subs = planWorkoutEnricher.substitutesFor(below.mapNotNull { loaded.exercises[it.exerciseId] }, loaded.ctx, loaded.locale, SWAP_CANDIDATES)
+            val today = raw.exercises.map { it.exerciseId }.toSet()
+            val candidates = subs.values.flatten().map { it.exerciseId }.distinct().filter { it !in today }
+            if (candidates.isEmpty()) return loaded to raw
+            val l2 = loader.load(loaded.userId, loaded.locale, candidates)
+            val used = HashSet(today)
+            val swaps = LinkedHashMap<Long, Long>()
+            for (b in below) {
+                val pick = subs[b.exerciseId].orEmpty().map { it.exerciseId }.firstOrNull { id ->
+                    val ref = l2.input.exercises[id] ?: return@firstOrNull false
+                    val p = l2.input.catalog.resolve(ref)
+                    id !in used && p.weighted && p.family == b.family && p.ladder != LadderKind.BARBELL && !Reco3.exercise(l2.input, id).belowLadder
+                } ?: continue
+                swaps[b.exerciseId] = pick
+                used += pick
+            }
+            if (swaps.isEmpty()) loaded to raw
+            else {
+                log.info("[RECO3] below-ladder swap user={} {}", loaded.userId, swaps)
+                l2 to Reco3.session(l2.input, raw.dayNumber, swaps)
+            }
+        } catch (e: Exception) {
+            log.warn("[RECO3] below-ladder swap failed user={}: {}", loaded.userId, e.toString())
+            loaded to raw
+        }
     }
 
     /** 종목 하나의 처방(교체·추가·채팅 질문). 카탈로그에 없는 종목이면 null. */
@@ -100,7 +141,7 @@ class Reco3Facade(
      * v2 의 하루 상세·대시보드·트레이너 첫 인사와 같은 수(4)를 쓴다.
      */
     private fun applyFirstSession(loaded: Reco3Loaded, s: SessionRx): Pair<SessionRx, Boolean> {
-        val first = loaded.completedSessionCount == 0L && loaded.input.history.isEmpty() && FirstSessionRule.appliesTo(loaded.ctx.level) &&
+        val first = loaded.completedSessionCount == 0L && loaded.input.history.none { it.completed } && FirstSessionRule.appliesTo(loaded.ctx.level) &&
             FirstSessionRule.appliesToPlan(loaded.plan?.sourceType)
         if (!first || s.exercises.size <= FirstSessionRule.MAX_EXERCISES) return s to false
         val kept = s.exercises.take(FirstSessionRule.MAX_EXERCISES)
@@ -108,6 +149,9 @@ class Reco3Facade(
     }
 
     companion object {
+        /** 빈 봉 대체 후보를 몇 개까지 볼지 */
+        const val SWAP_CANDIDATES = 8
+
         /** 엔진(Reco3.estimateMinutes)과 같은 식 — 종목을 잘랐을 때 다시 계산한다. */
         fun estimateMinutes(list: List<ExerciseRx>): Int {
             var sec = 180.0

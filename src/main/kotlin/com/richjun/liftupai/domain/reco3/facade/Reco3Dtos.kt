@@ -12,6 +12,10 @@ import com.richjun.liftupai.domain.workout.dto.response.WarmupSetDto
 @JsonInclude(JsonInclude.Include.ALWAYS)
 data class Reco3ReasonDto(val code: String, val text: String)
 
+/** 맨몸 단계 이동 권유. exerciseId 는 카탈로그에서 찾았을 때만. direction = EASIER / HARDER */
+@JsonInclude(JsonInclude.Include.ALWAYS)
+data class Reco3SwapDto(val exerciseId: Long?, val slug: String, val direction: String)
+
 /** 첫 세트 확인의 두 갈래. 올릴/내릴 칸이 없으면 값이 null(객체는 늘 있다). */
 @JsonInclude(JsonInclude.Include.ALWAYS)
 data class Reco3AdjustDto(val easyKg: Double?, val hardKg: Double?)
@@ -74,6 +78,16 @@ data class Reco3DayExercise(
     val substitutes: List<SubstituteExerciseDto>,
     @get:JsonProperty("target_muscles") @param:JsonProperty("target_muscles")
     val targetMuscles: List<String>,
+    /** 계산값이 장비의 가장 가벼운 칸(빈 봉)에도 한참 못 미친다 — 바꿀 종목을 못 찾았을 때만 true 로 남는다. */
+    val belowLadder: Boolean = false,
+    /** 피드백 없이 두 번 올렸다 — 세션 끝에 "지난번 올린 무게 괜찮았나요?"를 한 번 묻는다. */
+    val quietCheck: Boolean = false,
+    /** 맨몸 템포 단계(내려갈 때 3초). */
+    val tempo: Boolean = false,
+    /** 맨몸 단계 이동 권유(더 쉬운/어려운 동작). */
+    val swap: Reco3SwapDto? = null,
+    /** 빈 봉도 무거워 이 종목으로 바꿨으면 원래 플랜 종목 id. */
+    val swappedFromExerciseId: Long? = null,
 )
 
 /** GET /api/v2/reco/exercises/{id}/rx */
@@ -101,6 +115,16 @@ data class Reco3ExerciseRxResponse(
     val confidence: Double,
     val prescriptionId: Long?,
     val catchUp: Boolean,
+    /** 계산값이 장비의 가장 가벼운 칸(빈 봉)에도 한참 못 미친다 — 바꿀 종목을 못 찾았을 때만 true 로 남는다. */
+    val belowLadder: Boolean = false,
+    /** 피드백 없이 두 번 올렸다 — 세션 끝에 "지난번 올린 무게 괜찮았나요?"를 한 번 묻는다. */
+    val quietCheck: Boolean = false,
+    /** 맨몸 템포 단계(내려갈 때 3초). */
+    val tempo: Boolean = false,
+    /** 맨몸 단계 이동 권유(더 쉬운/어려운 동작). */
+    val swap: Reco3SwapDto? = null,
+    /** 빈 봉도 무거워 이 종목으로 바꿨으면 원래 플랜 종목 id. */
+    val swappedFromExerciseId: Long? = null,
 )
 
 /** GET /api/v2/reco/strength 의 한 줄 */

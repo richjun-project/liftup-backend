@@ -49,6 +49,8 @@ internal class SessionEv(
     val failedAbove: Double? = null,
     /** 첫 세트를 실제로 한 무게(실제로 드는 무게 기준). 첫 세트 답은 이 무게에 대한 말이다. */
     val firstLoad: Double = load,
+    /** 같은 날 기록끼리의 순서(초). 실제 세션은 시작 시각, "내 무게"는 저장 시각. 모르면 실제 세션 0, "내 무게" 맨 뒤. */
+    val timeKey: Long = 0,
 ) {
     var discard: Discard? = null
     val discarded: Boolean get() = discard != null
@@ -81,7 +83,7 @@ internal class SessionEv(
     val weight: Double get() = when { weak -> 0.25; strong -> 1.0; else -> 0.5 }
 }
 
-/** 세션 한 번의 요약(Day 회전용). */
+/** 세션 한 번의 요약(Day 회전용). planDayNumber 는 지금 플랜의 세션일 때만(다른 플랜이면 null). */
 internal class SessionInfo(val sessionId: Long, val date: LocalDate, val planDayNumber: Int?, val setsByExercise: Map<Long, Int>) {
     val totalSets: Int get() = setsByExercise.values.sum()
 }
@@ -113,9 +115,15 @@ internal class Evidence(val input: EngineInput) {
     val sessions: Map<Long, List<SessionEv>> = buildSessions()
 
     val sessionInfos: List<SessionInfo> = trusted.groupBy { it.set.sessionId }.map { (sid, sets) ->
-        SessionInfo(sid, sets.minOf { it.set.date }, sets.firstNotNullOfOrNull { it.set.planDayNumber },
+        SessionInfo(sid, sets.minOf { it.set.date }, sets.firstNotNullOfOrNull { currentPlanDay(it.set) },
             sets.groupBy { it.set.exerciseId }.mapValues { it.value.size })
     }.sortedWith(compareBy({ it.date }, { it.sessionId }))
+
+    /** 그 세트의 Day 번호 — 지금 플랜의 세션일 때만. 플랜 id 를 모르는 옛 기록은 그대로 믿는다. */
+    fun currentPlanDay(s: PerformedSet): Int? {
+        val planId = input.plan?.planId
+        return s.planDayNumber?.takeIf { s.planId == null || planId == null || s.planId == planId }
+    }
 
     /** 믿을 수 있는 세션 수(첫 2주 판정용). */
     val trustedSessionCount: Int get() = sessionInfos.size
@@ -137,9 +145,16 @@ internal class Evidence(val input: EngineInput) {
         val dropped = HashSet<Pair<Long, Long>>()
         for ((id, ss) in sessions) for (x in ss) if (x.discard == Discard.COPY) dropped += id to x.sessionId
         val out = HashMap<Family, LocalDate>()
+        // 맨몸 종목은 제대로 한 세션만 센다(두 세트 이상, 세트마다 5회·10초 이상): 무릎 푸시업 1회 한 세트로
+        // 두 달 쉰 벤치프레스의 쉰 기간 감량이 지워지고 오히려 무게가 오르던 것(리뷰 12-15). 푸시업을 꾸준히 했으면 벤치도 쉰 것이 아니다(4.4).
+        val realBw: Set<Pair<Long, Long>> = trusted.filter { profileOf(it.set.exerciseId)?.weighted == false }
+            .groupBy { it.set.exerciseId to it.set.sessionId }
+            .filterValues { ts -> ts.count { t -> (t.set.seconds ?: t.set.reps) >= MIN_BW_EVIDENCE_REPS } >= MIN_BW_EVIDENCE_SETS }.keys
         for (t in trusted) {
             if ((t.set.exerciseId to t.set.sessionId) in dropped) continue
-            val f = profileOf(t.set.exerciseId)?.family ?: continue
+            val p = profileOf(t.set.exerciseId) ?: continue
+            if (!p.weighted && (t.set.exerciseId to t.set.sessionId) !in realBw) continue
+            val f = p.family
             val cur = out[f]
             if (cur == null || t.set.date.isAfter(cur)) out[f] = t.set.date
         }
@@ -188,6 +203,9 @@ internal class Evidence(val input: EngineInput) {
         val kind = profile.ladder ?: return Ladder(emptyList())
         return Load.ladder(kind, learned[kind].orEmpty(), space(profile), missing[kind].orEmpty())
     }
+
+    /** 한 손 기준인지 물어볼 기록(버리지 않음). */
+    val unitSuspects: MutableSet<SessionEv> = HashSet()
 
     init {
         markOutliers()
@@ -266,13 +284,16 @@ internal class Evidence(val input: EngineInput) {
                 val time = profile.loadUnit == LoadUnit.TIME
                 fun count(s: PerformedSet) = if (time) (s.seconds ?: s.reps) else s.reps
                 // 가장 많이 쓴 무게. 같으면 나중 세트의 무게(첫 세트 확인으로 바꾼 뒤의 무게).
-                val loadKg = if (profile.weighted) {
+                // 그 무게의 세트는 고른 묶음 그대로 쓴다 — 반올림한 값으로 다시 찾으면 10.125kg 같은 무게는
+                // 10.13 과 0.005 넘게 차이 나 한 세트도 안 남고 minOf 가 예외를 던졌다(사용자 전체 추천이 멈춤).
+                val chosen = if (profile.weighted) {
                     sets.groupBy { r2(it.loadKg) }.entries
                         .sortedWith(compareByDescending<Map.Entry<Double, List<PerformedSet>>> { it.value.size }
                             .thenByDescending { e -> e.value.maxOf { it.setNumber } }.thenByDescending { it.key })
-                        .first().key
-                } else 0.0
-                val atLoad = if (profile.weighted) sets.filter { same(it.loadKg, loadKg) } else sets
+                        .first()
+                } else null
+                val loadKg = chosen?.key ?: 0.0
+                val atLoad = chosen?.value?.sortedWith(SET_ORDER) ?: sets
                 val reps = atLoad.minOf { count(it) }
                 val rxLoadKg = rx?.loadKg
                 val loadEdited = profile.weighted && rxLoadKg != null && !same(rxLoadKg, loadKg)
@@ -297,6 +318,7 @@ internal class Evidence(val input: EngineInput) {
                     provenBelow = if (profile.weighted) sets.filter { space.toEff(it.loadKg) < load - 0.005 && count(it) >= (rx?.targetReps ?: reps) }
                         .maxOfOrNull { space.toEff(it.loadKg) } else null,
                     firstLoad = if (profile.weighted) space.toEff(sets.first().loadKg) else 0.0,
+                    timeKey = sets.mapNotNull { it.sessionStartEpochSec }.minOrNull() ?: 0L,
                     // 더 무거운 무게로 목표를 못 채운 세트. 첫 세트가 쉬워 올렸다가 끝내지 못한(완료 표시가 없는) 세트도 여기에 넣는다.
                     failedAbove = if (profile.weighted && rx != null) (
                         sets.filter { count(it) < rx.targetReps } +
@@ -317,9 +339,11 @@ internal class Evidence(val input: EngineInput) {
                     load = eff, loadKg = r2(w.loadKg), reps = w.reps, setCount = 1, rx = null, effort = null, firstSetEffort = null,
                     weak = false, workingWeight = true, loadEdited = false, edited = false,
                     e1rm = e1rmOf(eff, w.reps, Rules.RIR_DEFAULT), rxBase = null, rxLoad = null,
+                    // 같은 날 실제 운동과는 시각으로 순서를 정한다 — 아침에 적은 "내 무게"가 저녁의 실제 실패 기록을 덮던 것(리뷰 12-15).
+                    timeKey = w.savedAtEpochSec ?: Long.MAX_VALUE,
                 )
             }
-        return out.mapValues { (_, v) -> v.sortedWith(compareBy({ it.date }, { it.sessionId })) }
+        return out.mapValues { (_, v) -> v.sortedWith(compareBy({ it.date }, { it.timeKey }, { it.sessionId })) }
     }
 
     // ── 무게 칸 ──────────────────────────────────────────────────────
@@ -370,6 +394,9 @@ internal class Evidence(val input: EngineInput) {
                 if (used.any { same(it, b) }) continue
                 if (used.any { abs(it - b) < NEAR_RUNG * localStep(i) - 0.005 && base.none { x -> same(x, it) } }) drop += b
             }
+            // 처방한 칸을 쓰지 않고 바로 옆 무게로 바꿨으면 그 칸은 없다(13장 5-9). 한 번으로 충분하다 — 머신 첫 처방 5kg 을 10kg 으로 고친 것도
+            // 그 사람에게 5kg 칸은 쓸모가 없다는 뜻이고(운영 378), 다시 쓰면 칸이 돌아온다. 두 번을 기다리게 바꿔 보았으나(리뷰 12-15)
+            // 시뮬레이터에서 추적 오차가 0.109 → 0.118(시드 20261206)로 늘어 되돌렸다. 머신은 첫 처방이 조금 무거워도 된다(대표 결정 12-08).
             for ((id, ss) in sessions) {
                 if (profileOf(id)?.takeIf { it.weighted }?.ladder != kind) continue
                 for (s in ss) {
@@ -389,7 +416,10 @@ internal class Evidence(val input: EngineInput) {
                     // 쉬웠다고 하면서도 더 무거운 처방을 따르지 않았으면 한 번으로 충분하다 — 더 무거운 것이 없다는 뜻이다.
                     for (s in ss) {
                         if (s.discarded || !s.choseOwn || !same(s.loadKg, top) || (s.rx?.loadKg ?: 0.0) <= top + 0.005) continue
-                        bounced += if (s.effort == Effort.EASY && s.hitTarget) 2 else 1
+                        // "쉬웠다"면서 따르지 않은 한 번으로 충분한 것은 덤벨·케틀벨(집에 있는 개수가 정해진 장비)뿐이다(13장 6-5).
+                        // 바벨·머신은 두 번 있어야 위 칸을 지운다 — 헬스장 바벨에서 한 번 눌렀다고 모든 바벨 종목이 30kg 에 갇히던 것.
+                        val single = kind == LadderKind.DUMBBELL || kind == LadderKind.KETTLEBELL
+                        bounced += if (single && s.effort == Effort.EASY && s.hitTarget) 2 else 1
                     }
                 }
                 if (bounced >= 2) drop += base.filter { it > top + 0.005 }
@@ -421,14 +451,16 @@ internal class Evidence(val input: EngineInput) {
         // 그날 Day 의 무게 종목 하나가 통째로 빠져 있다. 사용자가 고른 숫자인지 알 수 없으므로 확인 전까지 근거로 쓰지 않는다(13.2).
         val planDays = input.plan?.days.orEmpty().associateBy { it.dayNumber }
         val doneBySession: Map<Long, Set<Long>> = trusted.groupBy({ it.set.sessionId }, { it.set.exerciseId }).mapValues { it.value.toSet() }
-        val dayBySession: Map<Long, Int> = trusted.filter { it.set.planDayNumber != null }.groupBy { it.set.sessionId }
-            .mapValues { (_, v) -> v.minOf { it.set.planDayNumber!! } }
+        val dayBySession: Map<Long, Int> = trusted.filter { currentPlanDay(it.set) != null }.groupBy { it.set.sessionId }
+            .mapValues { (_, v) -> v.minOf { currentPlanDay(it.set)!! } }
         for ((id, ss) in sessions) for (s in ss) {
             if (s.anchored || !s.uniform || profileOf(id)?.weighted != true) continue
             val day = planDays[dayBySession[s.sessionId] ?: continue] ?: continue
             val planned = day.exercises.map { it.exerciseId }
             if (id in planned) continue
             val done = doneBySession[s.sessionId].orEmpty()
+            // 의심되면 바로 버린다. 13장 5-6 (나)의 "범위 밖일 때만"으로 바꿔 보았으나(리뷰 12-15) 4,200명 시뮬레이터에서
+            // 복사된 가짜 숫자가 살아남아 종목 간 환산 불일치(G8)가 0 → 246 이 됐다. 새 앱은 교체 종목에도 처방이 붙어 여기 걸리지 않는다.
             if (planned.any { it !in done && profileOf(it)?.weighted == true }) s.discard = Discard.COPY
         }
 
@@ -477,7 +509,9 @@ internal class Evidence(val input: EngineInput) {
             refOthers(family, id, free, emptySet())?.let { peerRefs[id] = it }
         }
         for ((id, ref) in peerRefs) for (s in sessions[id].orEmpty()) {
-            if (!s.discarded && !s.anchored && s.e1rm / ratio(id) > OUTLIER_FACTOR * ref) s.discard = Discard.PEER
+            if (s.discarded || s.e1rm / ratio(id) <= OUTLIER_FACTOR * ref) continue
+            if (!s.anchored) s.discard = Discard.PEER
+            else if (unitSuspect(s, profileOf(id)!!)) unitSuspects += s
         }
 
         // 3) 처방 없이 딱 한 번 적힌 기록(교체·추가한 종목의 첫 기록)은 견줄 자기 기록이 없다. 같은 계열 환산과 견주고,
@@ -497,14 +531,26 @@ internal class Evidence(val input: EngineInput) {
         }
     }
 
+    /**
+     * 처방을 받고 한 기록이라도 한 손 무게 칸에 처방보다 무겁게 직접 적었으면 양손 합계로 적었을 수 있다(DESIGN 4.6).
+     * 같은 계열 프리웨이트보다 1.6배 넘게 세게 나오면 [unitSuspects] 에 넣어 "한 손 기준이 맞나요?"를 묻는다 — 버리지는 않는다
+     * (사용자가 직접 올린 무게는 존중한다). 예전에는 처방이 붙어 있다는 이유로 검사를 건너뛰어 아무것도 묻지 않았다.
+     */
+    private fun unitSuspect(s: SessionEv, p: LoadProfile): Boolean =
+        p.loadUnit == LoadUnit.PER_HAND && !s.workingWeight && s.choseOwn && s.rxLoad != null && s.load > s.rxLoad + 0.005
+
     companion object {
-        const val HISTORY_DAYS = 180L
+        /** 기록을 읽는 기간. 쉰 기간 감량표(224일 이상 −25%)가 끝까지 쓰이도록 180일보다 길게 둔다(181일째에 처음 하는 종목으로 급락하던 것). */
+        const val HISTORY_DAYS = 400L
         const val FAKE_TAP_WINDOW_SEC = 10L
         const val BATCH_CHECK_MIN_SEC = 600L
         const val OUTLIER_FACTOR = 1.6
         /** 기본 칸에 없는 무게를 썼을 때, 칸 간격의 이 비율 안에 있는 기본 칸은 그 무게로 갈음한다. */
         const val NEAR_RUNG = 0.3
         const val FIRST_COPY_FACTOR = 2.5
+        /** 맨몸 종목이 "그 계열을 최근에 했다"는 근거가 되려면: 이 횟수(시간 종목은 초) 이상인 세트가 이만큼. */
+        const val MIN_BW_EVIDENCE_REPS = 5
+        const val MIN_BW_EVIDENCE_SETS = 2
         const val TABLE_COPY_FACTOR = 4.0
         const val MAX_LOAD_KG = 600.0
         const val MAX_REPS = 50

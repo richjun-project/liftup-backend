@@ -3,6 +3,7 @@ package com.richjun.liftupai.domain.reco3.facade
 import com.richjun.liftupai.domain.reco3.engine.CatchUpDismissal
 import com.richjun.liftupai.domain.reco3.engine.Effort
 import com.richjun.liftupai.domain.reco3.engine.EngineInput
+import com.richjun.liftupai.domain.reco3.engine.Evidence
 import com.richjun.liftupai.domain.reco3.engine.ExerciseRef
 import com.richjun.liftupai.domain.reco3.engine.Goal
 import com.richjun.liftupai.domain.reco3.engine.IssuedRx
@@ -31,6 +32,7 @@ import com.richjun.liftupai.domain.workout.repository.ExerciseTranslationReposit
 import com.richjun.liftupai.domain.workout.repository.UserPlanDayRepository
 import com.richjun.liftupai.domain.workout.repository.UserWorkoutPlanRepository
 import com.richjun.liftupai.domain.workout.service.ExerciseCatalogCache
+import com.richjun.liftupai.domain.workout.service.InjuryFilterService
 import com.richjun.liftupai.domain.workout.service.PlanDayNames
 import com.richjun.liftupai.domain.workout.service.UserTrainingContextResolver
 import com.richjun.liftupai.global.time.AppTime
@@ -89,7 +91,7 @@ class Reco3Loaded(
 }
 
 /**
- * DB 에서 엔진 입력(EngineInput)을 만든다. 요청마다 쿼리 수가 일정하다(기록 180일은 한 번에, 종목·번역도 한 번에).
+ * DB 에서 엔진 입력(EngineInput)을 만든다. 요청마다 쿼리 수가 일정하다(기록 400일은 한 번에, 종목·번역도 한 번에).
  * - 읽기 전용. 바깥 트랜잭션이 있으면 거기에 참여해(채팅에서 방금 바꾼 플랜도 보인다) noRollbackFor 로 예외가
  *   바깥 트랜잭션을 rollback-only 로 만들지 않게 한다(채팅 500 의 원인이었다). 호출자가 예외를 잡아 v2 로 되돌린다.
  * - 예상되는 빈 상태(플랜 없음·기록 없음·설정 없음)는 예외가 아니라 빈 값으로 돌려준다.
@@ -107,6 +109,8 @@ class Reco3InputLoader(
     private val workingWeightRepository: RecoWorkingWeightRepository,
     private val dismissalRepository: RecoCatchUpDismissalRepository,
     private val reco3Catalog: Reco3Catalog,
+    /** 부상으로 막힌 종목(보충·맨몸 단계 이동에서 뺀다). 없으면 막지 않는다. */
+    private val injuryFilterService: InjuryFilterService? = null,
 ) {
     @PersistenceContext
     private lateinit var em: EntityManager
@@ -125,17 +129,20 @@ class Reco3InputLoader(
         val dayEntities = plan?.let { userPlanDayRepository.findByPlanIdOrderByDayNumber(it.id) }.orEmpty()
         val rowsByDay: Map<Int, List<Reco3PlanRow>> = if (plan == null) emptyMap() else planRows(plan.id)
 
-        // 기록: 최근 180일(+여유 하루)의 완료 세트만, 품질 표시된 세션 제외 — 쿼리 1개
+        // 기록: 최근 400일(+여유 하루)의 세트, 품질 표시된 세션 제외 — 쿼리 1개.
+        // 완료하지 않은 세트도 읽는다: 엔진은 근력 근거로는 완료 세트만 쓰고, 미완료 세트는 "그 무게는 안 됐다"(13장 6-2),
+        // "피드백만 남긴 날도 그 계열을 했다"·"이미 낮춘 처방을 냈다"(13장 6-6)에만 쓴다. 예전에는 여기서 걸러져 세 규칙이 운영에서 돌지 않았다.
         val fromUtc = AppTime.toUtc(today.minusDays(HISTORY_DAYS + 1).atStartOfDay(), zone)
         val historyRows = historyRows(userId, fromUtc)
         val activeSessionId = activeSessionId(userId)
         val rxIds = historyRows.mapNotNull { it.prescriptionId }.toSet()
         val issued = if (rxIds.isEmpty()) emptyMap() else prescriptionRepository.findIssuedByIds(rxIds).associateBy { it.id }
         val history = historyRows.map { r -> r.toPerformedSet(zone, issued[r.prescriptionId]) }
-        val lastSessionStart = historyRows.filter { it.sessionId != activeSessionId }.maxOfOrNull { it.sessionStart }
+        // '운동한 세션'은 완료 세트가 있는 세션이다(열기만 한 세션은 홈에서 고른 Day 를 바꾸지 않는다)
+        val lastSessionStart = historyRows.filter { it.completed && it.sessionId != activeSessionId }.maxOfOrNull { it.sessionStart }
 
         val workingWeights = workingWeightRepository.findByUserIdAndSetDateGreaterThanEqual(userId, today.minusDays(HISTORY_DAYS))
-            .map { WorkingWeight(it.exerciseId, it.loadKg, it.reps, it.setDate) }
+            .map { WorkingWeight(it.exerciseId, it.loadKg, it.reps, it.setDate, savedAtEpochSec = it.createdAt.toEpochSecond(ZoneOffset.UTC)) }
         val dismissals = dismissalRepository.findByUserIdAndDismissedDateGreaterThanEqual(userId, today.minusDays(DISMISSAL_DAYS))
             .map { CatchUpDismissal(it.exerciseId, it.dismissedDate) }
         val completedSessions = em.createQuery(
@@ -198,6 +205,7 @@ class Reco3InputLoader(
             workingWeights = workingWeights.filter { it.exerciseId in refs },
             catchUpDismissals = dismissals,
             activeSessionId = activeSessionId,
+            blockedExerciseIds = blockedBy(ctx.injuries, exercises.values),
         )
         return Reco3Loaded(
             userId = userId, input = input, zone = zone, locale = locale, ctx = ctx, plan = plan, days = days,
@@ -232,6 +240,8 @@ class Reco3InputLoader(
         val effort: Int?,
         val firstSetEffort: Int?,
         val planDayNumber: Int?,
+        val completed: Boolean,
+        val planId: Long?,
     ) {
         fun toPerformedSet(zone: ZoneId, rx: RecoPrescription?): PerformedSet = PerformedSet(
             sessionId = sessionId,
@@ -240,11 +250,12 @@ class Reco3InputLoader(
             setNumber = setNumber,
             loadKg = weight,
             reps = reps,
-            completed = true,
+            completed = completed,
             completedAtEpochSec = completedAt?.toEpochSecond(ZoneOffset.UTC),
             sessionStartEpochSec = sessionStart.toEpochSecond(ZoneOffset.UTC),
             source = if (notes?.trim() == CHAT_LOG_NOTE) SetSource.CHAT_LOG else SetSource.APP,
             planDayNumber = planDayNumber,
+            planId = planId,
             rx = rx?.toIssued(),
             effort = effortOf(effort),
             firstSetEffort = effortOf(firstSetEffort),
@@ -253,9 +264,9 @@ class Reco3InputLoader(
 
     private fun historyRows(userId: Long, fromUtc: LocalDateTime): List<HistoryRow> = em.createQuery(
         "select s.id, we.exercise.id, st.setNumber, st.weight, st.reps, st.completedAt, s.startTime, s.notes, " +
-            "we.prescriptionId, we.effort, we.firstSetEffort, s.planDayNumber " +
+            "we.prescriptionId, we.effort, we.firstSetEffort, s.planDayNumber, st.completed, s.planId " +
             "from ExerciseSet st join st.workoutExercise we join we.session s " +
-            "where s.user.id = :uid and s.startTime >= :from and st.completed = true and s.dataQuality is null " +
+            "where s.user.id = :uid and s.startTime >= :from and s.dataQuality is null " +
             "order by s.startTime, s.id, we.orderInSession, st.setNumber",
         Array<Any?>::class.java,
     ).setParameter("uid", userId).setParameter("from", fromUtc).resultList.map { r ->
@@ -264,7 +275,15 @@ class Reco3InputLoader(
             weight = (r[3] as Number).toDouble(), reps = (r[4] as Number).toInt(), completedAt = r[5] as LocalDateTime?,
             sessionStart = r[6] as LocalDateTime, notes = r[7] as String?, prescriptionId = (r[8] as Number?)?.toLong(),
             effort = (r[9] as Number?)?.toInt(), firstSetEffort = (r[10] as Number?)?.toInt(), planDayNumber = (r[11] as Number?)?.toInt(),
+            completed = r[12] as Boolean? ?: false, planId = (r[13] as Number?)?.toLong(),
         )
+    }
+
+    /** 부상 규칙(큐레이션 표 + 종목 속성 규칙)으로 막힌 종목. 부상이 없으면 빈 집합. */
+    private fun blockedBy(injuries: Set<String>, exercises: Collection<Exercise>): Set<Long> {
+        if (injuries.isEmpty() || injuryFilterService == null) return emptySet()
+        val restricted = injuryFilterService.restrictionChecker(injuries)
+        return exercises.filter(restricted).map { it.id }.toSet()
     }
 
     private fun activeSessionId(userId: Long): Long? = em.createQuery(
@@ -279,7 +298,8 @@ class Reco3InputLoader(
     }
 
     companion object {
-        const val HISTORY_DAYS = 180L
+        /** 엔진이 읽는 기간과 같다(쉰 기간 감량표 224일 이상 구간까지). */
+        const val HISTORY_DAYS = Evidence.HISTORY_DAYS
         /** 보충 빼기는 4주 안의 것만 본다(엔진의 차단 규칙 창) */
         const val DISMISSAL_DAYS = 28L
         /** 채팅으로 적어 넣은 세션의 표시(CoachTools.LogWorkoutTool) */

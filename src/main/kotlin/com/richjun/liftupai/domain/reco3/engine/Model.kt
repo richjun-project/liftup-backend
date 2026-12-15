@@ -137,13 +137,18 @@ data class PerformedSet(
     val seconds: Int? = null,
     val source: SetSource = SetSource.APP,
     val planDayNumber: Int? = null,
+    /** 그 세션이 속한 플랜. 다른 플랜의 Day 번호는 지금 플랜의 Day 로 치지 않는다(플랜을 바꾼 직후 회전이 어긋나던 것). */
+    val planId: Long? = null,
     val rx: IssuedRx? = null,
     val effort: Effort? = null,
     val firstSetEffort: Effort? = null,
 )
 
-/** "내 무게" 화면·채팅에서 사용자가 직접 알려 준 무게. 가장 센 근거. */
-data class WorkingWeight(val exerciseId: Long, val loadKg: Double, val reps: Int, val date: LocalDate)
+/**
+ * "내 무게" 화면·채팅에서 사용자가 직접 알려 준 무게. 가장 센 근거.
+ * savedAtEpochSec 가 있으면 같은 날의 실제 운동과 시각으로 순서를 정한다(없으면 그날 운동 뒤로 본다).
+ */
+data class WorkingWeight(val exerciseId: Long, val loadKg: Double, val reps: Int, val date: LocalDate, val savedAtEpochSec: Long? = null)
 
 /** 보충 종목을 뺀 기록. */
 data class CatchUpDismissal(val exerciseId: Long, val date: LocalDate)
@@ -154,7 +159,7 @@ data class EngineInput(
     val profile: ProfileSnapshot,
     val context: TrainingContext = TrainingContext(),
     val plan: PlanSnapshot? = null,
-    /** 최근 180일의 세트(세션 상태 무관). 더 오래된 것은 엔진이 버린다. */
+    /** 최근 [Evidence.HISTORY_DAYS]일의 세트(세션 상태 무관, 완료하지 않은 세트 포함). 더 오래된 것은 엔진이 버린다. */
     val history: List<PerformedSet> = emptyList(),
     val catalog: LoadCatalog,
     /** 플랜·기록에 나오는 종목과 처방을 물을 종목의 식별 정보. */
@@ -163,6 +168,8 @@ data class EngineInput(
     val catchUpDismissals: List<CatchUpDismissal> = emptyList(),
     /** 진행 중인 세션. 이 세션의 세트는 근거에서 빼서, 운동 도중 다시 조회해도 처방이 흔들리지 않게 한다. */
     val activeSessionId: Long? = null,
+    /** 부상 때문에 하면 안 되는 종목. 엔진이 스스로 넣는 종목(보충·맨몸 단계 이동)에서 뺀다. */
+    val blockedExerciseIds: Set<Long> = emptySet(),
 )
 
 // ── 출력 ──────────────────────────────────────────────────────────────
@@ -221,6 +228,8 @@ data class ExerciseRx(
     /** 피드백 없이 두 번 연속 올렸다 — 세션 끝에 "지난번 올린 무게 괜찮았나요?" 를 한 번 물을 것. */
     val quietCheck: Boolean = false,
     val isCompound: Boolean = false,
+    /** 빈 봉도 무거워 이 종목으로 바꿨으면 원래 플랜 종목. */
+    val swappedFromExerciseId: Long? = null,
 )
 
 enum class DayReasonCode { NO_PLAN, FIRST_DAY, NEXT_IN_ROTATION, RECOVERY_48H, USER_PICK }

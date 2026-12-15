@@ -74,7 +74,11 @@ internal object Bodyweight {
                 else -> BwStep(ReasonCode.RETRY, max(3, r), variant = "bw", prevReps = r)
             }
         }
-        if (effort == Effort.HARD) return BwStep(ReasonCode.HARD_HOLD, target.coerceIn(min(lo, r), hi), tempo, variant = "bw", prevReps = r)
+        if (effort == Effort.HARD) {
+            // 힘들었고 목표도 못 채웠으면 같은 목표(10회 목표에 6회 → 다시 10회)가 아니라 한 만큼에서 다시 도전한다. 범위 시작보다 낮추지는 않는다.
+            if (r < target) return BwStep(ReasonCode.RETRY, max(r, min(lo, target)).coerceIn(min(lo, r), hi), tempo, variant = "bw", prevReps = r)
+            return BwStep(ReasonCode.HARD_HOLD, target.coerceIn(min(lo, r), hi), tempo, variant = "bw", prevReps = r)
+        }
         if (r >= hi) {
             return when {
                 !tempo -> BwStep(ReasonCode.PROGRESS_LOAD, lo, tempo = true, variant = "bw_tempo", prevReps = r)

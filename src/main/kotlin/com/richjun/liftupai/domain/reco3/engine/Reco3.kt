@@ -11,8 +11,11 @@ import kotlin.math.roundToInt
  * 상태를 따로 쌓지 않는다. 처방은 매번 기록(input.history)에서 다시 계산한다.
  */
 object Reco3 {
-    /** 오늘 할 Day 와 그 처방 전체. dayNumber 를 주면 그 Day 를 처방한다. */
-    fun session(input: EngineInput, dayNumber: Int? = null): SessionRx {
+    /**
+     * 오늘 할 Day 와 그 처방 전체. dayNumber 를 주면 그 Day 를 처방한다.
+     * @param swaps 플랜 종목 → 대신 처방할 종목. 빈 봉도 무거운 종목(belowLadder)을 같은 계열 덤벨·머신으로 바꿀 때 파사드가 넘긴다(DESIGN 4.2-5).
+     */
+    fun session(input: EngineInput, dayNumber: Int? = null, swaps: Map<Long, Long> = emptyMap()): SessionRx {
         val pr = Prescriber(input)
         val locale = input.profile.locale
         val queued = Rotation.next(pr.ev, locale)
@@ -27,7 +30,11 @@ object Reco3 {
         val firstMain = planned.firstOrNull { pr.ev.profileOf(it.exerciseId)?.role == Role.MAIN }?.exerciseId
         val out = ArrayList<ExerciseRx>()
         if (catchUp != null) out += pr.rx(catchUp.exerciseId, catchUp = catchUp, warmup = true)
-        for (pe in planned) out += pr.rx(pe.exerciseId, warmup = pe.exerciseId == firstMain, planned = pe)
+        for (pe in planned) {
+            val sub = swaps[pe.exerciseId]?.takeIf { it in input.exercises && it != pe.exerciseId }
+            out += if (sub == null) pr.rx(pe.exerciseId, warmup = pe.exerciseId == firstMain, planned = pe)
+            else pr.swapped(pe.exerciseId, sub, warmup = pe.exerciseId == firstMain, planned = pe)
+        }
         return SessionRx(
             engineVersion = RECO3_ENGINE_VERSION, dayNumber = chosen, dayReason = reason, exercises = out,
             removedExerciseIds = listOfNotNull(catchUp?.removeExerciseId), estimatedMinutes = estimateMinutes(out),
@@ -78,6 +85,18 @@ internal class Prescriber(private val input: EngineInput) {
         return rx.copy(sets = min(rx.sets, 2), catchUp = true, reason = ReasonText.build(ReasonCode.CATCH_UP, params, locale))
     }
 
+    /** 빈 봉도 무거워 같은 계열의 다른 종목으로 바꾼 처방. 숫자는 그 종목의 처방 그대로, 이유만 바꾼 까닭을 말한다. */
+    fun swapped(fromId: Long, toId: Long, warmup: Boolean, planned: PlanExercise?): ExerciseRx {
+        val rx = rx(toId, warmup = warmup, planned = planned)
+        val params = linkedMapOf(
+            "variant" to "below_swap", "from" to (input.exercises[fromId]?.name ?: fromId.toString()),
+            "exercise" to (input.exercises[toId]?.name ?: toId.toString()),
+            "load" to (rx.loadKg?.let { ReasonText.kg(it) } ?: ""), "target" to rx.targetReps.toString(),
+            "loadReason" to rx.reason.code.name,
+        )
+        return rx.copy(reason = ReasonText.build(ReasonCode.COLD_START, params, locale), askFirstSet = true, swappedFromExerciseId = fromId)
+    }
+
     // ── 무게 있는 종목 ───────────────────────────────────────────────
 
     private fun weighted(ref: ExerciseRef, p: LoadProfile, warmup: Boolean): ExerciseRx {
@@ -93,6 +112,9 @@ internal class Prescriber(private val input: EngineInput) {
         val est = strength.estimate(id, p)
         val conf = strength.confidence(id)
         val cautious = Rules.isCautiousAge(profile.age)
+        val compound = p.role == Role.MAIN || p.role == Role.ACCESSORY
+        // 미성년·60세 이상의 복합 종목은 8회 아래로 처방하지 않는다(DESIGN 4.6 '복합 최소 8회').
+        val minReps = if (compound && cautious) Progression.COMPOUND_MIN_REPS else Progression.MIN_TARGET
         var sets = Rules.sets(p.role, profile, input.context.sessionMinutes, ev.trustedSessionCount)
         val realCount = sessions.count { !it.workingWeight }
         // 초보의 스쿼트·데드리프트 첫 4회는 여유를 넉넉히(4.6)
@@ -165,9 +187,17 @@ internal class Prescriber(private val input: EngineInput) {
             val gap = daysBetween(refDate, today)
             val pct = Break.pct(gap)
             val exGap = daysBetween(last.date, today)
-            val l0 = onLadder(ladder, Progression.effectiveBase(base))
+            // 지난 기록에서 나오는 한 걸음. 오래됐어도 계산은 해 둔다 — 쉬고 돌아올 때 기준 무게를 바로잡는 데 쓴다.
+            val raw = Progression.step(base, sessions, lo, ladder, gentle, prior, minReps)
+            // 지난번이 너무 무거웠다(못 채움·정체). 28일 안이면 아래 [A] 가 그 걸음(낮춘 무게)을 그대로 쓴다.
+            val down = raw.code == ReasonCode.TOO_HEAVY_DOWN || raw.code == ReasonCode.STALL_RESET
+            // 쉬고 돌아올 때의 기준(원래 무게). '내 무게'로 1~2회 최대 무게를 알려 줬으면 그 무게가 아니라 범위 시작 횟수로 바꾼 무게다
+            // (100kg × 1 → 14일 뒤 95kg × 10회가 나가던 것).
+            val l0 = onLadder(ladder, Progression.effectiveBase(base)).let { full ->
+                raw.takeIf { it.variant == "working_max" }?.load?.let { onLadder(ladder, it) }?.takeIf { it < full - 0.005 } ?: full
+            }
             // 이 종목만 오랜만이고 같은 계열은 최근에 했으면(감량 없음) 지난번에서 한 걸음을 그대로 잇는다. 단 내리는 걸음은 잇지 않는다.
-            val step = (if (exGap <= RECENT_DAYS || (pct == 0.0 && exGap <= STALE_DAYS)) Progression.step(base, sessions, lo, ladder, gentle, prior) else null)
+            val step = raw.takeIf { exGap <= RECENT_DAYS || (pct == 0.0 && exGap <= STALE_DAYS) }
                 ?.takeIf { exGap <= RECENT_DAYS || it.load > base.load + 0.005 }
             if (step != null && (pct == 0.0 || step.code == ReasonCode.TOO_HEAVY_DOWN || step.code == ReasonCode.STALL_RESET)) {
                 // [A] 지난번에서 한 걸음
@@ -199,6 +229,10 @@ internal class Prescriber(private val input: EngineInput) {
             } else {
                 // 쉬고 돌아옴(또는 이 종목만 오랜만). 지난번에 증명된 무게에서 달력 기준으로 조금만 낮춘다.
                 load = if (pct > 0) Load.snapReturn(ladder, l0 * (1 - pct), l0) else l0
+                // 224일 넘게 쉰 초보는 표 기본값 아래로 내리지 않는다(DESIGN 4.4 표). 원래 무게보다 무겁게는 하지 않는다.
+                if (pct >= Break.LONGEST_PCT && profile.level == Level.BEGINNER) {
+                    ladder.snap(prior)?.takeIf { it > load + 0.005 && it <= l0 + 0.005 }?.let { load = it }
+                }
                 // 13일 안에 이 종목에 이미 "쉬고 오셨으니 낮춘" 처방을 냈으면(세션을 열었지만 완료 표시를 안 했다) 그보다 더 낮추지 않는다.
                 // 완료 표시가 없어 근거는 못 되지만, 2주도 안 돼 감량이 한 번 더 겹쳐 보이면 안 된다(13장 6-6).
                 val issued = input.history.filter { s ->
@@ -219,6 +253,18 @@ internal class Prescriber(private val input: EngineInput) {
                 if (!lowered) params["variant"] = "same"
                 if (pct > 0) sets = Break.sets(sets, gap)
                 ask = ask || Break.askFirstSet(gap)
+                // 28일 넘게 지났어도 지난번 첫 세트가 5회도 안 됐으면(그 무게는 애초에 무리였다) 그 실패에서 계산한 무게를 넘지 않는다 —
+                // 100kg × 10회 처방에 1회만 하고 29일 뒤 90kg 를 다시 내보내던 것(리뷰 12-15). 그보다 가벼운 실패(그날 컨디션)는 예전처럼
+                // 쉰 기간 감량과 원래 무게 기억(RETURN_UP) — 모든 실패에 걸면 시뮬레이터 복귀 회복(G7)이 96.5 → 94.6%(시드 7)로 떨어졌다.
+                val failCap = if (down && base.firstReps < Progression.COARSE_HOLD_MIN_REPS) onLadder(ladder, raw.load) else null
+                if (failCap != null && failCap < load - 0.005) {
+                    load = failCap
+                    target = lo
+                    code = ReasonCode.TOO_HEAVY_DOWN
+                    baseLoad = null
+                    params.clear()
+                    params["load"] = kg(load)
+                }
             }
         }
 
@@ -257,6 +303,8 @@ internal class Prescriber(private val input: EngineInput) {
         val easy = if (finding) Progression.raiseWithin(ladder, load, chipRatio)
             else (ladder.up(load, 2)?.takeIf { it <= load * 1.2 + EPS } ?: up1)
                 ?.takeIf { it <= load * FIRST_SET_MAX_RATIO + EPS || (coldPlanned != null && it <= coldPlanned * 1.03 + EPS) }
+        // "힘들었어요"는 10% 아래 칸, 한 번에 25% 한도(13장 5-2). 아래 칸이 25% 넘게 가벼우면(5kg 핀의 10 → 5kg) null — 무게는 지킨다.
+        // (최소 한 칸으로 바꿔 보았으나 4,200명 시뮬레이터에서 3회차 수렴 G2 가 71.1% → 69.8% 로 떨어져 되돌렸다, 12-16.)
         val hard = Progression.lowerWithin(ladder, load, load * 0.90)
         val loadKg = space.fromEff(load)
         val neighbors = listOfNotNull(up1, ladder.down(load)).map { space.fromEff(it) }
@@ -271,7 +319,9 @@ internal class Prescriber(private val input: EngineInput) {
             reason = ReasonText.build(code, params, locale),
             adjust = Adjust(easy?.let { space.fromEff(it) }, hard?.let { space.fromEff(it) }),
             askFirstSet = ask, confidence = conf,
-            baseLoadKg = baseLoad?.let { space.fromEff(it) }, estE1rm = r2(est), rirTarget = rir,
+            baseLoadKg = baseLoad?.let { space.fromEff(it) }, estE1rm = r2(est),
+            // 기록이 있는 종목도 미성년·60세 이상은 여유를 한 회 더 둔다(DESIGN 4.6). 첫 처방(rir 계산에 이미 반영)은 그대로.
+            rirTarget = if (coldPlanned == null && cautious) min(5.0, rir + 1) else rir,
             belowLadder = below, quietCheck = quiet, isCompound = p.role == Role.MAIN || p.role == Role.ACCESSORY,
         )
     }
@@ -295,11 +345,13 @@ internal class Prescriber(private val input: EngineInput) {
         return SwapHint(target.slug, input.exercises.values.firstOrNull { it.slug == target.slug }?.id, dir)
     }
 
-    /** 단계 표에서 바로 아래·위 단계. */
+    /** 단계 표에서 바로 아래·위 단계. 부상으로 막힌 동작은 건너뛴다. */
     private fun neighbors(p: LoadProfile): Pair<LoadProfile?, LoadProfile?> {
         val ladder = p.bwLadder ?: return null to null
         val rank = p.bwRank ?: return null to null
-        val steps = input.catalog.bwSteps(ladder)
+        val steps = input.catalog.bwSteps(ladder).filter { q ->
+            input.blockedExerciseIds.isEmpty() || input.exercises.values.firstOrNull { it.slug == q.slug }?.id?.let { it !in input.blockedExerciseIds } ?: true
+        }
         return steps.lastOrNull { it.bwRank!! < rank } to steps.firstOrNull { it.bwRank!! > rank }
     }
 
@@ -314,7 +366,9 @@ internal class Prescriber(private val input: EngineInput) {
         // 처음인데 플랜의 동작이 시작 단계보다 높으면 시작 단계의 동작을 권한다.
         if (last == null && p.bwLadder != null && p.bwRank != null) {
             val steps = input.catalog.bwSteps(p.bwLadder)
-            val start = Bodyweight.startRank(profile, p.bwLadder, steps.maxOf { it.bwRank!! })
+            // 같은 단계 계열에서 이미 해낸 단계가 있으면 거기서 잇는다(일반 푸시업 템포까지 마치고 다음 단계로 가면 무릎 푸시업을 다시 권하던 것).
+            val achieved = achievedRank(p.bwLadder)
+            val start = max(Bodyweight.startRank(profile, p.bwLadder, steps.maxOf { it.bwRank!! }), achieved ?: 0)
             val startStep = steps.lastOrNull { it.bwRank!! <= start }
             if (startStep != null && startStep.bwRank!! < p.bwRank) {
                 swapTo = startStep
@@ -345,6 +399,14 @@ internal class Prescriber(private val input: EngineInput) {
         val swapTo = when (step.swap) { SwapDirection.EASIER -> easier; SwapDirection.HARDER -> harder; null -> null }
         return unweighted(ref, p, step, swapTo, Bodyweight.HOLD_LO, Bodyweight.HOLD_HI, seconds = true, sessions = sessions)
     }
+
+    /** 그 맨몸 단계 계열에서 해낸 가장 높은 단계. 범위 끝을 템포로 채운 동작은 그다음 단계까지 해낸 것으로 친다. */
+    private fun achievedRank(bw: BwLadder): Int? = ev.sessions.keys.mapNotNull { id ->
+        val q = ev.profileOf(id)?.takeIf { it.bwLadder == bw && it.bwRank != null } ?: return@mapNotNull null
+        val ss = ev.accepted(id).takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+        val hi = Bodyweight.range(q.role).second
+        q.bwRank!! + (if (ss.any { it.reps >= hi && it.rx?.tempo == true }) 1 else 0)
+    }.maxOrNull()
 
     private fun unweighted(ref: ExerciseRef, p: LoadProfile, step: BwStep, swapTo: LoadProfile?, lo: Int, hi: Int, seconds: Boolean, sessions: List<SessionEv>): ExerciseRx {
         val params = LinkedHashMap<String, String>()
@@ -379,7 +441,8 @@ internal class Prescriber(private val input: EngineInput) {
         val lastDate = real.lastOrNull()?.date
         val latestReal = real.lastOrNull()
         val base = Progression.baseSession(accepted, Rules.repLo(p.role, profile), today)
-        val suspect = latestReal?.takeIf { (it.discard == Discard.PEER || it.discard == Discard.COPY) && base?.workingWeight != true }
+        // 한 손 칸에 처방보다 훨씬 무겁게 직접 적은 기록(양손 합계일 수 있다)도 확인 대상이다. 처방은 그 무게를 존중하고(DESIGN 4.6), 묻기만 한다.
+        val suspect = latestReal?.takeIf { (it.discard == Discard.PEER || it.discard == Discard.COPY || it in ev.unitSuspects) && base?.workingWeight != true }
             ?: all.lastOrNull()?.takeIf { base == null }
         if (suspect != null) {
             // 근거에서 뺀 기록을 그대로 보여 주고 확인을 받는다("한 손 기준이 맞나요?").
