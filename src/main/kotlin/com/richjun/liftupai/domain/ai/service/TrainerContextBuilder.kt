@@ -3,6 +3,7 @@ package com.richjun.liftupai.domain.ai.service
 import com.richjun.liftupai.domain.auth.entity.User
 import com.richjun.liftupai.domain.user.entity.ExperienceLevel
 import com.richjun.liftupai.domain.user.repository.UserProfileRepository
+import com.richjun.liftupai.domain.user.repository.UserSettingsRepository
 import com.richjun.liftupai.domain.workout.entity.PlanSourceType
 import com.richjun.liftupai.domain.workout.entity.SessionStatus
 import com.richjun.liftupai.domain.workout.repository.WorkoutSessionRepository
@@ -24,6 +25,7 @@ class TrainerContextBuilder(
     private val userPlanService: UserPlanService,
     private val workoutSessionRepository: WorkoutSessionRepository,
     private val userProfileRepository: UserProfileRepository,
+    private val userSettingsRepository: UserSettingsRepository? = null,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -36,12 +38,22 @@ class TrainerContextBuilder(
     fun build(user: User, locale: String): Snapshot {
         val lines = mutableListOf<String>()
         val plan = userPlanService.getActivePlan(user.id)
+        // 오늘(현지) 이미 끝냈으면 플랜의 현재 Day 는 '다음 운동'이다(TrainedToday — 12-14 524 "DAY2は明日でしょ")
+        val trainedToday = try {
+            val zone = AppTime.resolveZoneId(userSettingsRepository?.findByUser_Id(user.id)?.orElse(null)?.timeZone)
+            TrainedToday.latest(workoutSessionRepository, user, zone)
+        } catch (e: Exception) { null }
         if (plan == null) {
             lines += "- No active workout plan yet. If they want to train, attach [[OPEN_PLAN]] so they can pick one."
         } else {
             try {
                 val day = userPlanService.getDayWorkout(user.id, plan.currentDay, locale = locale)
-                lines += "- Active plan: \"${plan.planName}\". Today's session = Day ${day.dayNumber} \"${day.dayName}\", about ${day.estimatedDuration} min:"
+                lines += if (trainedToday != null) {
+                    "- Active plan: \"${plan.planName}\". They ALREADY FINISHED a workout today. Their NEXT session (for their next training day — " +
+                        "not today, unless they ask to train again) = Day ${day.dayNumber} \"${day.dayName}\", about ${day.estimatedDuration} min:"
+                } else {
+                    "- Active plan: \"${plan.planName}\". Today's session = Day ${day.dayNumber} \"${day.dayName}\", about ${day.estimatedDuration} min:"
+                }
                 day.exercises.take(8).forEachIndexed { i, e ->
                     val reps = if (e.minReps == e.maxReps) "${e.minReps}" else "${e.minReps}-${e.maxReps}"
                     val weight = e.suggestedWeight?.takeIf { it > 0 }?.let { " @ ${formatKg(it)} kg" } ?: ""

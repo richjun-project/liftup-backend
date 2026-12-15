@@ -61,6 +61,8 @@ class AgentQualityRulesTest : ApiTestSupport() {
         val p = agent.agentSection("민수", emptyList())
         assertTrue(p.contains("Pain or injury questions") && p.contains("first call get_today_workout"), "6-b 통증 규칙")
         assertTrue(p.contains("ONE concrete next step"), "6-a 구체성 규칙")
+        assertTrue(p.contains("last two replies") && p.contains("meal logging"), "12-14 같은 다음 단계를 매 답 끝에 반복하지 않는다")
+        assertTrue(p.contains("already_trained_today"), "12-14 오늘 이미 운동을 끝냈으면 다음 Day 를 오늘 하라고 하지 않는다")
         assertTrue(p.contains("at most 2 searches"), "6-c 검색 상한")
     }
 

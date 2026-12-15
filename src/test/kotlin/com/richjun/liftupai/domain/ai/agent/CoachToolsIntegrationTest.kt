@@ -69,6 +69,7 @@ class CoachToolsIntegrationTest : ApiTestSupport() {
     @Autowired private lateinit var txManager: org.springframework.transaction.PlatformTransactionManager
     @Autowired private lateinit var planDayRepository: com.richjun.liftupai.domain.workout.repository.UserPlanDayRepository
     @Autowired private lateinit var planDayExerciseRepository: com.richjun.liftupai.domain.workout.repository.UserPlanDayExerciseRepository
+    @Autowired private lateinit var trainerContextBuilder: com.richjun.liftupai.domain.ai.service.TrainerContextBuilder
     private val model = ScriptedAgentModel()
 
     private val mapper = ObjectMapper()
@@ -171,6 +172,30 @@ class CoachToolsIntegrationTest : ApiTestSupport() {
         val missing = toolbox.execute("swap_exercise_in_plan", args("""{"from_exercise_id":$fromId,"to_exercise_id":$toId}"""), ctx)
         assertFalse(missing.ok, "이미 빠진 운동은 다시 바꿀 수 없다: ${missing.result}")
         assertFalse(missing.changed)
+    }
+
+    @Test
+    fun `오늘 이미 운동을 끝냈으면 오늘 운동 도구와 TRAINING CONTEXT 가 다음 Day 를 '다음 운동'이라고 알린다`() {
+        // 2026-12-14 첫 유료 사용자(524): Day 1 을 끝낸 직후 코치가 "今日のDay 2 をやり切れ" → "DAY2は明日でしょ"
+        userPlanService.applyTemplate(user, "beginner_fullbody", null, "ko")
+        benchSession(2, 60.0 to 8)
+        val before = toolbox.execute("get_today_workout", args(), ctx)
+        assertTrue(before.ok, before.result.toString())
+        assertFalse(before.result.containsKey("already_trained_today"), "이틀 전 운동은 '오늘 끝냄'이 아니다: ${before.result}")
+        assertTrue(trainerContextBuilder.build(user, "ko").block.contains("Today's session = Day"))
+
+        benchSession(0, 60.0 to 8, 60.0 to 8)
+        val after = toolbox.execute("get_today_workout", args(), ctx)
+        assertEquals(true, after.result["already_trained_today"], after.result.toString())
+        assertTrue((after.result["note"] as String).contains("NEXT session"), after.result.toString())
+        @Suppress("UNCHECKED_CAST")
+        fun ids(r: Map<String, Any?>) = (r["exercises"] as List<Map<String, Any?>>).map { it["exercise_id"] }
+        assertEquals(ids(before.result), ids(after.result), "종목은 그대로 — 언제 할지만 알린다(무게는 새 기록으로 바뀔 수 있다)")
+        @Suppress("UNCHECKED_CAST")
+        assertEquals(50, (after.result["finished_today"] as Map<String, Any?>)["minutes"])
+        val block = trainerContextBuilder.build(user, "ko").block
+        assertTrue(block.contains("ALREADY FINISHED a workout today") && block.contains("NEXT session"), block)
+        assertFalse(block.contains("Today's session = Day"), block)
     }
 
     @Test

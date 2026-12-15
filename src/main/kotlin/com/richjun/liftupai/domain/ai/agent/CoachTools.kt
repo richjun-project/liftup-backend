@@ -339,6 +339,8 @@ class TodayWorkoutTool(
     /** 추천 v3 사용자는 엔진 처방을 그대로(앱 하루 화면과 같은 숫자 + 이유). 없으면 v2 */
     private val reco3Switch: com.richjun.liftupai.domain.reco3.facade.Reco3Switch? = null,
     private val reco3Facade: com.richjun.liftupai.domain.reco3.facade.Reco3Facade? = null,
+    /** 오늘(현지) 이미 끝낸 운동이 있으면 아래 Day 는 '다음 운동'이라고 알린다(12-14 524 "DAY2は明日でしょ") */
+    private val sessionRepository: WorkoutSessionRepository? = null,
 ) : CoachTool {
     override val name = "get_today_workout"
     override val mutating = false
@@ -346,9 +348,24 @@ class TodayWorkoutTool(
         "name" to name,
         "description" to "Today's session from the user's active plan: each exercise with sets, rep range, suggested weight and rest. " +
             "Bodyweight exercises also carry harder_variant / easier_variant (the next step of the progression they can do with their equipment). " +
-            "Use when they ask what to do today or want changes to today's session.",
+            "Use when they ask what to do today or want changes to today's session. " +
+            "If already_trained_today is true they finished a workout today and this is their NEXT session, for their next training day.",
         "parameters" to obj(emptyMap()),
     )
+
+    /** 오늘(현지) 이미 끝낸 운동 — 플랜 Day 는 끝나는 순간 다음으로 넘어가 '오늘 운동'이 사실은 다음 운동이 된다 */
+    private fun withTrainedToday(ctx: CoachToolContext, result: Map<String, Any?>): Map<String, Any?> {
+        val repo = sessionRepository ?: return result
+        val done = runCatching { com.richjun.liftupai.domain.ai.service.TrainedToday.latest(repo, ctx.user, ctx.zoneId) }
+            .onFailure { LoggerFactory.getLogger(javaClass).warn("[AI-AGENT] trained-today check failed user={}: {}", ctx.user.id, it.message) }
+            .getOrNull() ?: return result
+        return result + mapOf(
+            "already_trained_today" to true,
+            "finished_today" to mapOf("minutes" to done.duration, "total_volume_kg" to done.totalVolume?.roundToInt()),
+            "note" to "They already finished a workout today. The exercises below are their NEXT session (Day ${result["day"]}) for their next " +
+                "training day — do not tell them to do it today unless they ask to train again; today is for recovery.",
+        )
+    }
 
     /** 맨몸 변형 사다리의 한 단계 위·아래(그 사람의 도구로 할 수 있는 것만). 사다리에 없는 운동이면 빈 맵 */
     private fun ladderHints(exerciseIds: List<Long>, ctx: CoachToolContext): Map<Long, Map<String, Any?>> {
@@ -406,14 +423,14 @@ class TodayWorkoutTool(
         val plan = userPlanService.getActivePlan(ctx.user.id)
             ?: return mapOf("ok" to true, "has_plan" to false, "note" to "no active plan — suggest choosing one (OPEN_PLAN)")
         if (reco3Switch?.isV3(ctx.user.id) == true && reco3Facade != null) {
-            reco3Today(ctx, plan.planName, reco3Facade)?.let { return it }
+            reco3Today(ctx, plan.planName, reco3Facade)?.let { return withTrainedToday(ctx, it) }
         }
         // v2(또는 v3 실패): 저장된 플랜 + 예전 추천
         val day = userPlanService.getDayWorkoutV2(ctx.user.id, plan.currentDay, locale = ctx.locale)
         val ladder = runCatching { ladderHints(day.exercises.map { it.exerciseId }, ctx) }
             .onFailure { LoggerFactory.getLogger(javaClass).warn("[AI-AGENT] ladder hints failed user={}: {}", ctx.user.id, it.message) }
             .getOrDefault(emptyMap())
-        return mapOf(
+        return withTrainedToday(ctx, mapOf(
             "ok" to true,
             "has_plan" to true,
             "plan" to plan.planName,
@@ -431,7 +448,7 @@ class TodayWorkoutTool(
                     "rest_seconds" to e.restSeconds,
                 ) + ladder[e.exerciseId].orEmpty()
             },
-        )
+        ))
     }
 }
 
