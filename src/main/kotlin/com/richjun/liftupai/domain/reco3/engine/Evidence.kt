@@ -60,9 +60,15 @@ internal class SessionEv(
 
     val strong: Boolean get() = workingWeight || edited || effort != null || firstSetEffort != null
 
-    /** 엔진이 낮춘 무게를 그대로(또는 그 헬스장에서 가장 가까운 무게로) 한 세션. */
+    /** 복귀 첫 세트를 처방대로 채우고 '쉬움'을 따라 올린 중간 무게까지 성공한 경우만 원래 무게를 기억한다. */
+    private val resumedAfterEasy: Boolean get() = rx?.reasonCode == ReasonCode.RETURN_AFTER_BREAK &&
+        adjusted && firstSetEffort == Effort.EASY && rxLoad != null && same(firstLoad, rxLoad) &&
+        provenBelow != null && same(provenBelow, rxLoad) && hitTarget && failedAbove == null &&
+        (effort == Effort.OK || effort == Effort.EASY)
+
+    /** 엔진의 감량 처방을 따른 세션. 임의로 고른 무게는 새 기준으로 존중한다. */
     val reduced: Boolean get() = rxBase != null && rxLoad != null && rxBase > rxLoad + 0.005 && load < rxBase - 0.005 &&
-        (!loadEdited || (!adjusted && load >= rxLoad * 0.93 && load <= rxLoad * 1.07))
+        (!loadEdited || (!adjusted && load >= rxLoad * 0.93 && load <= rxLoad * 1.07) || resumedAfterEasy)
 
     /** 처방과 다른 무게를 스스로 골랐다(첫 세트 확인을 따라 옮긴 것은 제외). */
     val choseOwn: Boolean get() = loadEdited && !adjusted

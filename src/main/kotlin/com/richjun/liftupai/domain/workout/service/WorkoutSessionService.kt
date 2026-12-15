@@ -438,6 +438,23 @@ class WorkoutSessionService(
         )
     }
 
+    /**
+     * 앱의 운동 블록에는 운동 ID만 있고 WorkoutExercise ID는 없다. 같은 종목을 두 번 넣어도
+     * 한 행을 두 번 덮어쓰지 않도록 이전 순서대로 하나씩 대응시킨다. 세션 행 잠금 안에서 호출한다.
+     * 진행 중 부분 갱신, 홈에서 보낸 빈 완료 목록에는 없는 행을 지우지 않는다.
+     */
+    private fun matchExercises(sessionId: Long, ids: List<Long>, finalList: Boolean = false): List<WorkoutExercise?> {
+        if (ids.isEmpty()) return emptyList()
+        val remaining = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(sessionId)
+            .groupBy { it.exercise.id }.mapValues { ArrayDeque(it.value) }
+        val matched = ids.map { remaining[it]?.removeFirstOrNull() }
+        if (finalList) {
+            val removed = remaining.values.flatten()
+            if (removed.isNotEmpty()) workoutExerciseRepository.deleteAll(removed)
+        }
+        return matched
+    }
+
     // 세션 행 잠금 + READ COMMITTED: 겹친 업데이트·완료 요청을 차례로, 앞 요청이 남긴 최신 세트를 보고 처리한다
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun completeWorkout(userId: Long, sessionId: Long, request: CompleteWorkoutRequestV2): CompleteWorkoutResponseV2 {
@@ -481,41 +498,33 @@ class WorkoutSessionService(
         var totalVolume = 0.0
         var totalSets = 0
         val personalRecords = mutableListOf<PersonalRecordInfo>()
+        val v3 = reco3Linker?.enabled(userId) == true
 
         // 완료된 운동 세트 저장 — 운동 중 /update 가 이미 저장한 세트를 지우고 완료 요청의 세트로 바꾼다.
         // 예전엔 기존 세트 뒤에 덧붙여, 운동을 완료할 때마다 기록·볼륨이 두 배가 됐다(2026-07~10, 13세션).
-        val replacedExerciseIds = mutableSetOf<Long>()
-        request.exercises.forEach { completedExercise ->
+        val matched = matchExercises(session.id, request.exercises.map { it.exerciseId }, finalList = v3)
+        request.exercises.forEachIndexed { index, completedExercise ->
             val exercise = completedExerciseMap.getValue(completedExercise.exerciseId)
-
-            // WorkoutExercise를 repository에서 찾기
-            val workoutExercises = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(session.id)
-            val workoutExercise = workoutExercises.find { it.exercise.id == completedExercise.exerciseId }
-                ?: WorkoutExercise(
-                    session = session,
-                    exercise = exercise,
-                    orderInSession = workoutExercises.size
-                ).also {
-                    workoutExerciseRepository.save(it)
-                }
-            if (replacedExerciseIds.add(workoutExercise.id)) {
-                val existing = exerciseSetRepository.findByWorkoutExerciseId(workoutExercise.id)
-                if (existing.isNotEmpty()) exerciseSetRepository.deleteAll(existing)
-                workoutExercise.sets.clear()
-                workoutExercise.totalVolume = 0.0
-            }
+            val workoutExercise = matched[index] ?: workoutExerciseRepository.save(
+                WorkoutExercise(session = session, exercise = exercise, orderInSession = index)
+            )
+            if (v3) workoutExercise.orderInSession = index
+            val existing = exerciseSetRepository.findByWorkoutExerciseId(workoutExercise.id)
+            if (existing.isNotEmpty()) exerciseSetRepository.deleteAll(existing)
+            workoutExercise.sets.clear()
+            workoutExercise.totalVolume = 0.0
 
             logger.debug("Exercise {} (ID: {}), sets: {}, completed: {}",
                 exercise.name, completedExercise.exerciseId,
                 completedExercise.sets.size, completedExercise.sets.count { it.completed })
 
-            completedExercise.sets.filter { it.completed }.forEach { setDto ->
-                val safeWeight = setDto.weight.coerceIn(0.0, 500.0)
-                val safeReps = setDto.reps.coerceIn(0, 100)
-                totalSets++
-                val volume = safeWeight * safeReps
-                totalVolume += volume
-                workoutExercise.totalVolume = (workoutExercise.totalVolume ?: 0.0) + volume
+            // /complete도 /update와 같은 최종 목록이다. v3는 실패한 증량과 피드백만 남긴 날을 구분해야 한다.
+            // 미완료 세트는 성공·볼륨·개인 기록에는 절대 넣지 않는다.
+            val secondsLimit = if (v3) reco3Linker?.secondsLimit(exercise.id) else null
+            completedExercise.sets.forEach setLoop@{ setDto ->
+                if (!setDto.completed && !v3) return@setLoop
+                val safeWeight = if (secondsLimit != null) 0.0 else setDto.weight.coerceIn(0.0, 500.0)
+                val safeReps = setDto.reps.coerceIn(0, secondsLimit ?: 100)
 
                 val exerciseSet = ExerciseSet(
                     workoutExercise = workoutExercise,
@@ -524,11 +533,18 @@ class WorkoutSessionService(
                     reps = safeReps,
                     restTime = setDto.restTaken,
                     rpe = setDto.rpe,  // RPE 추가
-                    completed = true,  // 이미 filter로 completed=true인 것만 처리
-                    completedAt = setDto.completedAt?.let { AppTime.parseClientDateTime(it, sharedSupport.resolveTimeZone(userId)) } ?: completedAt
+                    completed = setDto.completed,
+                    completedAt = if (setDto.completed) {
+                        setDto.completedAt?.let { AppTime.parseClientDateTime(it, sharedSupport.resolveTimeZone(userId)) } ?: completedAt
+                    } else null
                 )
                 workoutExercise.sets.add(exerciseSet)
                 exerciseSetRepository.save(exerciseSet)
+                if (!setDto.completed) return@setLoop
+                totalSets++
+                val volume = safeWeight * safeReps
+                totalVolume += volume
+                workoutExercise.totalVolume = (workoutExercise.totalVolume ?: 0.0) + volume
 
                 // 개인 기록 확인
                 val previousRecord = personalRecordRepository.findTopByUserAndExerciseOrderByWeightDesc(
@@ -845,13 +861,14 @@ class WorkoutSessionService(
             AppTime.parseClientDateTime(it, sharedSupport.resolveTimeZone(userId))
         } ?: AppTime.utcNow()
 
-        request.exercises.forEach { exerciseData ->
+        val matched = matchExercises(sessionId, request.exercises.map { it.exerciseId })
+        request.exercises.forEachIndexed { index, exerciseData ->
             // 운동 존재 확인
             val exercise = exerciseRepository.findById(exerciseData.exerciseId)
                 .orElseThrow { ResourceNotFoundException("Exercise not found: ${exerciseData.exerciseId}") }
 
             // WorkoutExercise 조회 또는 생성
-            val existingWorkoutExercise = workoutExerciseRepository.findBySessionIdAndExerciseId(sessionId, exerciseData.exerciseId)
+            val existingWorkoutExercise = matched[index]
 
             val workoutExercise = if (existingWorkoutExercise == null) {
                 // 새로운 운동 추가

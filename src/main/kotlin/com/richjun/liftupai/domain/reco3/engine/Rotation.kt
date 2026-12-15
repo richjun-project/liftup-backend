@@ -23,8 +23,8 @@ internal object Rotation {
 
     private fun days(plan: PlanSnapshot) = plan.days.sortedBy { it.dayNumber }
 
-    private fun doneThreshold(day: PlanDay): Int {
-        val planned = day.exercises.sumOf { it.sets ?: 3 }
+    private fun doneThreshold(day: PlanDay, issued: Int?): Int {
+        val planned = issued?.takeIf { it > 0 } ?: day.exercises.sumOf { it.sets ?: 3 }
         return min(DONE_SETS, ceil(planned / 2.0).toInt()).coerceAtLeast(1)
     }
 
@@ -40,7 +40,8 @@ internal object Rotation {
     /** '한' 세션들(날짜순). 플랜과 겹치지 않는 세션은 빠진다. */
     fun done(ev: Evidence, plan: PlanSnapshot): List<DayDone> = ev.sessionInfos.mapNotNull { info ->
         val day = dayOf(info, plan) ?: return@mapNotNull null
-        if (info.totalSets >= doneThreshold(day)) DayDone(day.dayNumber, info.date, info.sessionId) else null
+        val issued = ev.input.prescribedDaySets[info.sessionId]?.takeIf { info.planDayNumber == day.dayNumber }
+        if (info.totalSets >= doneThreshold(day, issued)) DayDone(day.dayNumber, info.date, info.sessionId) else null
     }
 
     /** 그 Day 의 주력 계열(코어·유산소 제외). */

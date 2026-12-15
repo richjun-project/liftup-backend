@@ -393,7 +393,7 @@ class ProgramWorkoutGeneratorService(
         )
         val recentRPEs = recentSessions.flatMap { session ->
             workoutExerciseRepository.findBySessionIdOrderByOrderInSession(session.id)
-                .flatMap { we -> exerciseSetRepository.findByWorkoutExerciseId(we.id) }
+                .flatMap { we -> exerciseSetRepository.findRecordedByWorkoutExerciseId(we.id) }
                 .mapNotNull { it.rpe?.toDouble() }
         }
         val avgRecentRPE = if (recentRPEs.isNotEmpty()) recentRPEs.average() else 7.0
@@ -505,7 +505,7 @@ class ProgramWorkoutGeneratorService(
         thisWeekSessions.forEach { session ->
             val exercises = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(session.id)
             exercises.forEach { we ->
-                val setCount = we.sets.size
+                val setCount = we.recordedSets().size
                 val primaryMuscle = we.exercise.muscleGroups.firstOrNull()
                 if (primaryMuscle != null) {
                     val key = primaryMuscle.name.lowercase()

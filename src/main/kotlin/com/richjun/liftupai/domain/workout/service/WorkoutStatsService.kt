@@ -50,11 +50,12 @@ class WorkoutStatsService(
 
         // 세션 통계
         val sessionStats = session?.let {
+            val exercises = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(it.id)
             SessionStats(
                 duration = it.duration ?: 0,
                 totalVolume = it.totalVolume ?: 0.0,
-                totalSets = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(it.id).sumOf { ex -> ex.sets.size },
-                exerciseCount = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(it.id).size
+                totalSets = exercises.sumOf { ex -> ex.recordedSets().size },
+                exerciseCount = exercises.size
             )
         } ?: SessionStats(0, 0.0, 0, 0)
 

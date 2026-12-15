@@ -94,6 +94,11 @@ internal object Progression {
     fun raiseWithin(ladder: Ladder, load: Double, ratio: Double): Double? =
         ladder.steps.lastOrNull { it > load + 0.005 && it <= load * ratio + EPS } ?: ladder.up(load)
 
+    /** 초보 하체의 첫 네 번은 가장 작은 한 칸도 15%를 넘을 수 없다. 첫 세트와 다음 처방에 같이 적용한다. */
+    fun capGentle(ladder: Ladder, load: Double, proposed: Double): Double? =
+        if (proposed <= load * GENTLE_RATIO + EPS) proposed
+        else ladder.steps.lastOrNull { it > load + 0.005 && it <= load * GENTLE_RATIO + EPS }
+
     /**
      * @param all 이 종목의 받아들인 기록 전부(날짜순)
      * @param gentle 초보의 스쿼트·데드리프트 첫 4회 — 크게 올리지 않는다
@@ -110,8 +115,10 @@ internal object Progression {
         // 처방이 없으면(옛 기록·교체 종목·직접 입력) 실제로 한 횟수를 목표로 본다.
         val target = rx?.targetReps ?: r.coerceIn(lo, hi)
         fun out(code: ReasonCode, newLoad: Double, newTarget: Int, baseLoad: Double? = null, quiet: Boolean = false, variant: String? = null, finding: Boolean = false, signals: Int = 0): Step {
+            val safe = if (gentle) capGentle(ladder, load, newLoad) else newLoad
+            if (safe == null) return Step(ReasonCode.PROGRESS_REPS, load, min(MAX_TARGET, r + 1), load, r, hi, baseLoad, base.choseOwn)
             val shown = if (base.choseOwn && code in HOLD_CODES) ReasonCode.USER_SET else code
-            return Step(shown, newLoad, newTarget, load, r, hi, baseLoad?.takeIf { it > newLoad + 0.005 }, base.choseOwn, quiet, variant, finding, signals)
+            return Step(shown, safe, newTarget, load, r, hi, baseLoad?.takeIf { it > safe + 0.005 }, base.choseOwn, quiet, variant, finding, signals)
         }
         if (base.workingWeight) {
             // 알려 준 그대로 처방한다. 1~2회짜리(최대 무게)는 그 무게로 여러 번 들 수 없으니 범위 시작 횟수의 무게로 바꾼다.
@@ -125,7 +132,12 @@ internal object Progression {
         val effort = base.verdict?.takeIf { !(it == Effort.HARD && r >= target + 2) }
         val real = all.filter { !it.workingWeight }
         val reducedBase = base.rxBase?.takeIf { base.reduced }
-        val floorTarget = min(lo, target)
+        // 예전 프로필(근력 5회 등)에서 새 보호 대상이 되면 같은 무게로 목표만 8회로 올리지 않는다.
+        if (target < minReps && r < minReps) {
+            val w = workingFromMax(ladder, load, r, lo)
+            return out(ReasonCode.TOO_HEAVY_DOWN, w, lo, variant = if (same(w, load)) "no_lower" else null)
+        }
+        val floorTarget = max(minReps, min(lo, target))
         val holdTarget = target.coerceIn(floorTarget, max(floorTarget, hi))
 
         // 같은 세션에서 된 무게와 안 된 무게가 둘 다 있다(첫 세트가 쉬워 올렸다가 못 채웠다): 맞는 무게는 그 사이다(13장 6-2).
@@ -157,7 +169,7 @@ internal object Progression {
             // 첫 세트에 5회도 못 했으면 횟수를 낮춰 버틸 무게가 아니다 — 한 칸이 크더라도 내린다.
             // 미성년·60세 이상의 복합은 8회 아래로 버티게 하지 않는다(65세 머신 10kg 에 5회 → 10kg × 5회로 남던 것).
             if (down != null && (r1 < COARSE_HOLD_MIN_REPS || r1 < minReps)) return out(ReasonCode.TOO_HEAVY_DOWN, down, lo)
-            return out(ReasonCode.TOO_HEAVY_DOWN, load, r1.coerceIn(MIN_TARGET, max(MIN_TARGET, floorTarget)), reducedBase, variant = if (down == null) "no_lower" else "coarse")
+            return out(ReasonCode.TOO_HEAVY_DOWN, load, r1.coerceIn(minReps, floorTarget), reducedBase, variant = if (down == null) "no_lower" else "coarse")
         }
         // 정체: 같은 무게에서 3회 연속 첫 세트부터 목표에 모자라고 횟수도 안 늘었다. 낮춰 둔 무게에서는 다시 깎지 않는다.
         if (reducedBase == null && stalled(real, base)) {
@@ -167,7 +179,9 @@ internal object Progression {
         // 엔진이 낮춘 무게를 무리 없이 마침 → 원래 무게로 돌아간다. 어떤 경우에도 지난 무게보다 낮추지 않는다.
         if (reducedBase != null && finished && effort != Effort.HARD) {
             val full = snapBase(ladder, reducedBase)
-            val back = if (effort == Effort.EASY) min(full, raiseWithin(ladder, load, RETURN_EASY_RATIO) ?: load)
+            // 첫 세트에서 이미 한 번 올렸으면 다음 걸음은 평소 한도(10% 또는 한 칸) 안에서만.
+            val back = if (base.adjusted) min(full, raiseWithin(ladder, load, EASY_RATIO) ?: load)
+            else if (effort == Effort.EASY) min(full, raiseWithin(ladder, load, RETURN_EASY_RATIO) ?: load)
             else min(full, max(ladder.up(load, 2) ?: next ?: load, ladder.steps.lastOrNull { it <= load + (full - load) / 2 + 0.005 } ?: load))
             if (back > load + 0.005) {
                 val code = if (effort == Effort.EASY) ReasonCode.EASY_UP else ReasonCode.RETURN_UP

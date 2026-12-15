@@ -2279,7 +2279,7 @@ class AIAnalysisService(
                 workoutExerciseRepository.findBySessionIdOrderByOrderInSession(session.id)
                     .filter { it.exercise.muscleGroups.contains(muscleGroup) }
             }
-            .sumOf { exerciseSetRepository.findByWorkoutExerciseId(it.id).size }
+            .sumOf { exerciseSetRepository.findRecordedByWorkoutExerciseId(it.id).size }
     }
 
     /**
@@ -2349,7 +2349,7 @@ class AIAnalysisService(
             .flatMap { session ->
                 workoutExerciseRepository.findBySessionIdOrderByOrderInSession(session.id)
                     .filter { it.exercise.id == exercise.id }
-                    .flatMap { exerciseSetRepository.findByWorkoutExerciseId(it.id) }
+                    .flatMap { exerciseSetRepository.findRecordedByWorkoutExerciseId(it.id) }
             }
             .sortedBy { it.completedAt }
 

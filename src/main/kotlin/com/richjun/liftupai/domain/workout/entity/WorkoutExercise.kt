@@ -41,4 +41,7 @@ data class WorkoutExercise(
 
     @Column(name = "effort_at")
     var effortAt: java.time.LocalDateTime? = null,
-)
+) {
+    /** 완료한 세션의 미완료 세트는 추천의 실패 근거로만 쓴다. v1 기록과 진행 중 세션은 closeReason이 없다. */
+    fun recordedSets(): List<ExerciseSet> = if (session.closeReason == null) sets else sets.filter { it.completed }
+}

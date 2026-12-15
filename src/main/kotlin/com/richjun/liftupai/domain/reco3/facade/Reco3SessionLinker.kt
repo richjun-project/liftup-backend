@@ -1,11 +1,14 @@
 package com.richjun.liftupai.domain.reco3.facade
 
+import com.richjun.liftupai.domain.reco3.engine.Evidence
+import com.richjun.liftupai.domain.reco3.engine.LoadUnit
 import com.richjun.liftupai.domain.workout.repository.ExerciseSetRepository
 import com.richjun.liftupai.domain.workout.repository.WorkoutExerciseRepository
 import com.richjun.liftupai.domain.workout.repository.WorkoutSessionRepository
 import com.richjun.liftupai.global.time.AppTime
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionSynchronization
@@ -21,12 +24,19 @@ import kotlin.math.abs
 class Reco3SessionLinker(
     private val switch: Reco3Switch,
     private val writer: Reco3LinkWriter,
+    private val store: Reco3Store,
 ) {
     private val log = LoggerFactory.getLogger(Reco3SessionLinker::class.java)
 
+    fun enabled(userId: Long) = switch.isV3(userId)
+
+    /** 앱은 시간 종목에서만 reps에 분이 아닌 초(target_seconds)를 저장한다. */
+    fun secondsLimit(exerciseId: Long): Int? =
+        if (store.loadUnitOf(exerciseId) == LoadUnit.TIME) Evidence.MAX_SECONDS else null
+
     fun afterSave(userId: Long, sessionId: Long) {
         try {
-            if (!switch.isV3(userId)) return
+            if (!enabled(userId)) return
             if (TransactionSynchronizationManager.isSynchronizationActive()) {
                 TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
                     override fun afterCommit() = run(userId, sessionId)
@@ -69,9 +79,9 @@ class Reco3LinkWriter(
      * 3. 세션의 plan_id / plan_day_number 가 비어 있으면 연결된 처방(보충 종목 제외)의 Day 로 채운다(다수결).
      * 4. 아직 못 붙인 피드백(세션 없음 또는 이 세션, 시작 1시간 전 이후)을 이 세션의 종목 행에 적는다.
      */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
     fun link(userId: Long, sessionId: Long): Reco3LinkResult {
-        val session = sessionRepository.findById(sessionId).orElse(null) ?: return Reco3LinkResult(0, 0, 0)
+        val session = sessionRepository.findByIdForUpdate(sessionId).orElse(null) ?: return Reco3LinkResult(0, 0, 0)
         if (session.user.id != userId) return Reco3LinkResult(0, 0, 0)
         val wes = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(sessionId)
         if (wes.isEmpty()) return Reco3LinkResult(0, 0, 0)
@@ -82,6 +92,21 @@ class Reco3LinkWriter(
         val exerciseIds = wes.map { it.exercise.id }.toSet()
         val candidates = prescriptionRepository.findLinkCandidates(userId, exerciseIds, start.minusHours(LOOKBACK_HOURS), to)
             .groupBy { it.exerciseId }
+
+        // 교체 후 종목 행이 생기기 전 도착한 피드백도 명시된 처방이 시간 추정보다 우선한다.
+        var applied = 0
+        // 대기 중 여러 번 답했으면 단계별로 마지막 답을 쓴다. 이미 직접 반영한 답이 더 새롭다.
+        val pending = feedbackRepository.findByUserIdAndAppliedFalseAndCreatedAtGreaterThanEqualOrderByCreatedAtDescIdDesc(userId, start.minusHours(1))
+        for (fb in pending) {
+            if (fb.sessionId != null && fb.sessionId != sessionId) continue
+            val target = wes.lastOrNull { it.exercise.id == fb.exerciseId } ?: continue
+            val rx = fb.prescriptionId?.let { prescriptionRepository.findForFeedback(it, userId, fb.exerciseId) }
+            if (rx?.sessionId != null && rx.sessionId != sessionId) continue
+            store.apply(target, fb, rx, pending = true)
+            fb.applied = true
+            fb.sessionId = sessionId
+            applied++
+        }
         val already = wes.mapNotNull { it.prescriptionId }.toSet()
         val linkedRows = if (already.isEmpty()) emptyMap()
             else prescriptionRepository.findIssuedByIds(already).filter { it.userId == userId }.associateBy { it.id }
@@ -90,17 +115,22 @@ class Reco3LinkWriter(
         val rxByWe = HashMap<Long, RecoPrescription>()
         for (we in wes) {
             var rx = we.prescriptionId?.let { linkedRows[it] }
+                ?.takeIf { it.exerciseId == we.exercise.id && (it.sessionId == null || it.sessionId == sessionId) }
             if (rx == null) {
-                // 다른 세션이 이미 가져간 처방은 후보가 아니다(같은 날 두 번째 운동에 오전 처방·Day 가 붙던 것). 처방이 없으면 처방 없는 기록으로 둔다.
-                val list = candidates[we.exercise.id].orEmpty().filter { it.sessionId == null || it.sessionId == sessionId }
-                rx = list.lastOrNull { !it.issuedAt.isAfter(start.plusMinutes(START_SLACK_MINUTES)) } ?: list.firstOrNull()
+                // 이미 다른 세션에 붙은 처방뿐 아니라 그보다 오래된 미사용 미리보기도 다시 꺼내지 않는다.
+                val list = candidates[we.exercise.id].orEmpty()
+                val before = list.lastOrNull { !it.issuedAt.isAfter(start.plusMinutes(START_SLACK_MINUTES)) }
+                rx = before?.takeIf { it.sessionId == null || it.sessionId == sessionId }
+                    ?: list.firstOrNull { it.issuedAt.isAfter(start.plusMinutes(START_SLACK_MINUTES)) && (it.sessionId == null || it.sessionId == sessionId) }
+                we.prescriptionId = rx?.id
                 if (rx != null) {
-                    we.prescriptionId = rx.id
-                    if (rx.sessionId == null) rx.sessionId = sessionId
                     linked++
                 }
             }
-            if (rx != null) rxByWe[we.id] = rx
+            if (rx != null) {
+                rx.sessionId = sessionId
+                rxByWe[we.id] = rx
+            }
         }
 
         var filled = 0
@@ -108,7 +138,7 @@ class Reco3LinkWriter(
             for (set in exerciseSetRepository.findByWorkoutExerciseIdIn(rxByWe.keys.toList())) {
                 val rx = rxByWe[set.workoutExercise.id] ?: continue
                 set.prescribedWeight = rx.loadKg
-                set.prescribedReps = rx.targetReps
+                set.prescribedReps = rx.targetSeconds ?: rx.targetReps
                 set.edited = if (set.completed) abs(set.weight - (rx.loadKg ?: 0.0)) > EDIT_EPSILON else null
                 filled++
             }
@@ -122,16 +152,6 @@ class Reco3LinkWriter(
             }
         }
 
-        var applied = 0
-        val pending = feedbackRepository.findByUserIdAndAppliedFalseAndCreatedAtGreaterThanEqualOrderByCreatedAtAsc(userId, start.minusHours(1))
-        for (fb in pending) {
-            if (fb.sessionId != null && fb.sessionId != sessionId) continue
-            val target = wes.lastOrNull { it.exercise.id == fb.exerciseId } ?: continue
-            store.apply(target, fb)
-            fb.applied = true
-            fb.sessionId = sessionId
-            applied++
-        }
         return Reco3LinkResult(linked, filled, applied)
     }
 

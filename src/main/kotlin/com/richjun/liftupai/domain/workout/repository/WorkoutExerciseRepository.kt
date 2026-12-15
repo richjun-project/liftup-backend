@@ -9,10 +9,10 @@ import org.springframework.stereotype.Repository
 
 @Repository
 interface WorkoutExerciseRepository : JpaRepository<WorkoutExercise, Long> {
-    @Query("SELECT COUNT(es) FROM WorkoutExercise we JOIN we.sets es WHERE we.session.user.id = :userId AND we.exercise.id = :exerciseId")
+    @Query("SELECT COUNT(es) FROM WorkoutExercise we JOIN we.sets es WHERE we.session.user.id = :userId AND we.exercise.id = :exerciseId AND (es.completed = true OR we.session.closeReason IS NULL)")
     fun countSetsByUserAndExercise(userId: Long, exerciseId: Long): Int?
 
-    @Query("SELECT AVG(es.weight) FROM WorkoutExercise we JOIN we.sets es WHERE we.session.user.id = :userId AND we.exercise.id = :exerciseId")
+    @Query("SELECT AVG(es.weight) FROM WorkoutExercise we JOIN we.sets es WHERE we.session.user.id = :userId AND we.exercise.id = :exerciseId AND (es.completed = true OR we.session.closeReason IS NULL)")
     fun calculateAverageWeight(userId: Long, exerciseId: Long): Double?
 
     fun findBySessionIdOrderByOrderInSession(sessionId: Long): List<WorkoutExercise>
@@ -32,7 +32,7 @@ interface WorkoutExerciseRepository : JpaRepository<WorkoutExercise, Long> {
         WHERE s.user.id = :userId
         AND s.status NOT IN (com.richjun.liftupai.domain.workout.entity.SessionStatus.CANCELLED,
                              com.richjun.liftupai.domain.workout.entity.SessionStatus.PLANNED)
-        AND EXISTS (SELECT 1 FROM ExerciseSet es WHERE es.workoutExercise = we)
+        AND EXISTS (SELECT 1 FROM ExerciseSet es WHERE es.workoutExercise = we AND (es.completed = true OR s.closeReason IS NULL))
         GROUP BY we.exercise.id
         ORDER BY MAX(s.startTime) DESC, MAX(we.id) DESC
     """)

@@ -61,7 +61,8 @@ class Reco3DayAssembler {
             targetSeconds = rx.targetSeconds,
             restSeconds = rx.restSeconds,
             isCompound = rx.isCompound,
-            targetRpe = row?.targetRpe ?: DEFAULT_RPE,
+            // 편집기에 저장한 강도가 이번 처방의 여유 횟수보다 높은 노력을 요구하지 않게 한다.
+            targetRpe = (row?.targetRpe ?: DEFAULT_RPE).coerceAtMost(10.0 - (rx.rirTarget ?: 0.0)),
             suggestedWeight = suggestedWeight(rx),
             loadUnit = rx.loadUnit.name,
             loadSteps = rx.loadSteps,

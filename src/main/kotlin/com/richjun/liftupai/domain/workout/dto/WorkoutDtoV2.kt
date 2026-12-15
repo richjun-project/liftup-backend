@@ -84,7 +84,8 @@ data class CompletedExerciseV2(
 data class ExerciseSetV2(
     @field:PositiveOrZero @field:Max(500)
     val weight: Double,
-    @field:Min(0) @field:Max(100)
+    // 시간 종목의 초도 이 필드에 들어온다. 일반 종목의 100회 제한은 저장 시 적용한다.
+    @field:Min(0) @field:Max(7200)
     val reps: Int,
     val completed: Boolean = true,
 

@@ -105,7 +105,11 @@ internal object Bodyweight {
             return if (hasEasier) BwStep(ReasonCode.TOO_HEAVY_DOWN, HOLD_LO, swap = SwapDirection.EASIER, variant = "bw_down", prevReps = r)
             else BwStep(ReasonCode.RETRY, max(10, floor5(r)), variant = "hold", prevReps = r)
         }
-        if (effort == Effort.HARD) return BwStep(ReasonCode.HARD_HOLD, target, variant = "hold", prevReps = r)
+        // 첫 세트부터 한 단계(5초) 넘게 모자랐다면 실제로 버틴 시간부터 다시 시작한다.
+        // 한 단계 안의 차이나 뒤 세트의 피로만으로는 목표를 바꾸지 않는다.
+        if (effort == Effort.HARD && last.firstReps >= target - HOLD_STEP) {
+            return BwStep(ReasonCode.HARD_HOLD, target, variant = "hold", prevReps = r)
+        }
         if (r >= HOLD_HI && target >= HOLD_HI) {
             return if (hasHarder) BwStep(ReasonCode.PROGRESS_LOAD, HOLD_LO, swap = SwapDirection.HARDER, variant = "hold_up", prevReps = r)
             else BwStep(ReasonCode.PROGRESS_REPS, HOLD_HI, variant = "hold_top", prevReps = r)

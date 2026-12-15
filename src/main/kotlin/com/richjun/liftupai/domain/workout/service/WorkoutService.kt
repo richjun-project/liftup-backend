@@ -316,7 +316,7 @@ class WorkoutService(
                 exerciseName = names[we.exercise.id] ?: we.exercise.name,
                 category = we.exercise.category.name,
                 equipment = we.exercise.equipment?.name,
-                sets = we.sets.map { s ->
+                sets = we.recordedSets().map { s ->
                     ExerciseSetDto(weight = s.weight, reps = s.reps, rpe = s.rpe, restTime = s.restTime)
                 },
                 totalVolume = we.totalVolume ?: 0.0
@@ -591,7 +591,7 @@ class WorkoutService(
                 workoutExerciseRepository.findBySessionIdOrderByOrderInSession(session.id)
                     .take(4)
                     .map { workoutExercise ->
-                        val setCount = exerciseSetRepository.findByWorkoutExerciseId(workoutExercise.id)
+                        val setCount = exerciseSetRepository.findRecordedByWorkoutExerciseId(workoutExercise.id)
                             .size
                             .coerceAtLeast(3)
                         AdjustedExercise(

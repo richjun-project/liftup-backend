@@ -162,7 +162,7 @@ class ProgramProgressionService(
             }
             if (lastSession != null) {
                 val exercises = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(lastSession.id)
-                val sets = exercises.flatMap { exerciseSetRepository.findByWorkoutExerciseId(it.id) }
+                val sets = exercises.flatMap { exerciseSetRepository.findRecordedByWorkoutExerciseId(it.id) }
                 val rpeValues = sets.mapNotNull { it.rpe?.toDouble() }
                 muscleSessionRPE[focus] = if (rpeValues.isNotEmpty()) rpeValues.average() else null
                 muscleSessionVolume[focus] = sets.size
@@ -394,7 +394,7 @@ class ProgramProgressionService(
         sessions.forEach { session ->
             val exercises = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(session.id)
             exercises.forEach { exercise ->
-                val sets = exerciseSetRepository.findByWorkoutExerciseId(exercise.id)
+                val sets = exerciseSetRepository.findRecordedByWorkoutExerciseId(exercise.id)
                 totalSets += sets.size
                 totalReps += sets.sumOf { it.reps }
             }
@@ -430,7 +430,7 @@ class ProgramProgressionService(
         sessions.forEach { session ->
             val exercises = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(session.id)
             exercises.forEach { exercise ->
-                val sets = exerciseSetRepository.findByWorkoutExerciseId(exercise.id)
+                val sets = exerciseSetRepository.findRecordedByWorkoutExerciseId(exercise.id)
                 sets.forEach { set ->
                     set.rpe?.let { rpeValues.add(it) }
                 }
@@ -486,7 +486,7 @@ class ProgramProgressionService(
         sessions.forEach { session ->
             val exercises = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(session.id)
             exercises.forEach { exercise ->
-                val sets = exerciseSetRepository.findByWorkoutExerciseId(exercise.id)
+                val sets = exerciseSetRepository.findRecordedByWorkoutExerciseId(exercise.id)
                 val setCount = sets.size
 
                 // 운동별 타겟 근육군 가져오기
@@ -714,7 +714,7 @@ class ProgramProgressionService(
         recentSessions.forEach { session ->
             val exercises = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(session.id)
             exercises.forEach { exercise ->
-                val sets = exerciseSetRepository.findByWorkoutExerciseId(exercise.id)
+                val sets = exerciseSetRepository.findRecordedByWorkoutExerciseId(exercise.id)
                 if (sets.isNotEmpty()) {
                     val avgWeight = sets.map { it.weight }.average()
                     recentAvgWeights.add(avgWeight)
@@ -725,7 +725,7 @@ class ProgramProgressionService(
         olderSessions.forEach { session ->
             val exercises = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(session.id)
             exercises.forEach { exercise ->
-                val sets = exerciseSetRepository.findByWorkoutExerciseId(exercise.id)
+                val sets = exerciseSetRepository.findRecordedByWorkoutExerciseId(exercise.id)
                 if (sets.isNotEmpty()) {
                     val avgWeight = sets.map { it.weight }.average()
                     olderAvgWeights.add(avgWeight)

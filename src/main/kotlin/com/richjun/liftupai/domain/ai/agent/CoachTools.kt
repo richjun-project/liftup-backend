@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode
 import com.richjun.liftupai.domain.ai.service.ChatSafetyService
 import com.richjun.liftupai.domain.auth.entity.User
 import com.richjun.liftupai.domain.nutrition.service.NutritionContextService
+import com.richjun.liftupai.domain.reco3.facade.Reco3Loaded
 import com.richjun.liftupai.domain.recovery.service.RecoveryService
 import com.richjun.liftupai.domain.stats.service.StatsService
 import com.richjun.liftupai.domain.user.dto.ProfileUpdateRequest
@@ -173,7 +174,7 @@ private fun JsonNode.textArg(name: String, maxLength: Int = 200): String? =
 private fun JsonNode.requireText(name: String, maxLength: Int = 200): String =
     textArg(name, maxLength) ?: throw ToolArgumentException("$name is required")
 
-internal fun kg(v: Double): String = if (v % 1.0 == 0.0) v.toLong().toString() else "%.1f".format(Locale.ROOT, v)
+internal fun kg(v: Double): String = com.richjun.liftupai.domain.reco3.engine.ReasonText.kgNumber(v)
 
 /**
  * 추천 v3 처방 하나를 모델이 그대로 인용할 사실로(get_today_workout·explain_recommendation 공용).
@@ -186,7 +187,7 @@ internal fun reco3ExerciseFacts(rx: com.richjun.liftupai.domain.reco3.engine.Exe
     "reps" to "${rx.targetReps}",
     "rep_range" to "${rx.repLo}-${rx.repHi}",
     "target_seconds" to rx.targetSeconds,
-    "suggested_kg" to rx.loadKg?.takeIf { it > 0 }?.let { kg(it) },
+    "suggested_kg" to rx.loadKg?.let { kg(it) },
     "load_unit" to rx.loadUnit.name,
     "weight_note" to when (rx.loadUnit) {
         com.richjun.liftupai.domain.reco3.engine.LoadUnit.PER_HAND -> "kg per hand (each dumbbell)"
@@ -368,15 +369,18 @@ class TodayWorkoutTool(
     }
 
     /** 맨몸 변형 사다리의 한 단계 위·아래(그 사람의 도구로 할 수 있는 것만). 사다리에 없는 운동이면 빈 맵 */
-    private fun ladderHints(exerciseIds: List<Long>, ctx: CoachToolContext): Map<Long, Map<String, Any?>> {
-        val exercises = exerciseRepository.findAllById(exerciseIds).filter { com.richjun.liftupai.domain.workout.util.BodyweightLadder.ladderOf(it.slug) != null }
+    private fun ladderHints(exerciseIds: List<Long>, ctx: CoachToolContext, loaded: Reco3Loaded? = null): Map<Long, Map<String, Any?>> {
+        val today = if (loaded == null) exerciseRepository.findAllById(exerciseIds) else exerciseIds.mapNotNull(loaded.exercises::get)
+        val exercises = today.filter { com.richjun.liftupai.domain.workout.util.BodyweightLadder.ladderOf(it.slug) != null }
         if (exercises.isEmpty()) return emptyMap()
-        val equipment = runCatching { trainingContext.resolve(ctx.user.id).equipment }.getOrDefault(emptySet())
+        val equipment = loaded?.ctx?.equipment ?: runCatching { trainingContext.resolve(ctx.user.id).equipment }.getOrDefault(emptySet())
+        val blocked = loaded?.input?.blockedExerciseIds.orEmpty()
         val bySlug = HashMap<String, com.richjun.liftupai.domain.workout.entity.Exercise?>()
-        fun load(slug: String) = bySlug.getOrPut(slug) { exerciseRepository.findBySlug(slug) }
+        loaded?.exercises?.values?.associateByTo(bySlug) { it.slug }
+        fun load(slug: String) = if (loaded != null) bySlug[slug] else bySlug.getOrPut(slug) { exerciseRepository.findBySlug(slug) }
         fun canDo(slug: String): Boolean {
             val ex = load(slug) ?: return false
-            return ex.isPlanEligible && com.richjun.liftupai.domain.workout.util.ExerciseRequirements.allows(ex, equipment)
+            return ex.id !in blocked && ex.isPlanEligible && com.richjun.liftupai.domain.workout.util.ExerciseRequirements.allows(ex, equipment)
         }
         val variants = exercises.associate { ex ->
             ex.id to listOf(
@@ -400,7 +404,7 @@ class TodayWorkoutTool(
         val day = dayNumber?.let { loaded.day(it) }
         if (day == null) null else {
             val r = facade.sessionOf(loaded, day.dayNumber)
-            val ladder = runCatching { ladderHints(r.session.exercises.map { it.exerciseId }, ctx) }.getOrDefault(emptyMap())
+            val ladder = runCatching { ladderHints(r.session.exercises.map { it.exerciseId }, ctx, r.loaded) }.getOrDefault(emptyMap())
             mapOf(
                 "ok" to true,
                 "has_plan" to true,
@@ -411,7 +415,7 @@ class TodayWorkoutTool(
                 "estimated_minutes" to r.session.estimatedMinutes,
                 "deload_week" to false,
                 "engine" to "v3",
-                "exercises" to r.session.exercises.map { rx -> reco3ExerciseFacts(rx, loaded.name(rx.exerciseId)) + ladder[rx.exerciseId].orEmpty() },
+                "exercises" to r.session.exercises.map { rx -> reco3ExerciseFacts(rx, r.loaded.name(rx.exerciseId)) + ladder[rx.exerciseId].orEmpty() },
             )
         }
     } catch (e: Exception) {

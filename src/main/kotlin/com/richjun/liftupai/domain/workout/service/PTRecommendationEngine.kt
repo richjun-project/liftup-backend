@@ -720,10 +720,10 @@ class PTRecommendationEngine(
                     .filter { it.exercise.id == exercise.id }
 
                 workoutExercises.forEach { workoutExercise ->
-                    val sets = exerciseSetRepository.findByWorkoutExerciseId(workoutExercise.id)
+                    val sets = exerciseSetRepository.findByWorkoutExerciseId(workoutExercise.id).filter { it.completed }
 
                     sets.forEach { set ->
-                        if (set.weight > 0 && set.reps > 0 && set.completed) {
+                        if (set.weight > 0 && set.reps > 0) {
                             workoutDataList.add(
                                 WorkoutData(
                                     weight = set.weight,

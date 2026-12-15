@@ -95,6 +95,18 @@ class Reco3Facade(
     /** 종목 하나의 처방(교체·추가·채팅 질문). 카탈로그에 없는 종목이면 null. */
     fun exercise(userId: Long, exerciseId: Long, locale: String? = null, record: Boolean = false): Reco3ExerciseResult? {
         val loaded = load(userId, locale, listOf(exerciseId))
+        if (exerciseId !in loaded.input.exercises) return null
+        // 오늘 화면에 있는 종목은 같은 처방으로 답한다. 보충 세트·웜업·빈 봉 교체뿐 아니라
+        // Day 번호도 보존해야 /rx를 뒤에 열어도 세션 연결에서 Day 처방이 밀려나지 않는다.
+        effectiveDay(loaded)?.let { day ->
+            val today = sessionOf(loaded, day)
+            today.session.exercises.firstOrNull { it.exerciseId == exerciseId }?.let { rx ->
+                val id = if (record) safeRecord(
+                    today.loaded, day, listOf(rx), shadow = false, daySets = today.session.exercises.sumOf { it.sets },
+                )[exerciseId] else null
+                return Reco3ExerciseResult(today.loaded, rx, id)
+            }
+        }
         return exerciseOf(loaded, exerciseId, record)
     }
 
@@ -129,8 +141,11 @@ class Reco3Facade(
     fun record(loaded: Reco3Loaded, dayNumber: Int?, list: List<ExerciseRx>, shadow: Boolean): Map<Long, Long> =
         safeRecord(loaded, dayNumber, list, shadow)
 
-    private fun safeRecord(loaded: Reco3Loaded, dayNumber: Int?, list: List<ExerciseRx>, shadow: Boolean): Map<Long, Long> = try {
-        prescriptionLog.record(loaded.userId, loaded.plan?.id, dayNumber, loaded.input.today, list, shadow)
+    private fun safeRecord(
+        loaded: Reco3Loaded, dayNumber: Int?, list: List<ExerciseRx>, shadow: Boolean,
+        daySets: Int? = dayNumber?.let { list.sumOf { rx -> rx.sets } },
+    ): Map<Long, Long> = try {
+        prescriptionLog.record(loaded.userId, loaded.plan?.id, dayNumber, loaded.input.today, list, shadow, daySets)
     } catch (e: Exception) {
         log.warn("[RECO3] prescription record failed user={} shadow={}: {}", loaded.userId, shadow, e.toString())
         emptyMap()

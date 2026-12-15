@@ -122,6 +122,9 @@ class UserService(
 
         // Update body info
         request.bodyInfo?.let { bodyInfoDto ->
+            // 첫 처방과 아래 근력 추정은 앱의 후속 /profile 동기화보다 먼저 실행될 수 있다.
+            bodyInfoDto.age?.takeIf { it in 13..100 }?.let { profile.age = it }
+            bodyInfoDto.gender?.trim()?.takeIf { it.isNotEmpty() }?.let { profile.gender = it }
             profile.bodyInfo = BodyInfo(
                 height = bodyInfoDto.height,
                 weight = bodyInfoDto.weight,

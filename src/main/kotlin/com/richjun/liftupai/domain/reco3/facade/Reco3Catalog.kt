@@ -2,6 +2,7 @@ package com.richjun.liftupai.domain.reco3.facade
 
 import com.richjun.liftupai.domain.reco3.engine.BwLadder
 import com.richjun.liftupai.domain.reco3.engine.LoadCatalog
+import com.richjun.liftupai.domain.workout.util.BodyweightLadder
 import org.springframework.stereotype.Component
 
 /** catalog/exercise-load.json 을 한 번만 읽어 둔다(엔진의 종목 속성 사전). */
@@ -13,9 +14,9 @@ class Reco3Catalog {
         LoadCatalog.fromJson(json)
     }
 
-    /** 맨몸 단계 종목 slug — 엔진이 "더 쉬운/어려운 동작"을 권할 때 이름·id 를 찾을 수 있게 입력에 넣는다. */
+    /** 채팅에만 있는 변형도 함께 읽어 모든 맨몸 후보에 같은 부상·장비 제한을 적용한다. */
     val bodyweightStepSlugs: Set<String> by lazy {
-        BwLadder.values().flatMap { catalog.bwSteps(it) }.map { it.slug }.toSet()
+        BwLadder.values().flatMap { catalog.bwSteps(it) }.map { it.slug }.toSet() + BodyweightLadder.LADDERS.values.flatten()
     }
 
     companion object {

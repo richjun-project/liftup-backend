@@ -310,8 +310,9 @@ class VectorWorkoutRecommendationService(
             frequency[name] = (frequency[name] ?: 0) + 1
             val sets = setsByWeId[we.id] ?: emptyList()
             if (sets.isNotEmpty()) {
-                weights.getOrPut(name) { mutableListOf() }.add(sets.maxOf { it.weight })
-                sets.mapNotNull { it.rpe?.toDouble() }.let { r ->
+                val recorded = if (we.session.closeReason == null) sets else sets.filter { it.completed }
+                recorded.maxOfOrNull { it.weight }?.let { weights.getOrPut(name) { mutableListOf() }.add(it) }
+                recorded.mapNotNull { it.rpe?.toDouble() }.let { r ->
                     if (r.isNotEmpty()) rpes.getOrPut(name) { mutableListOf() }.addAll(r)
                 }
                 val completed = sets.count { it.completed }

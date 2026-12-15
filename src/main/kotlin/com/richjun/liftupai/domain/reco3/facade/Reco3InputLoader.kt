@@ -34,7 +34,9 @@ import com.richjun.liftupai.domain.workout.repository.UserWorkoutPlanRepository
 import com.richjun.liftupai.domain.workout.service.ExerciseCatalogCache
 import com.richjun.liftupai.domain.workout.service.InjuryFilterService
 import com.richjun.liftupai.domain.workout.service.PlanDayNames
+import com.richjun.liftupai.domain.workout.service.TemplatePlanAdapter
 import com.richjun.liftupai.domain.workout.service.UserTrainingContextResolver
+import com.richjun.liftupai.domain.workout.util.ExerciseRequirements
 import com.richjun.liftupai.global.time.AppTime
 import jakarta.persistence.EntityManager
 import jakarta.persistence.PersistenceContext
@@ -137,7 +139,18 @@ class Reco3InputLoader(
         val activeSessionId = activeSessionId(userId)
         val rxIds = historyRows.mapNotNull { it.prescriptionId }.toSet()
         val issued = if (rxIds.isEmpty()) emptyMap() else prescriptionRepository.findIssuedByIds(rxIds).associateBy { it.id }
-        val history = historyRows.map { r -> r.toPerformedSet(zone, issued[r.prescriptionId]) }
+        val daySets = mutableMapOf<Long, Int>()
+        val history = historyRows.map { r ->
+            val rx = issued[r.prescriptionId]?.takeIf {
+                it.userId == userId && it.exerciseId == r.exerciseId && (it.sessionId == null || it.sessionId == r.sessionId)
+            }
+            // 같은 날의 처방에 공통으로 남긴 총량을 세션마다 한 번만 읽는다. 다른 플랜·개별 추가 처방은 제외.
+            if (r.sessionId !in daySets && rx != null && plan != null && rx.planId == plan.id && r.planId == plan.id &&
+                rx.planDayNumber != null && rx.planDayNumber == r.planDayNumber) {
+                Reco3PrescriptionLog.daySetsOf(rx)?.let { daySets[r.sessionId] = it }
+            }
+            r.toPerformedSet(zone, rx)
+        }
         // '운동한 세션'은 완료 세트가 있는 세션이다(열기만 한 세션은 홈에서 고른 Day 를 바꾸지 않는다)
         val lastSessionStart = historyRows.filter { it.completed && it.sessionId != activeSessionId }.maxOfOrNull { it.sessionStart }
 
@@ -205,7 +218,8 @@ class Reco3InputLoader(
             workingWeights = workingWeights.filter { it.exerciseId in refs },
             catchUpDismissals = dismissals,
             activeSessionId = activeSessionId,
-            blockedExerciseIds = blockedBy(ctx.injuries, exercises.values),
+            blockedExerciseIds = blockedBy(ctx, exercises.values),
+            prescribedDaySets = daySets,
         )
         return Reco3Loaded(
             userId = userId, input = input, zone = zone, locale = locale, ctx = ctx, plan = plan, days = days,
@@ -279,11 +293,14 @@ class Reco3InputLoader(
         )
     }
 
-    /** 부상 규칙(큐레이션 표 + 종목 속성 규칙)으로 막힌 종목. 부상이 없으면 빈 집합. */
-    private fun blockedBy(injuries: Set<String>, exercises: Collection<Exercise>): Set<Long> {
-        if (injuries.isEmpty() || injuryFilterService == null) return emptySet()
-        val restricted = injuryFilterService.restrictionChecker(injuries)
-        return exercises.filter(restricted).map { it.id }.toSet()
+    /** 저장된 플랜과 맨몸 단계도 현재 부상·보유 장비(철봉 등 보조 도구 포함)로 다시 확인한다. */
+    private fun blockedBy(ctx: UserTrainingContextResolver.Context, exercises: Collection<Exercise>): Set<Long> {
+        if (ctx.injuries.isEmpty() && ctx.equipment.isEmpty()) return emptySet()
+        val restricted = if (ctx.injuries.isEmpty()) null else injuryFilterService?.restrictionChecker(ctx.injuries)
+        return exercises.filter {
+            restricted?.invoke(it) == true || !TemplatePlanAdapter.equipmentAllowed(it, ctx.equipment) ||
+                !ExerciseRequirements.allows(it, ctx.equipment)
+        }.mapTo(mutableSetOf()) { it.id }
     }
 
     private fun activeSessionId(userId: Long): Long? = em.createQuery(

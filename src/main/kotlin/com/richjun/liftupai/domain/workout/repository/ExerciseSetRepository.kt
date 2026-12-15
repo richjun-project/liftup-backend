@@ -12,6 +12,10 @@ import java.time.LocalDateTime
 interface ExerciseSetRepository : JpaRepository<ExerciseSet, Long> {
     fun findByWorkoutExerciseId(workoutExerciseId: Long): List<ExerciseSet>
 
+    /** WorkoutExercise.recordedSets와 같은 기준. 저장·이어하기·추천 엔진은 미완료까지 읽는 위 메서드를 쓴다. */
+    @Query("SELECT es FROM ExerciseSet es WHERE es.workoutExercise.id = :id AND (es.completed = true OR es.workoutExercise.session.closeReason IS NULL)")
+    fun findRecordedByWorkoutExerciseId(@Param("id") workoutExerciseId: Long): List<ExerciseSet>
+
     @Query("SELECT es FROM ExerciseSet es WHERE es.workoutExercise.id IN :workoutExerciseIds")
     fun findByWorkoutExerciseIdIn(@Param("workoutExerciseIds") workoutExerciseIds: List<Long>): List<ExerciseSet>
 
@@ -22,6 +26,7 @@ interface ExerciseSetRepository : JpaRepository<ExerciseSet, Long> {
         WHERE ws.user.id = :userId
         AND we.exercise.id = :exerciseId
         AND ws.startTime >= :since
+        AND (es.completed = true OR ws.closeReason IS NULL)
         ORDER BY ws.startTime DESC
     """)
     fun findRecentByUserAndExercise(

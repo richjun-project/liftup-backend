@@ -15,6 +15,7 @@ import com.richjun.liftupai.global.time.AppTime
 import jakarta.persistence.EntityManager
 import jakarta.persistence.PersistenceContext
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
 import java.time.ZoneId
@@ -119,7 +120,7 @@ class Reco3Store(
      * 쉬움/적당/힘듦. session_id 가 있으면(내 세션일 때) 그 세션, 없으면 진행 중인 세션의 그 종목 행에 바로 적는다.
      * 세션·종목 행을 못 찾으면 원본만 남기고(applied=false) 다음 세션 저장 때 연결한다 — 어느 쪽이든 200.
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     fun feedback(userId: Long, req: Reco3FeedbackRequest): FeedbackResult {
         val exerciseId = req.exerciseId?.takeIf { it > 0 } ?: throw BadRequestException("exercise_id is required")
         val effort = req.effort?.trim()?.uppercase()?.let { v -> Effort.values().firstOrNull { it.name == v } }
@@ -128,33 +129,42 @@ class Reco3Store(
             ?: throw BadRequestException("stage must be FIRST_SET or EXERCISE")
         if (!exerciseExists(exerciseId)) throw BadRequestException("Exercise $exerciseId not found")
 
-        // 처방 id 는 내 것·같은 종목·shadow 아님일 때만 믿는다(아니면 버리고 저장 때 서버가 찾는다)
-        val rxId = req.prescriptionId?.let { id ->
-            prescriptionRepository.findById(id).orElse(null)?.takeIf { it.userId == userId && it.exerciseId == exerciseId && !it.shadow }?.id
-        }
+        // /update와 첫 세트 피드백은 앱에서 동시에 올 수 있다. 연결부와 같은 순서(세션 → 처방)로 잠근다.
         val sessionId = req.sessionId?.let { id ->
-            sessionRepository.findById(id).orElse(null)?.takeIf { it.user.id == userId }?.id
-        } ?: activeSessionId(userId)
+            sessionRepository.findByIdForUpdate(id).orElse(null)?.takeIf { it.user.id == userId }?.id
+        } ?: activeSessionId(userId)?.let { id ->
+            sessionRepository.findByIdForUpdate(id).orElse(null)?.takeIf { it.status == SessionStatus.IN_PROGRESS }?.id
+        }
+        val rx = req.prescriptionId?.let { id ->
+            prescriptionRepository.findForFeedback(id, userId, exerciseId)
+                ?.takeIf { it.sessionId == null || it.sessionId == sessionId }
+        }
 
         val row = feedbackRepository.save(
             RecoFeedback(
                 userId = userId, sessionId = sessionId, exerciseId = exerciseId, effort = Reco3InputLoader.effortCode(effort),
-                stage = stage, prescriptionId = rxId, createdAt = AppTime.utcNow(),
+                stage = stage, prescriptionId = rx?.id, createdAt = AppTime.utcNow(),
             )
         )
         val target = sessionId?.let { sid -> workoutExerciseRepository.findBySessionIdOrderByOrderInSession(sid).lastOrNull { it.exercise.id == exerciseId } }
         if (target != null) {
-            apply(target, row)
+            apply(target, row, rx)
             row.applied = true
         }
         return FeedbackResult(row, row.applied)
     }
 
     /** 피드백 한 줄을 세션의 종목 행에 적는다(처방 연결이 비어 있으면 함께). */
-    fun apply(target: WorkoutExercise, row: RecoFeedback) {
-        if (row.stage == STAGE_FIRST_SET) target.firstSetEffort = row.effort else target.effort = row.effort
-        target.effortAt = row.createdAt
-        if (target.prescriptionId == null && row.prescriptionId != null) target.prescriptionId = row.prescriptionId
+    fun apply(target: WorkoutExercise, row: RecoFeedback, rx: RecoPrescription?, pending: Boolean = false) {
+        val first = row.stage == STAGE_FIRST_SET
+        // 지금 막 저장한 답은 정정할 수 있다. 뒤늦게 연결한 대기 답은 비어 있는 단계만 채운다.
+        if (pending && (if (first) target.firstSetEffort else target.effort) != null) return
+        if (first) target.firstSetEffort = row.effort else target.effort = row.effort
+        target.effortAt = maxOf(row.createdAt, target.effortAt ?: row.createdAt)
+        if (target.prescriptionId == null && rx != null && (rx.sessionId == null || rx.sessionId == target.session.id)) {
+            target.prescriptionId = rx.id
+            rx.sessionId = target.session.id
+        }
     }
 
     private fun activeSessionId(userId: Long): Long? = em.createQuery(
