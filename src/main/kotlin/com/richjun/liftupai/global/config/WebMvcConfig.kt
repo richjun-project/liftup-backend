@@ -28,8 +28,11 @@ class WebMvcConfig(
     }
 
     override fun addInterceptors(registry: InterceptorRegistry) {
+        // AI 를 부르는 요청만 센다. 대화 기록·기억 조회는 DB 읽기라 뺀다 — 앱이 채팅 화면을 열 때마다 기록을 부르는데
+        // 그것까지 시간당 60회로 세서, 운동하며 채팅하던 유료 사용자(524)의 채팅이 20분씩 429 로 막혔다(2026-12-14·15).
         registry.addInterceptor(rateLimitInterceptor)
             .addPathPatterns("/api/chat/**", "/api/ai/**")
+            .excludePathPatterns("/api/chat/history", "/api/chat/clear", "/api/ai/memories", "/api/ai/memories/**")
 
         // 운동 검색·제안·추천·대체 운동 — 사용자별 분당 120회 (CPU·DB 를 쓰는 경로)
         registry.addInterceptor(requestSizeInterceptor)

@@ -52,7 +52,7 @@ class SearchRateLimitInterceptor(
                 response.status = HttpStatus.TOO_MANY_REQUESTS.value()
                 response.contentType = "application/json;charset=UTF-8"
                 response.writer.write(
-                    """{"success":false,"error":{"code":"RATE_LIMIT","message":"${message(request)}"}}"""
+                    """{"success":false,"error":{"code":"RATE_LIMIT","message":"${rateLimitMessage(request)}"}}"""
                 )
                 return false
             }
@@ -77,16 +77,17 @@ class SearchRateLimitInterceptor(
         return "ip:${request.remoteAddr}"
     }
 
-    private fun message(request: HttpServletRequest): String {
-        val lang = (request.getParameter("locale") ?: request.getHeader("Accept-Language") ?: "en").trim().lowercase()
-        return when {
-            lang.startsWith("ko") -> "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."
-            lang.startsWith("ja") -> "リクエストが多すぎます。しばらくしてからもう一度お試しください。"
-            else -> "Too many requests. Please try again later."
-        }
-    }
-
     companion object {
         private const val WINDOW_MILLIS = 60_000L
+    }
+}
+
+/** 429 본문 문구 — 요청 언어(ko·ja·en)로 */
+internal fun rateLimitMessage(request: HttpServletRequest): String {
+    val lang = (request.getParameter("locale") ?: request.getHeader("Accept-Language") ?: "en").trim().lowercase()
+    return when {
+        lang.startsWith("ko") -> "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."
+        lang.startsWith("ja") -> "リクエストが多すぎます。しばらくしてからもう一度お試しください。"
+        else -> "Too many requests. Please try again later."
     }
 }

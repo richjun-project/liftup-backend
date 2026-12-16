@@ -27,7 +27,7 @@ echo "disk_used_pct $(df / | awk 'NR==2{gsub("%","",$5); print $5}')"
 sudo -n python3 - <<'PY' 2>/dev/null
 import json, time
 since = time.time() - 86400
-app = s5 = s4 = 0; chat = []
+app = s5 = s4 = s429 = 0; chat = []
 # 2026-11-12 통합 서버(richjun-api)로 옮긴 뒤 접근 로그는 /var/log/caddy/liftupai.log(사이트별 applog) — 옛 이름은 옛 서버용
 import os
 log_path = next((p for p in ('/var/log/caddy/liftupai.log', '/var/log/caddy/api-access.log') if os.path.exists(p)), None)
@@ -40,9 +40,10 @@ for line in (open(log_path, errors='ignore') if log_path else []):
     app += 1
     if s >= 500: s5 += 1
     elif s >= 400: s4 += 1
+    if s == 429: s429 += 1  # 속도 제한에 막힌 앱 요청 — 0 이어야 정상(2026-12-15: 유료 사용자의 채팅이 막혔는데 4xx 합계에 묻혔다)
     if r.get('uri', '').split('?')[0] == '/api/ai/chat': chat.append(o.get('duration', 0))
 chat.sort()
-print('app_requests_24h', app); print('app_5xx_24h', s5); print('app_4xx_24h', s4)
+print('app_requests_24h', app); print('app_5xx_24h', s5); print('app_4xx_24h', s4); print('app_429_24h', s429)
 print('chat_requests_24h', len(chat))
 print('chat_p50_s', round(chat[len(chat) // 2], 1) if chat else 'null')
 print('chat_max_s', round(chat[-1], 1) if chat else 'null')

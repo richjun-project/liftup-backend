@@ -12,9 +12,10 @@ class RateLimitProperties {
         var perMinute: Int = 120
     }
 
+    /** AI 를 부르는 요청(채팅·자세 분석·맞춤 추천): 사용자별 */
     class ChatRateLimit {
-        var perMinute: Int = 10
-        var perHour: Int = 60
+        var perMinute: Int = 20
+        var perHour: Int = 120
         var perDay: Int = 300
     }
 }

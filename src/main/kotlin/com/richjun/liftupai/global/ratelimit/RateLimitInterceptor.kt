@@ -3,6 +3,7 @@ package com.richjun.liftupai.global.ratelimit
 import com.richjun.liftupai.global.security.CustomUserDetails
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.security.core.context.SecurityContextHolder
@@ -13,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
+/** AI 를 부르는 요청의 사용자별 속도 제한(1분·1시간·24시간). 적용 경로는 WebMvcConfig. 넘으면 429 + Retry-After(초) + WARN 로그. */
 @Component
 class RateLimitInterceptor(
     private val rateLimitProperties: RateLimitProperties
@@ -22,6 +24,8 @@ class RateLimitInterceptor(
         val timestamps: ArrayDeque<Long> = ArrayDeque(),
         val lock: ReentrantLock = ReentrantLock()
     )
+
+    private val log = LoggerFactory.getLogger(javaClass)
 
     private val buckets = ConcurrentHashMap<Long, UserBucket>()
 
@@ -69,12 +73,16 @@ class RateLimitInterceptor(
             }
 
             if (retryAfterSeconds != null) {
+                log.warn(
+                    "[RATE-LIMIT] user={} {} blocked for {}s (1m={}, 1h={}, 24h={})",
+                    userId, request.requestURI, retryAfterSeconds, countLastMinute, countLastHour, countLastDay
+                )
                 response.setHeader("Retry-After", retryAfterSeconds.toString())
                 response.setHeader("X-RateLimit-Remaining", "0")
                 response.status = HttpStatus.TOO_MANY_REQUESTS.value()
-                response.contentType = "application/json"
+                response.contentType = "application/json;charset=UTF-8"
                 response.writer.write(
-                    """{"success":false,"error":{"code":"RATE_LIMIT","message":"Too many requests. Please try again later."}}"""
+                    """{"success":false,"error":{"code":"RATE_LIMIT","message":"${rateLimitMessage(request)}"}}"""
                 )
                 return@withLock false
             }
