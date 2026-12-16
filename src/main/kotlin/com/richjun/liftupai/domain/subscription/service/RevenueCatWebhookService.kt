@@ -126,7 +126,7 @@ class RevenueCatWebhookService(
             subscription.startDate = msToLocalDateTime(event.purchasedAtMs) ?: AppTime.utcNow()
             subscription.expiryDate = if (isLifetime(event)) null else msToLocalDateTime(event.expirationAtMs)
             subscription.store = storeLabel(event) ?: subscription.store
-            subscription.autoRenew = !isNonRenewing(event)
+            subscription.autoRenew = !isNonRenewing(event) && !isPrepaid(event)
         }
         subscription.updatedAt = AppTime.utcNow()
 
@@ -146,7 +146,7 @@ class RevenueCatWebhookService(
             if (takesOver) {
                 subscription.expiryDate = msToLocalDateTime(event.expirationAtMs) ?: subscription.expiryDate
                 subscription.store = storeLabel(event) ?: subscription.store
-                subscription.autoRenew = true
+                subscription.autoRenew = !isPrepaid(event)
             }
             subscription.updatedAt = AppTime.utcNow()
             subscriptionRepository.save(subscription)
@@ -292,6 +292,13 @@ class RevenueCatWebhookService(
         event.type == "NON_RENEWING_PURCHASE" ||
             event.periodType?.uppercase() in setOf("NON_RENEWING", "PROMOTIONAL") ||
             event.store?.uppercase() == "PROMOTIONAL"
+
+    /**
+     * Play 선불 요금제(period_type=PREPAID) — 만료일은 있지만 저절로 갱신되지 않는다.
+     * 2026-12-16: 첫 유료 사용자(524)가 선불인데 auto_renew=1 로 저장돼 만료 전 알림 대상에서 빠질 뻔했다.
+     * 연장(top-up)은 새 INITIAL_PURCHASE + 옛 주문의 EXPIRATION 으로 온다 — 대표 구독 규칙이 순서와 무관하게 막는다.
+     */
+    private fun isPrepaid(event: RevenueCatEvent): Boolean = event.periodType?.uppercase() == "PREPAID"
 
     /** 만료일이 없는 갱신 안 되는 이용권 = 평생 이용권 */
     private fun isLifetime(event: RevenueCatEvent): Boolean =

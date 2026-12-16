@@ -57,6 +57,12 @@ data class ClientInfo(
             testDevice = testDevice?.trim() == "1"
         )
 
+        /** 지금 처리 중인 HTTP 요청의 앱 버전. 요청 밖(스케줄러 등)이면 null */
+        fun currentAppVersion(): String? =
+            (org.springframework.web.context.request.RequestContextHolder.getRequestAttributes()
+                as? org.springframework.web.context.request.ServletRequestAttributes)
+                ?.request?.getHeader(HEADER_APP_VERSION)?.let { sanitizeVersion(it) }
+
         fun sanitizeVersion(value: String?): String? = value?.trim()?.takeIf { VERSION.matches(it) }
 
         /**

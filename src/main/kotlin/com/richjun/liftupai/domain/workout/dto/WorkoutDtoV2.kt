@@ -463,7 +463,15 @@ data class ExerciseWithSets(
     @JsonProperty("order_index")
     val orderIndex: Int,
 
-    val sets: List<SetInfo> = emptyList()
+    val sets: List<SetInfo> = emptyList(),
+
+    /**
+     * 트레이너가 채팅에서 이 운동에 넣은 종목이면 그 행 번호(아니면 키 없음). 앱은 로컬 목록으로 이어가므로
+     * 이 값이 있는 종목만 골라 한 번씩 더한다 — 번호를 기억해 두면 사용자가 지운 종목을 되살리지 않는다.
+     */
+    @JsonProperty("coach_added_id")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    val coachAddedId: Long? = null
 )
 
 data class SetInfo(

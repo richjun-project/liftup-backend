@@ -41,7 +41,15 @@ data class WorkoutExercise(
 
     @Column(name = "effort_at")
     var effortAt: java.time.LocalDateTime? = null,
+
+    /** 누가 넣었나 — 트레이너가 채팅에서 진행 중인 운동에 넣은 종목만 [ADDED_BY_COACH], 나머지는 null */
+    @Column(name = "added_by", length = 16)
+    var addedBy: String? = null,
 ) {
+    companion object {
+        const val ADDED_BY_COACH = "COACH"
+    }
+
     /** 완료한 세션의 미완료 세트는 추천의 실패 근거로만 쓴다. v1 기록과 진행 중 세션은 closeReason이 없다. */
     fun recordedSets(): List<ExerciseSet> = if (session.closeReason == null) sets else sets.filter { it.completed }
 }

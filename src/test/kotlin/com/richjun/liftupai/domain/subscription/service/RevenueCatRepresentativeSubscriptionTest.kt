@@ -200,4 +200,37 @@ class RevenueCatRepresentativeSubscriptionTest {
         val expected = java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(T0 + 365 * DAY), java.time.ZoneOffset.UTC)
         assertEquals(expected, sub().expiryDate)
     }
+
+    private fun prepaid(expiration: Long, tx: String) = send("INITIAL_PURCHASE", "PLAY_STORE", expiration, periodType = "PREPAID", tx = tx)
+
+    @Test
+    fun `Play 선불은 자동 갱신으로 저장하지 않는다`() {
+        prepaid(T0 + 31 * DAY, "order-1")
+        assertFalse(sub().autoRenew)
+        assertEquals(SubscriptionPlan.PRO, sub().plan)
+        assertNull(sub().cancelledAt)
+    }
+
+    @Test
+    fun `선불 연장은 옛 주문의 만료 이벤트가 먼저 오든 나중에 오든 Pro 를 지킨다`() {
+        val first = T0 + 31 * DAY
+        val extended = T0 + 62 * DAY
+
+        // 연장 구매 → 옛 주문 만료
+        prepaid(first, "order-1")
+        prepaid(extended, "order-2")
+        send("EXPIRATION", "PLAY_STORE", first, periodType = "PREPAID")
+        assertEquals(SubscriptionStatus.ACTIVE, sub().status)
+        assertEquals(SubscriptionPlan.PRO, sub().plan)
+        assertEquals(java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(extended), java.time.ZoneOffset.UTC), sub().expiryDate)
+
+        // 옛 주문 만료 → 연장 구매
+        stored = null
+        prepaid(first, "order-1")
+        send("EXPIRATION", "PLAY_STORE", first, periodType = "PREPAID")
+        prepaid(extended, "order-2")
+        assertEquals(SubscriptionStatus.ACTIVE, sub().status)
+        assertEquals(SubscriptionPlan.PRO, sub().plan)
+        assertFalse(sub().autoRenew)
+    }
 }

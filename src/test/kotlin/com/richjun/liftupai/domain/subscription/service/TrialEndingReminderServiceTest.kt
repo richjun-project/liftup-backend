@@ -163,4 +163,36 @@ class TrialEndingReminderServiceTest {
         assertThat(NotificationLocalization.message("notification.trial_ending.title", "ja")).isNotEqualTo("Your free trial ends tomorrow")
         assertThat(NotificationLocalization.message("notification.trial_ending.title", "ko")).isNotEqualTo("Your free trial ends tomorrow")
     }
+
+    @Test
+    fun `돈을 낸 Play 선불 이용권이 내일 끝나면 연장하는 곳을 한 번 알린다`() {
+        given(trial(autoRenew = false, store = "PLAY_STORE"), language = "ja", timeZone = "Asia/Tokyo", paid = true, days = 12)
+
+        assertThat(service.sendDue(now)).containsExactly(7L)
+        assertThat(saved.captured.notificationId).isEqualTo("prepaid_end:7:${expiry.toEpochSecond(java.time.ZoneOffset.UTC)}")
+        assertThat(pushed.captured.title).isEqualTo("Proは明日で終了します")
+        assertThat(pushed.captured.body).startsWith("Proで12日トレーニングしました。").contains("「サブスクリプションを管理」から延長")
+        assertThat(pushed.captured.data).containsEntry("type", "prepaid_ending")
+    }
+
+    @Test
+    fun `돈을 낸 자동 갱신 구독·스스로 해지한 구독·App Store 구독엔 선불 알림을 보내지 않는다`() {
+        given(trial(autoRenew = true, store = "PLAY_STORE"), paid = true)
+        assertThat(service.sendDue(now)).isEmpty()
+        given(trial(autoRenew = false, store = "PLAY_STORE").apply { cancelledAt = start }, paid = true)
+        assertThat(service.sendDue(now)).isEmpty()
+        given(trial(autoRenew = false, store = "APP_STORE"), paid = true)
+        assertThat(service.sendDue(now)).isEmpty()
+        verify(exactly = 0) { notificationService.sendPushNotification(any()) }
+    }
+
+    @Test
+    fun `선불 문구는 세 언어 모두 있고 인자가 채워진다`() {
+        assertThat(TrialEndingReminderService.prepaidBodyOf("en", 1)).startsWith("You worked out on 1 day with Pro.")
+        assertThat(TrialEndingReminderService.prepaidBodyOf("en", 20)).startsWith("You worked out on 20 days with Pro.")
+        assertThat(TrialEndingReminderService.prepaidBodyOf("ko", 20)).startsWith("Pro로 20일 운동했어요.")
+        for (locale in listOf("ko", "ja", "en")) for (days in listOf(0, 3)) {
+            assertThat(TrialEndingReminderService.prepaidBodyOf(locale, days)).doesNotContain("{", "notification.").contains("LIFTUP Pro")
+        }
+    }
 }

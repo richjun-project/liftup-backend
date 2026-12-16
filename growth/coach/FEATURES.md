@@ -21,6 +21,7 @@
 | 앱에서 | 채팅에서 | 도구 |
 |---|---|---|
 | 운동 교체 | "스쿼트 다른 걸로 바꿔줘" | `swap_exercise_in_plan` |
+| 운동 추가 — **새로(12-16)** | "그거 오늘 메뉴에 넣어줘" | `add_exercise_to_workout` (운동 중이면 진행 중인 운동에 — 앱 2.0.3부터, 아니면 플랜 오늘 Day 에) |
 | 오늘 할 Day 바꾸기 | "오늘 하체 날로 할래" | `set_today_workout_day` |
 | 장비 설정 | "집에 덤벨만 있어" | `set_available_equipment` |
 | 운동 알림 시각 | "저녁 8시에 알려줘" | `set_workout_time` |

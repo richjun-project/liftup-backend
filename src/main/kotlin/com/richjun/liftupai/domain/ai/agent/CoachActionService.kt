@@ -133,7 +133,7 @@ class CoachActionService(
         }
 
         when (action.tool) {
-            "swap_exercise_in_plan" -> before.plan?.let { restorePlan(userId, it, restoreCurrentDay = false) }
+            "swap_exercise_in_plan", "add_exercise_to_workout" -> before.plan?.let { restorePlan(userId, it, restoreCurrentDay = false) }
             "set_today_workout_day" -> before.plan?.let { p ->
                 val plan = planRepository.findById(p.planId).orElse(null) ?: return refuse("changed_since")
                 plan.currentDay = p.currentDay
@@ -195,6 +195,7 @@ class CoachActionService(
         fun s(key: String) = r[key]?.toString().orEmpty()
         return when (tool) {
             "swap_exercise_in_plan" -> WorkoutLocalization.message("coach.action.swap", locale, s("from"), s("to"))
+            "add_exercise_to_workout" -> WorkoutLocalization.message("coach.action.exercise_added", locale, s("exercise"))
             "set_today_workout_day" -> WorkoutLocalization.message("coach.action.today_day", locale, s("day"), s("day_name"))
             "set_available_equipment" -> {
                 @Suppress("UNCHECKED_CAST")
@@ -225,7 +226,7 @@ class CoachActionService(
     }
 
     companion object {
-        val PLAN_TOOLS = setOf("swap_exercise_in_plan", "set_today_workout_day", "set_available_equipment")
+        val PLAN_TOOLS = setOf("swap_exercise_in_plan", "add_exercise_to_workout", "set_today_workout_day", "set_available_equipment")
         val UNDOABLE_TOOLS = PLAN_TOOLS + setOf("set_workout_time", "set_coach_messages")
         val UNDO_WINDOW: Duration = Duration.ofDays(7)
 

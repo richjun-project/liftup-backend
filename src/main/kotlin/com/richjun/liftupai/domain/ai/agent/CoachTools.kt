@@ -34,6 +34,8 @@ data class CoachToolContext(
     val risk: ChatSafetyService.RiskProfile,
     /** 이번 답에서 search_exercises 를 부른 횟수 — 교체에서 검색만 반복하다 시간이 끝나던 것(실측 11-21)을 막는다 */
     val searchCalls: java.util.concurrent.atomic.AtomicInteger = java.util.concurrent.atomic.AtomicInteger(),
+    /** 요청을 보낸 앱 버전("2.0.3+86"). 모르면 null — 새 화면이 필요한 일은 예전 앱으로 보고 안 한다 */
+    val appVersion: String? = null,
 )
 
 /** 한 답에서 search_exercises 를 부를 수 있는 횟수 */
@@ -96,7 +98,8 @@ class CoachToolbox(
             val result = tool.run(ctx, args)
             val ok = result["ok"] != false
             val changed = ok && result["changed"] == true
-            if (changed && before != null) {
+            // 플랜이 그대로인 변경(진행 중인 운동에만 넣음)은 되돌리기 기록에 남기지 않는다 — 사용자가 운동 화면에서 바로 지운다
+            if (changed && before != null && result["plan_changed"] != false) {
                 recordWhenCommitted(ctx, name, before, result)
             }
             Outcome(name, ok, changed, result, System.currentTimeMillis() - started)
@@ -587,7 +590,7 @@ class SearchExercisesTool(
     override fun declaration() = mapOf(
         "name" to name,
         "description" to "Search the exercise catalog (any language, names or intents like 'knee-friendly leg exercise', 'dumbbell chest'). " +
-            "Returns exercise_id values — use one with swap_exercise_in_plan.",
+            "Returns exercise_id values — use one with swap_exercise_in_plan or add_exercise_to_workout.",
         "parameters" to obj(mapOf(
             "query" to prop("STRING", "What to look for."),
         ), listOf("query")),
@@ -598,7 +601,7 @@ class SearchExercisesTool(
             return mapOf(
                 "ok" to false, "error" to "search_limit",
                 "detail" to "You already searched $MAX_SEARCHES_PER_REPLY times in this reply. Do not search again. Pick the best fitting exercise " +
-                    "from the earlier results and call swap_exercise_in_plan, or name 2-3 of those options to the user and ask which one they want.",
+                    "from the earlier results and call swap_exercise_in_plan or add_exercise_to_workout, or name 2-3 of those options to the user and ask which one they want.",
             )
         }
         val query = args.requireText("query", 80)
@@ -673,6 +676,117 @@ class SwapExerciseTool(
         } catch (e: com.richjun.liftupai.global.exception.ResourceNotFoundException) {
             mapOf("ok" to false, "error" to "no_active_plan")
         }
+    }
+}
+
+/**
+ * 종목을 오늘 운동에 넣는다 — 운동 중이면 진행 중인 세션에, 아니면 플랜의 오늘 Day 에.
+ * 2026-12-15: 첫 유료 사용자(524)가 트레이너가 권한 바이시클 크런치를 "それワークアウトメニューに追加してよ"라고 했는데
+ * 넣는 도구가 없어 '화면의 [종목 추가]에서 직접 넣으라'고만 했다. 그는 목록을 2분 넘게 뒤져 찾았다.
+ */
+@Component
+class AddExerciseTool(
+    private val userPlanService: UserPlanService,
+    private val workoutSessionService: com.richjun.liftupai.domain.workout.service.WorkoutSessionService,
+    private val exerciseRepository: ExerciseRepository,
+    private val localization: ExerciseCatalogLocalizationService,
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private val reco3Switch: com.richjun.liftupai.domain.reco3.facade.Reco3Switch? = null,
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private val reco3Facade: com.richjun.liftupai.domain.reco3.facade.Reco3Facade? = null,
+) : CoachTool {
+    private val log = LoggerFactory.getLogger(javaClass)
+
+    override val name = "add_exercise_to_workout"
+    override val mutating = true
+    override fun declaration() = mapOf(
+        "name" to name,
+        "description" to "CHANGES THE USER'S WORKOUT: adds one exercise. If a workout is running it goes into that running workout (this session only); " +
+            "otherwise it is added to today's day of their plan and stays in the plan. Use when the user asks to add or include an exercise, or agrees to add the one you suggested. " +
+            "Get exercise_id from search_exercises. The server refuses exercises that clash with their injuries, equipment or level.",
+        "parameters" to obj(mapOf(
+            "exercise_id" to prop("INTEGER", "exercise_id to add"),
+            "sets" to prop("INTEGER", "Only if the user or you already named a number of sets (1-6)."),
+            "reps" to prop("INTEGER", "Only if the user or you already named reps per set (1-60). For left-right exercises pass the number you told the user."),
+            "also_in_plan" to prop("BOOLEAN", "true only when a workout is running AND the user wants it in their plan from now on."),
+        ), listOf("exercise_id")),
+    )
+
+    override fun run(ctx: CoachToolContext, args: JsonNode): Map<String, Any?> {
+        val id = args.firstPositiveLong("exercise_id", "exerciseId", "id", "to_exercise_id") ?: throw ToolArgumentException("exercise_id is required")
+        val exercise = exerciseRepository.findById(id).orElse(null)
+            ?: return mapOf("ok" to false, "error" to "unknown_exercise", "detail" to "no such exercise_id; use one from search_exercises")
+        val label = localization.displayName(exercise, ctx.locale, localization.translationMap(listOf(exercise), ctx.locale))
+        val sets = args.optionalInt("sets", 1..MAX_SETS)
+        val reps = args.optionalInt("reps", 1..MAX_REPS)
+        userPlanService.additionRefusal(ctx.user.id, exercise)?.let { return mapOf("ok" to false, "error" to "refused", "exercise" to label, "detail" to it) }
+
+        val running = workoutSessionService.runningSession(ctx.user.id)
+        return if (running != null) addToRunning(ctx, running, exercise, label, sets, reps, args.get("also_in_plan")?.asBoolean(false) == true)
+        else addToPlanToday(ctx, exercise, label, sets, reps)
+    }
+
+    private fun addToRunning(
+        ctx: CoachToolContext, session: com.richjun.liftupai.domain.workout.entity.WorkoutSession,
+        exercise: com.richjun.liftupai.domain.workout.entity.Exercise, label: String, sets: Int?, reps: Int?, alsoInPlan: Boolean,
+    ): Map<String, Any?> {
+        if (workoutSessionService.sessionHasExercise(session.id, exercise.id)) {
+            return mapOf("ok" to false, "error" to "already_in_workout", "exercise" to label,
+                "detail" to "It is already in the running workout. For more sets they tap add set on that exercise.")
+        }
+        if (!com.richjun.liftupai.domain.ai.dto.ToolUseCompat.showsCoachAddedExercise(ctx.appVersion)) {
+            return mapOf("ok" to false, "error" to "app_update_needed", "exercise" to label,
+                "detail" to "A workout is running and this app version cannot receive exercises from chat. Tell them in one short sentence: on the workout screen tap add exercise, " +
+                    "search for exactly \"$label\", and do ${sets ?: 2} sets. (Updating the app makes this work from chat.)")
+        }
+        // 화면이 종목을 받은 뒤 채우는 처방(GET /reco/exercises/{id}/rx)과 같은 엔진 값 — 말한 숫자와 화면이 어긋나지 않게
+        val rx = if (reco3Switch?.isV3(ctx.user.id) == true) runCatching { reco3Facade?.exercise(ctx.user.id, exercise.id, ctx.locale, record = false)?.rx }
+            .onFailure { log.warn("[AI-AGENT] rx for added exercise failed user={} exercise={}: {}", ctx.user.id, exercise.id, it.toString()) }.getOrNull() else null
+        val timed = rx?.targetSeconds != null
+        val n = sets ?: rx?.sets ?: 3
+        val r = (if (timed) null else reps) ?: rx?.targetSeconds ?: rx?.targetReps ?: 10
+        workoutSessionService.addCoachExercise(session, exercise, n, r, rx?.loadKg ?: 0.0)
+        val inPlan = alsoInPlan && userPlanService.getActivePlan(ctx.user.id)
+            ?.let { userPlanService.addExerciseToPlanDay(ctx.user.id, session.planDayNumber ?: it.currentDay, exercise, sets, reps.takeIf { !timed }) } == true
+        return buildMap {
+            put("ok", true); put("changed", true); put("plan_changed", inPlan)
+            put("exercise", label); put("added_to", if (inPlan) "running workout and plan" else "running workout")
+            put("sets", n); put(if (timed) "seconds" else "reps", r)
+            rx?.loadKg?.let { put("suggested_kg", kg(it)) }
+            put("note", "It shows at the end of the list when they go back to the workout screen. If they change their mind they remove it there; undo_last_coach_change does not cover this.")
+        }
+    }
+
+    private fun addToPlanToday(
+        ctx: CoachToolContext, exercise: com.richjun.liftupai.domain.workout.entity.Exercise, label: String, sets: Int?, reps: Int?,
+    ): Map<String, Any?> {
+        val plan = userPlanService.getActivePlan(ctx.user.id)
+            ?: return mapOf("ok" to false, "error" to "no_active_plan", "exercise" to label, "detail" to "no plan and no running workout; suggest choosing a plan (OPEN_PLAN)")
+        val day = plan.currentDay
+        fun today() = userPlanService.getDayWorkout(ctx.user.id, day, locale = ctx.locale)
+        if (!userPlanService.addExerciseToPlanDay(ctx.user.id, day, exercise, sets, reps)) {
+            return mapOf("ok" to false, "error" to "already_in_workout", "exercise" to label, "detail" to "Day $day of their plan already has it.")
+        }
+        val after = today()
+        val row = after.exercises.firstOrNull { it.exerciseId == exercise.id }
+        return buildMap {
+            put("ok", true); put("changed", true); put("exercise", label)
+            put("added_to", "plan"); put("day", after.dayNumber); put("day_name", after.dayName)
+            if (row != null) { put("sets", row.sets); put("reps", if (row.minReps == row.maxReps) "${row.minReps}" else "${row.minReps}-${row.maxReps}"); put("exercises_today", after.exercises.map { it.exerciseName }) }
+            // 첫 운동은 4종목·30분으로 줄여 보여 준다(FirstSessionRule) — 저장은 됐지만 오늘 화면엔 안 보일 수 있다
+            else put("note", "Saved in the plan. Their very first session is kept short, so it appears from the next time they do Day ${after.dayNumber}.")
+        }
+    }
+
+    private fun JsonNode.optionalInt(name: String, range: IntRange): Int? {
+        val v = get(name)?.takeIf { !it.isNull } ?: return null
+        val n = if (v.isNumber) v.asInt() else v.asText().trim().toIntOrNull() ?: return null
+        return n.takeIf { it > 0 }?.coerceIn(range)
+    }
+
+    companion object {
+        const val MAX_SETS = 6
+        const val MAX_REPS = 60
     }
 }
 
@@ -1227,7 +1341,8 @@ class UndoCoachChangeTool(
     override fun declaration() = mapOf(
         "name" to name,
         "description" to "UNDOES the most recent change you (the coach) made to their plan or settings (swap, today's day, equipment, workout time, " +
-            "check-in messages), when they ask to put it back. Only the latest change, within its time window.",
+            "check-in messages, an exercise added to the plan), when they ask to put it back. Only the latest change, within its time window. " +
+            "It does NOT cover an exercise you added to a running workout — for that, tell them to remove it on the workout screen and do not call this.",
         "parameters" to obj(emptyMap()),
     )
 

@@ -36,7 +36,9 @@ object ToolUseCompat {
     private const val TODAY_DAY_TOOL = "set_today_workout_day"
     private const val EQUIPMENT_TOOL = "set_available_equipment"
     private const val LEGACY_PLAN_REFRESH_TOOL = "swap_exercise_in_plan"
+    private const val ADD_EXERCISE_TOOL = "add_exercise_to_workout"
     private val FIRST_AWARE = listOf(1, 1, 42)
+    private val ADD_TO_RUNNING_AWARE = listOf(2, 0, 3)
 
     /**
      * 플랜을 바꾸는 새 도구 → 그 이름을 직접 처리하는 첫 앱 버전(null = 아직 없음 — 모든 앱에 갱신 신호를 덧붙인다).
@@ -46,6 +48,8 @@ object ToolUseCompat {
         TODAY_DAY_TOOL to FIRST_AWARE,
         // 1.1.44 앱이 set_available_equipment 를 보고 직접 플랜을 다시 받는다(그 전 앱은 swap 신호로)
         EQUIPMENT_TOOL to listOf(1, 1, 44),
+        // 2.0.3 앱이 add_exercise_to_workout 을 보고 직접 플랜을 다시 받는다
+        ADD_EXERCISE_TOOL to ADD_TO_RUNNING_AWARE,
     )
 
     fun forClient(tools: List<ToolUseDto>, appVersion: String?): List<ToolUseDto> {
@@ -60,6 +64,12 @@ object ToolUseCompat {
 
     /** "1.1.42+59" 같은 값. 헤더가 없거나 못 읽으면 예전 앱으로 본다. */
     fun knowsTodayDayTool(appVersion: String?): Boolean = knows(appVersion, FIRST_AWARE)
+
+    /**
+     * 진행 중인 운동 화면이 트레이너가 넣은 종목을 받는 앱인가(2.0.3+). 그 전 앱은 휴대폰에 저장된 목록으로만 이어가서
+     * 서버에 넣어도 화면에 안 나온다 — 넣었다고 말하면 거짓이 된다.
+     */
+    fun showsCoachAddedExercise(appVersion: String?): Boolean = knows(appVersion, ADD_TO_RUNNING_AWARE)
 
     private fun knows(appVersion: String?, firstAware: List<Int>?): Boolean {
         if (firstAware == null) return false

@@ -34,6 +34,10 @@ import java.time.ZoneOffset
  *   (스케줄 알림과 같은 규칙 — 중복보다 누락이 안전). 기록 종류는 앱 알림함이 아는 AI_MESSAGE(코치 메시지)로 둔다
  *   — 새 enum 값은 운영 컬럼(MySQL enum) 변경과 옛 앱의 알 수 없는 값 처리가 따라온다.
  * - 푸시 data.type 은 trial_ending — 사용자의 마케팅성 알림 토글(aiMessages 등)과 무관한 계정 안내라 끄지 않는다.
+ *
+ * 선불 만료 하루 전 알림(2026-12-16): Play 월·연 요금제는 선불이라 돈을 낸 사람도 만료일에 조용히 무료로 떨어진다
+ * (첫 유료 사용자 524, 만료 2027-01-14). 같은 때·중복 규칙으로 "내일 끝나요, 연장은 구독 관리에서"를 한 번 보낸다.
+ * 대상은 [isPrepaid] — 자동 갱신을 스스로 끈 사람(cancelledAt)에겐 보내지 않는다.
  */
 @Service
 class TrialEndingReminderService(
@@ -79,16 +83,17 @@ class TrialEndingReminderService(
         val localNow = AppTime.toUserLocalDateTime(now, zone)
         if (localNow.hour !in SEND_HOURS) return false
         if (AppTime.toUserLocalDate(expiry, zone) != localNow.toLocalDate().plusDays(1)) return false
-        if (paymentHistoryRepository.existsByUserAndStatusAndAmountGreaterThan(user, PaymentStatus.SUCCESS, 0.0)) return false
+        val paid = paymentHistoryRepository.existsByUserAndStatusAndAmountGreaterThan(user, PaymentStatus.SUCCESS, 0.0)
+        if (paid && !isPrepaid(sub)) return false
 
-        val notificationId = "trial_end:${user.id}:${expiry.toEpochSecond(ZoneOffset.UTC)}"
+        val notificationId = "${if (paid) "prepaid_end" else "trial_end"}:${user.id}:${expiry.toEpochSecond(ZoneOffset.UTC)}"
         if (notificationHistoryRepository.findByNotificationId(notificationId).isPresent) return false
 
         val locale = settings?.language ?: "en"
         val workoutDays = workoutSessionRepository.countByUserAndDateRange(user, sub.startDate, now)
-        val title = NotificationLocalization.message("notification.trial_ending.title", locale)
-        val body = bodyOf(locale, sub.autoRenew, workoutDays, sub.store)
-        val data = mapOf("type" to PUSH_TYPE)
+        val title = NotificationLocalization.message(if (paid) "notification.prepaid_ending.title" else "notification.trial_ending.title", locale)
+        val body = if (paid) prepaidBodyOf(locale, workoutDays) else bodyOf(locale, sub.autoRenew, workoutDays, sub.store)
+        val data = mapOf("type" to if (paid) PREPAID_PUSH_TYPE else PUSH_TYPE)
 
         notificationHistoryRepository.save(
             NotificationHistory(
@@ -104,7 +109,7 @@ class TrialEndingReminderService(
             PushNotificationRequest(userId = user.id, title = title, body = body, data = data)
         )
         logger.info(
-            "[TrialReminder] user=${user.id} autoRenew=${sub.autoRenew} expiry=$expiry workoutDays=$workoutDays " +
+            "[TrialReminder] user=${user.id} prepaid=$paid autoRenew=${sub.autoRenew} expiry=$expiry workoutDays=$workoutDays " +
                 "sent=${result.sentCount} failed=${result.failedCount}"
         )
         return true
@@ -113,10 +118,18 @@ class TrialEndingReminderService(
     companion object {
         val STORES = listOf("APP_STORE", "PLAY_STORE")
         const val PUSH_TYPE = "trial_ending"
+        const val PREPAID_PUSH_TYPE = "prepaid_ending"
         /** 현지 날짜로 "내일" 끝나는 체험은 지금부터 길어야 48시간 안에 끝난다 */
         const val LOOKAHEAD_HOURS = 48L
         /** 현지 10시~19시대에만 보낸다 */
         val SEND_HOURS = 10..19
+
+        /** 돈을 낸 Play 선불 이용권 — 갱신되지 않고, 스스로 해지한 것도 아니다 */
+        internal fun isPrepaid(sub: Subscription): Boolean =
+            sub.store == "PLAY_STORE" && !sub.autoRenew && sub.cancelledAt == null
+
+        internal fun prepaidBodyOf(locale: String, workoutDays: Int): String =
+            NotificationLocalization.message("notification.prepaid_ending.body" + (if (workoutDays > 0) "" else "_none"), locale, workoutDays)
 
         internal fun bodyOf(locale: String, autoRenew: Boolean, workoutDays: Int, store: String?): String {
             val variant = (if (autoRenew) "renew" else "lapse") + (if (workoutDays > 0) "" else "_none")

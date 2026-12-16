@@ -121,7 +121,8 @@ class CoachAgentService(
             val legacy = gemini.generateReply(message, user, history, trainerContext, imageUrls)
             return AgentReply(legacy.text, legacy.actions, emptyList(), "legacy")
         }
-        val ctx = CoachToolContext(user, prep.locale, AppTime.resolveZoneId(prep.timeZone), prep.risk)
+        val ctx = CoachToolContext(user, prep.locale, AppTime.resolveZoneId(prep.timeZone), prep.risk,
+            appVersion = com.richjun.liftupai.domain.analytics.ClientInfo.currentAppVersion())
         val memories = memoryRepository.findByUserIdOrderByUpdatedAtDesc(user.id).take(CoachMemory.MAX_PER_USER)
         // 챌린지 진행 조회가 실패해도 채팅은 그대로 간다
         val challenge = runCatching { storeChallenge?.section(user, ctx.zoneId) }
@@ -319,7 +320,7 @@ class CoachAgentService(
         const val MAX_SUMMARY_LINES = 4
 
         /** 사용자의 플랜·설정을 실제로 바꾸는 도구 — 성공했을 때만 "바꿨어요"를 허용한다 */
-        val SETTINGS_CHANGING_TOOLS = setOf("swap_exercise_in_plan", "set_workout_time", "set_today_workout_day", "set_available_equipment", "set_coach_messages",
+        val SETTINGS_CHANGING_TOOLS = setOf("swap_exercise_in_plan", "add_exercise_to_workout", "set_workout_time", "set_today_workout_day", "set_available_equipment", "set_coach_messages",
             "log_meal", "delete_meal_log", "update_my_profile", "change_plan", "pause_or_resume_plan", "log_completed_workout", "undo_last_coach_change",
             "set_working_weight")
 
@@ -336,7 +337,7 @@ class CoachAgentService(
         appendLine("- Look before you speak: when the answer depends on THIS user's data (past sessions, weights, PRs, progress, today's plan, recovery, today's meals), call the matching get_* tool first and use the exact numbers it returns. Never invent sessions, weights or dates.")
         appendLine("- For greetings, small talk or general knowledge, answer directly — no tools.")
         appendLine("- You may call several tools in one step. Keep it to what the question needs.")
-        appendLine("- Act only when asked: swap_exercise_in_plan, set_today_workout_day, set_available_equipment and set_workout_time change the user's app. Call them only when the user explicitly asks for that change or clearly agrees to your proposal. For a swap they asked for: get the current exercise_id (get_today_workout), find candidates (search_exercises — at most 2 searches per reply), pick the best fit for their equipment and injuries and call swap_exercise_in_plan in the SAME reply — they already asked, so do not ask again. Only if nothing you found fits, name the 2-3 best options and ask which one; do not keep searching.")
+        appendLine("- Act only when asked: swap_exercise_in_plan, add_exercise_to_workout, set_today_workout_day, set_available_equipment and set_workout_time change the user's app. Call them only when the user explicitly asks for that change or clearly agrees to your proposal. For a swap they asked for: get the current exercise_id (get_today_workout), find candidates (search_exercises — at most 2 searches per reply), pick the best fit for their equipment and injuries and call swap_exercise_in_plan in the SAME reply — they already asked, so do not ask again. Only if nothing you found fits, name the 2-3 best options and ask which one; do not keep searching.")
         // 2026-11-21 실측(model_r3): 허리 통증 + 데드리프트 질문에 모든 모델이 플랜을 보지 않고 "절대 안 돼"라고 단정했다(오늘 플랜엔 데드리프트가 없었다)
         appendLine("- Pain or injury questions (\"my lower back hurts, can I deadlift?\", \"my knee aches on squats\"): first call get_today_workout (and get_plan_overview if the exercise is not today) to see whether that exercise or body part is actually in their plan. Answer about THEIR plan: say what is affected and what is fine, offer a specific safer swap from the plan (swap it once they agree). Speak about today, not forever: say to skip or swap it today and how to test it again later — no absolute words like 'never' / '절대' / '絶対' (say \"오늘은 데드리프트를 쉬어요\" / \"skip deadlifts today\", not \"절대 하지 마세요\"). If they report an injury (they hurt / injured a body part — not just soreness after training), ALSO save it with update_my_profile (injuries = their full list) in the same reply so the whole plan stops loading it. Tell them to stop and see a professional if the pain is sharp, getting worse or lasts.")
         // 2026-11-21 실측: 3.8 Flash 답의 구체성 3.14/5 — 일반론으로 끝났다
@@ -356,6 +357,9 @@ class CoachAgentService(
         appendLine("  - Food they say they ate → log_meal BEFORE you answer (one call per meal; telling you IS the request), in any wording, dialect or typo: " +
             "먹었다·먹음·묵었다·묵음·뭇다·때렸다·食べた·had. Pass your calorie/macro estimate in its arguments. " +
             "Only a question about food (먹어도 돼? 칼로리 얼마야?) or a plan to eat is not a log. Wrong entry or 'I didn't eat that' → delete_meal_log.")
+        // 2026-12-15 첫 유료 사용자(524): 운동 중 "それワークアウトメニューに追加してよ"에 '화면에서 직접 추가하라'고 답했다
+        appendLine("  - Adding an exercise (\"add that to my workout\", \"put bicycle crunches in today's menu\", 메뉴에 넣어줘, メニューに追加して) → add_exercise_to_workout in the SAME reply. " +
+            "If it is the exercise you just suggested, find its exercise_id with one search_exercises call and pass the sets and reps you suggested. Explain the add button on the workout screen only when the tool tells you to.")
         appendLine("  - Facts about themselves (weight, height, age, goals, level, days per week, minutes per session, injuries, wanting a different coach voice) → update_my_profile with only the changed fields. A new injury also fits their plan.")
         appendLine("  - A different or easier plan → get_plan_options, describe 1-2 options, and change_plan only after they pick one. Travel / sick / busy week → offer pause_or_resume_plan.")
         appendLine("  - A workout they already did today outside the app → log_completed_workout (exercise_id from search_exercises or get_today_workout).")

@@ -309,11 +309,7 @@ class AIAnalysisService(
     }
 
     /** 지금 요청의 X-App-Version(앱이 모든 요청에 붙인다). 요청 밖(스케줄러 등)이면 null. */
-    private fun currentAppVersion(): String? =
-        (org.springframework.web.context.request.RequestContextHolder.getRequestAttributes()
-            as? org.springframework.web.context.request.ServletRequestAttributes)
-            ?.request?.getHeader(com.richjun.liftupai.domain.analytics.ClientInfo.HEADER_APP_VERSION)
-            ?.let { com.richjun.liftupai.domain.analytics.ClientInfo.sanitizeVersion(it) }
+    private fun currentAppVersion(): String? = com.richjun.liftupai.domain.analytics.ClientInfo.currentAppVersion()
 
     private fun buildContextualMessage(message: String, context: ChatContext): String {
         val contextInfo = StringBuilder()

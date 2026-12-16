@@ -635,6 +635,35 @@ class UserPlanService(
         else -> null
     }
 
+    /** 이 사람이 하면 안 되는 종목이면 그 이유(부상·장비·수준), 괜찮으면 null — 교체([substitutionRefusal])와 같은 규칙, 던지지 않는다 */
+    fun additionRefusal(userId: Long, exercise: Exercise): String? = substituteRefusalReason(exercise, trainingContext.resolve(userId))
+
+    /**
+     * 활성 플랜의 [dayNumber] 날 끝에 종목을 더한다. 세트·횟수를 사용자가 말했으면 그대로, 아니면 교체와 같은 처방.
+     * @return false = 활성 플랜·그 날이 없거나 이미 있는 종목(바꾸지 않음)
+     */
+    @Transactional
+    fun addExerciseToPlanDay(userId: Long, dayNumber: Int, exercise: Exercise, sets: Int? = null, reps: Int? = null): Boolean {
+        val plan = getActivePlan(userId) ?: return false
+        val day = userPlanDayRepository.findByPlanIdOrderByDayNumber(plan.id).firstOrNull { it.dayNumber == dayNumber } ?: return false
+        val rows = userPlanDayExerciseRepository.findByPlanDayIdWithExerciseOrderByOrderInDay(day.id)
+        if (rows.any { it.exercise.id == exercise.id }) return false
+        val row = UserPlanDayExercise(
+            planDay = day, exercise = exercise, orderInDay = (rows.maxOfOrNull { it.orderInDay } ?: 0) + 1,
+            sets = 3, minReps = 10, maxReps = 12, restSeconds = 60, isCompound = RecoRules.isCompound(exercise),
+        )
+        applyPrescription(row, exercise, trainingContext.resolve(userId), userProfileRepository.findByUser_Id(userId).orElse(null)?.goals.orEmpty())
+        sets?.let { row.sets = it }
+        reps?.let { row.minReps = it; row.maxReps = it }
+        userPlanDayExerciseRepository.save(row)
+        day.estimatedDurationMinutes = SessionFit.minutes((rows + row).map { SessionFit.Slot(it.sets, "${it.minReps}-${it.maxReps}", it.restSeconds) })
+        userPlanDayRepository.save(day)
+        plan.updatedAt = LocalDateTime.now()
+        userWorkoutPlanRepository.save(plan)
+        log.info("User {} added exercise {} to plan {} day {} ({}x{}-{})", userId, exercise.id, plan.id, dayNumber, row.sets, row.minReps, row.maxReps)
+        return true
+    }
+
     /** 쉬는 플랜이 있나 — [resumePlan] 이 던지기 전에 도구가 먼저 본다 */
     fun hasPausedPlan(userId: Long): Boolean =
         userWorkoutPlanRepository.findFirstByUserIdAndStatusOrderByCreatedAtDesc(userId, PlanStatus.PAUSED) != null

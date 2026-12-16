@@ -422,7 +422,8 @@ class WorkoutSessionService(
                             completed = false
                         )
                     }
-                }
+                },
+                coachAddedId = workoutExercise.id.takeIf { workoutExercise.addedBy == WorkoutExercise.ADDED_BY_COACH }
             )
         }
 
@@ -436,6 +437,36 @@ class WorkoutSessionService(
             ),
             exerciseSets = exerciseSets
         )
+    }
+
+    /** 지금 열려 있는 운동(시작 뒤 24시간 안) — 없으면 null. 트레이너 도구가 '오늘 운동에 추가'를 어디에 할지 본다 */
+    @Transactional(readOnly = true)
+    fun runningSession(userId: Long): WorkoutSession? {
+        val user = userRepository.findById(userId).orElse(null) ?: return null
+        return workoutSessionRepository.findFirstByUserAndStatusOrderByStartTimeDesc(user, SessionStatus.IN_PROGRESS).orElse(null)
+            ?.takeIf { it.startTime.isAfter(AppTime.utcNow().minusHours(24)) }
+    }
+
+    /** 그 운동 세션에 이미 있는 종목인가 */
+    @Transactional(readOnly = true)
+    fun sessionHasExercise(sessionId: Long, exerciseId: Long): Boolean =
+        workoutExerciseRepository.findBySessionIdOrderByOrderInSession(sessionId).any { it.exercise.id == exerciseId }
+
+    /**
+     * 진행 중인 운동 끝에 종목을 하나 더한다(트레이너 채팅). 계획 세트만 만들고 완료는 사용자가 누른다.
+     * 앱의 /update 는 목록에 없는 행을 지우지 않으므로([matchExercises]) 앱이 이 종목을 받기 전에 저장해도 남는다.
+     */
+    @Transactional
+    fun addCoachExercise(session: WorkoutSession, exercise: Exercise, sets: Int, reps: Int, weightKg: Double): WorkoutExercise {
+        val order = (workoutExerciseRepository.findBySessionIdOrderByOrderInSession(session.id).maxOfOrNull { it.orderInSession } ?: -1) + 1
+        val row = workoutExerciseRepository.save(
+            WorkoutExercise(session = session, exercise = exercise, orderInSession = order, addedBy = WorkoutExercise.ADDED_BY_COACH)
+        )
+        repeat(sets) { i ->
+            exerciseSetRepository.save(ExerciseSet(workoutExercise = row, setNumber = i + 1, weight = weightKg, reps = reps, completed = false))
+        }
+        logger.info("Coach added exercise {} to session {} ({}x{})", exercise.id, session.id, sets, reps)
+        return row
     }
 
     /**
