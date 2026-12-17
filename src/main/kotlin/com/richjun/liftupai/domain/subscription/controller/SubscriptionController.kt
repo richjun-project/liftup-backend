@@ -28,16 +28,6 @@ class SubscriptionController(
         return ResponseEntity.ok(ApiResponse.success(response))
     }
 
-    @PostMapping("/subscribe")
-    fun subscribe(
-        @AuthenticationPrincipal userDetails: CustomUserDetails,
-        @Valid @RequestBody request: SubscribeRequest
-    ): ResponseEntity<ApiResponse<SubscribeResponse>> {
-        val response = subscriptionService.subscribe(userDetails.getId(), request)
-        return ResponseEntity.status(HttpStatus.CREATED)
-            .body(ApiResponse.success(response))
-    }
-
     @PostMapping("/cancel")
     fun cancelSubscription(
         @AuthenticationPrincipal userDetails: CustomUserDetails

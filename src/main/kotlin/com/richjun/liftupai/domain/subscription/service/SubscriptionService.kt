@@ -3,7 +3,6 @@ package com.richjun.liftupai.domain.subscription.service
 import com.richjun.liftupai.domain.auth.repository.UserRepository
 import com.richjun.liftupai.domain.subscription.dto.*
 import com.richjun.liftupai.domain.subscription.entity.*
-import com.richjun.liftupai.domain.subscription.repository.PaymentHistoryRepository
 import com.richjun.liftupai.domain.subscription.repository.SubscriptionRepository
 import com.richjun.liftupai.domain.user.repository.UserSettingsRepository
 import com.richjun.liftupai.global.exception.ResourceNotFoundException
@@ -11,14 +10,16 @@ import com.richjun.liftupai.global.i18n.ErrorLocalization
 import com.richjun.liftupai.global.time.AppTime
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
 
+/**
+ * 구독 상태 읽기·해지 표시. **유료 플랜을 주는 길은 여기 없다** — RevenueCat 웹훅([RevenueCatWebhookService])만 준다.
+ * 예전 POST /api/subscription/subscribe 는 영수증 확인 없이 요청한 플랜(PRO 포함)을 한 달 주었다. 부르는 앱이 없어 없앴다(2026-12-17).
+ */
 @Service
 @Transactional
 class SubscriptionService(
     private val userRepository: UserRepository,
     private val subscriptionRepository: SubscriptionRepository,
-    private val paymentHistoryRepository: PaymentHistoryRepository,
     private val userSettingsRepository: UserSettingsRepository
 ) {
 
@@ -35,40 +36,6 @@ class SubscriptionService(
             expiryDate = AppTime.formatUtc(subscription.expiryDate),
             features = subscription.plan.features,
             autoRenew = subscription.autoRenew
-        )
-    }
-
-    fun subscribe(userId: Long, request: SubscribeRequest): SubscribeResponse {
-        val locale = resolveLocale(userId)
-        val user = userRepository.findById(userId)
-            .orElseThrow { ResourceNotFoundException(ErrorLocalization.message("error.user_not_found", locale)) }
-
-        val existingSubscription = subscriptionRepository.findByUser(user)
-
-        val subscription = if (existingSubscription.isPresent) {
-            val sub = existingSubscription.get()
-            updateSubscription(sub, request)
-        } else {
-            createNewSubscription(user, request)
-        }
-
-        val savedSubscription = subscriptionRepository.save(subscription)
-
-        val paymentHistory = PaymentHistory(
-            user = user,
-            subscription = savedSubscription,
-            amount = request.plan.price.toDouble(),
-            paymentMethod = request.paymentMethod,
-            transactionId = request.googlePlayOrderId ?: request.appleTransactionId,
-            receiptData = request.receiptData,
-            status = PaymentStatus.SUCCESS
-        )
-        paymentHistoryRepository.save(paymentHistory)
-
-        return SubscribeResponse(
-            success = true,
-            subscription = toSubscriptionInfo(savedSubscription),
-            message = ErrorLocalization.message("subscription.success", locale)
         )
     }
 
@@ -130,50 +97,6 @@ class SubscriptionService(
             subscription.plan = SubscriptionPlan.FREE
             subscriptionRepository.save(subscription)
         }
-    }
-
-    private fun updateSubscription(subscription: Subscription, request: SubscribeRequest): Subscription {
-        subscription.plan = request.plan
-        subscription.status = SubscriptionStatus.ACTIVE
-        subscription.startDate = AppTime.utcNow()
-        subscription.expiryDate = calculateExpiryDate(request.plan)
-        subscription.googlePlayOrderId = request.googlePlayOrderId
-        subscription.appleTransactionId = request.appleTransactionId
-        subscription.autoRenew = true
-        subscription.updatedAt = AppTime.utcNow()
-        return subscription
-    }
-
-    private fun createNewSubscription(user: com.richjun.liftupai.domain.auth.entity.User, request: SubscribeRequest): Subscription {
-        return Subscription(
-            user = user,
-            plan = request.plan,
-            status = SubscriptionStatus.ACTIVE,
-            startDate = AppTime.utcNow(),
-            expiryDate = calculateExpiryDate(request.plan),
-            googlePlayOrderId = request.googlePlayOrderId,
-            appleTransactionId = request.appleTransactionId,
-            autoRenew = true
-        )
-    }
-
-    private fun calculateExpiryDate(plan: SubscriptionPlan): LocalDateTime? {
-        return when (plan) {
-            SubscriptionPlan.FREE -> null
-            SubscriptionPlan.BASIC, SubscriptionPlan.PREMIUM, SubscriptionPlan.PRO -> AppTime.utcNow().plusMonths(1)
-        }
-    }
-
-    private fun toSubscriptionInfo(subscription: Subscription): SubscriptionInfo {
-        return SubscriptionInfo(
-            id = subscription.id,
-            plan = subscription.plan.displayName,
-            status = subscription.status.name,
-            startDate = AppTime.formatUtcRequired(subscription.startDate),
-            expiryDate = AppTime.formatUtc(subscription.expiryDate),
-            features = subscription.plan.features,
-            autoRenew = subscription.autoRenew
-        )
     }
 
     private fun validateGooglePlayReceipt(request: ValidateReceiptRequest): ValidateReceiptResponse {

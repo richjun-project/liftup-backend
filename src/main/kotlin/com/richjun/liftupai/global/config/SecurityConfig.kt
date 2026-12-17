@@ -3,6 +3,7 @@ package com.richjun.liftupai.global.config
 import com.richjun.liftupai.global.security.JwtAuthenticationFilter
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpMethod
 import org.springframework.security.authentication.AuthenticationManager
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
@@ -64,6 +65,11 @@ class SecurityConfig(
                         "/swagger-ui/**",
                         "/v3/api-docs/**"
                     ).permitAll()
+                    // 앱 버전 등록·수정·점검 모드는 관리자용인데 관리자 권한이 없어 로그인한 누구나 부를 수 있었다(2026-12-17).
+                    // 운영은 DB 로 관리하므로 HTTP 로는 아무도 못 부르게 막는다 — 점검 모드 하나로 모든 사용자의 앱이 멈춘다.
+                    .requestMatchers(HttpMethod.POST, "/api/version", "/api/version/maintenance").denyAll()
+                    .requestMatchers(HttpMethod.PUT, "/api/version/**").denyAll()
+                    .requestMatchers(HttpMethod.DELETE, "/api/version/**").denyAll()
                     .anyRequest().authenticated()
             }
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)

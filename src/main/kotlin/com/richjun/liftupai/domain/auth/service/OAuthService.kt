@@ -6,7 +6,6 @@ import com.richjun.liftupai.domain.auth.repository.UserRepository
 import com.richjun.liftupai.global.i18n.ErrorLocalization
 import com.richjun.liftupai.global.security.JwtTokenProvider
 import com.richjun.liftupai.global.time.AppTime
-import com.fasterxml.jackson.databind.ObjectMapper
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpEntity
 import org.springframework.http.HttpHeaders
@@ -14,22 +13,18 @@ import org.springframework.http.HttpMethod
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.client.RestTemplate
-import java.util.Base64
 
 @Service
 @Transactional
 class OAuthService(
     private val userRepository: UserRepository,
     private val jwtTokenProvider: JwtTokenProvider,
-    private val objectMapper: ObjectMapper
+    private val appleTokenVerifier: AppleTokenVerifier
 ) {
     private val log = org.slf4j.LoggerFactory.getLogger(OAuthService::class.java)
 
     @Value("\${oauth.google.client-id:NOT_SET}")
     private lateinit var googleClientId: String
-
-    @Value("\${oauth.apple.client-id:NOT_SET}")
-    private lateinit var appleClientId: String
 
     @Value("\${oauth.kakao.rest-api-key:NOT_SET}")
     private lateinit var kakaoRestApiKey: String
@@ -70,7 +65,7 @@ class OAuthService(
     // ==================== APPLE ====================
 
     fun loginWithApple(request: AppleLoginRequest, locale: String? = null): OAuthResponse {
-        val payload = verifyAppleToken(request.identityToken)
+        val payload = appleTokenVerifier.verify(request.identityToken)
         val appleId = payload["sub"] as String
         val email = payload["email"] as? String
         val name = request.fullName ?: email?.substringBefore("@")
@@ -82,29 +77,6 @@ class OAuthService(
             email = email,
             nickname = name
         )
-    }
-
-    private fun verifyAppleToken(identityToken: String): Map<String, Any> {
-        val parts = identityToken.split(".")
-        if (parts.size != 3) {
-            throw IllegalArgumentException("Invalid Apple identity token format")
-        }
-
-        val payloadJson = String(Base64.getUrlDecoder().decode(parts[1]))
-        val claims = objectMapper.readValue(payloadJson, Map::class.java)
-
-        val iss = claims["iss"] as? String
-        if (iss != "https://appleid.apple.com") {
-            throw IllegalArgumentException("Invalid Apple token issuer")
-        }
-
-        val aud = claims["aud"] as? String
-        if (aud != appleClientId && appleClientId != "NOT_SET") {
-            throw IllegalArgumentException("Invalid Apple token audience")
-        }
-
-        @Suppress("UNCHECKED_CAST")
-        return claims as Map<String, Any>
     }
 
     // ==================== KAKAO ====================
