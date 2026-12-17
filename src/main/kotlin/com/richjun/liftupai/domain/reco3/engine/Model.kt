@@ -170,7 +170,7 @@ data class EngineInput(
     val activeSessionId: Long? = null,
     /**
      * 부상·보유 장비 때문에 지금 할 수 없는 종목. 엔진이 스스로 넣는 종목(보충·맨몸 단계 이동·교체·채팅 변형)에서만 뺀다.
-     * 저장된 플랜의 종목은 사용자가 고른 것일 수 있어 빼지 않는다(EquipmentPlanFitService 와 같은 원칙, 12-16 대표 결정 대기).
+     * 저장된 플랜의 종목은 사용자가 고른 것일 수 있어 빼지 않는다(EquipmentPlanFitService 와 같은 원칙). 부상에 부담이 가면 응답의 injury_caution 으로 표시만 한다(12-17 대표 결정).
      */
     val blockedExerciseIds: Set<Long> = emptySet(),
     /** 지금 플랜에서 각 세션에 실제 발행한 Day의 총 세트 수. 연결을 모르는 옛 기록은 비워 둔다. */

@@ -471,7 +471,12 @@ data class ExerciseWithSets(
      */
     @JsonProperty("coach_added_id")
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    val coachAddedId: Long? = null
+    val coachAddedId: Long? = null,
+
+    /** 트레이너가 채팅에서 종목을 바꿨으면 그 자리에 있던 종목 id 들. 앱(2.0.4+)은 목록에서 이 중 하나를 찾아 그 자리에 바꿔 넣는다. */
+    @JsonProperty("coach_replaced_ids")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    val coachReplacedIds: List<Long>? = null
 )
 
 data class SetInfo(

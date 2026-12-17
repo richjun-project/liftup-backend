@@ -36,6 +36,21 @@ class Reco3PlanBridge(
         null
     }
 
+    /**
+     * 화면에 [shownId] 로 나가고 있는 플랜 종목의 원래 id(빈 봉도 무거워 엔진이 바꿔 보여 준 경우). 그런 종목이 아니면 null.
+     * 사용자가 화면에 보이는 종목을 바꾸려 할 때 플랜에는 원래 종목이 들어 있어 "플랜에 없는 종목"으로 거절되던 것을 막는다.
+     */
+    fun planExerciseShownAs(userId: Long, shownId: Long): Long? = try {
+        if (!switch.isV3(userId)) null else facade.load(userId).let { loaded ->
+            loaded.days.firstNotNullOfOrNull { d ->
+                facade.sessionOf(loaded, d.dayNumber).session.exercises.firstOrNull { it.exerciseId == shownId }?.swappedFromExerciseId
+            }
+        }
+    } catch (e: Exception) {
+        log.warn("[RECO3] shown exercise lookup failed user={} exercise={}: {}", userId, shownId, e.toString())
+        null
+    }
+
     /** 대시보드: 오늘 Day 와 Day 별 분·종목 수를 v3 값으로. 같은 플랜이 아니거나(같은 트랜잭션에서 막 바뀜) 실패하면 그대로. */
     fun dashboard(userId: Long, base: PlanDashboardResponse, locale: String?): PlanDashboardResponse = try {
         val loaded = facade.load(userId, locale)

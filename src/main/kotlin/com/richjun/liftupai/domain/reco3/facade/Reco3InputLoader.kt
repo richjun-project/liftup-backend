@@ -84,6 +84,8 @@ class Reco3Loaded(
     val completedSessionCount: Long,
     /** 진행 중 세션을 뺀, 완료 세트가 있는 가장 최근 세션의 시작 시각(UTC) */
     val lastSessionStart: LocalDateTime?,
+    /** 종목 id → 그 종목이 부담을 주는 부상 부위 코드. 저장된 종목은 그대로 두고 화면에 주의 표시만 한다. */
+    val injuryCautions: Map<Long, List<String>> = emptyMap(),
 ) {
     fun day(dayNumber: Int): Reco3DayInfo? = days.firstOrNull { it.dayNumber == dayNumber }
     fun name(exerciseId: Long): String = names[exerciseId] ?: exercises[exerciseId]?.name ?: exerciseId.toString()
@@ -224,6 +226,7 @@ class Reco3InputLoader(
         return Reco3Loaded(
             userId = userId, input = input, zone = zone, locale = locale, ctx = ctx, plan = plan, days = days,
             exercises = exercises, names = names, completedSessionCount = completedSessions, lastSessionStart = lastSessionStart,
+            injuryCautions = injuryCautions(ctx.injuries, exercises.values),
         )
     }
 
@@ -303,6 +306,15 @@ class Reco3InputLoader(
         }.mapTo(mutableSetOf()) { it.id }
     }
 
+    /** [blockedBy] 와 같은 부상 기준을 부위별로 나눠 본다(장비는 보지 않는다). */
+    private fun injuryCautions(injuries: Set<String>, exercises: Collection<Exercise>): Map<Long, List<String>> {
+        val service = injuryFilterService?.takeIf { injuries.isNotEmpty() } ?: return emptyMap()
+        val checks = injuries.map { injuryPart(it) to service.restrictionChecker(setOf(it)) }.sortedBy { it.first }
+        return exercises.mapNotNull { ex ->
+            checks.filter { (_, restricted) -> restricted(ex) }.map { it.first }.distinct().takeIf { it.isNotEmpty() }?.let { ex.id to it }
+        }.toMap()
+    }
+
     private fun activeSessionId(userId: Long): Long? = em.createQuery(
         "select s.id from WorkoutSession s where s.user.id = :uid and s.status = :st order by s.startTime desc, s.id desc",
         java.lang.Long::class.java,
@@ -321,6 +333,9 @@ class Reco3InputLoader(
         const val DISMISSAL_DAYS = 28L
         /** 채팅으로 적어 넣은 세션의 표시(CoachTools.LogWorkoutTool) */
         const val CHAT_LOG_NOTE = "logged by AI PT chat"
+
+        /** 부상 부위 코드(RecoRules.normalizeInjuries 를 거친 값). 허리의 예전 표기(back·lowerback)만 앱이 아는 lower_back 으로 맞춘다. */
+        fun injuryPart(injury: String): String = if (injury == "back" || injury == "lowerback") "lower_back" else injury
 
         fun effortOf(v: Int?): Effort? = when (v) { 1 -> Effort.EASY; 2 -> Effort.OK; 3 -> Effort.HARD; else -> null }
         fun effortCode(e: Effort): Int = when (e) { Effort.EASY -> 1; Effort.OK -> 2; Effort.HARD -> 3 }

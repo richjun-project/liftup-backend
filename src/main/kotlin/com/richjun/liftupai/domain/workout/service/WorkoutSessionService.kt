@@ -64,6 +64,10 @@ class WorkoutSessionService(
 ) {
     private val logger = LoggerFactory.getLogger(this::class.java)
 
+    private companion object {
+        const val MAX_REPLACED_IDS = 10
+    }
+
     // 기존 메서드 (호환성 유지) - 진행 중인 세션이 있으면 반환, 없으면 새로 생성
     fun startWorkout(userId: Long, request: StartWorkoutRequestV2): StartWorkoutResponseV2 {
         val user = userRepository.findById(userId)
@@ -423,7 +427,8 @@ class WorkoutSessionService(
                         )
                     }
                 },
-                coachAddedId = workoutExercise.id.takeIf { workoutExercise.addedBy == WorkoutExercise.ADDED_BY_COACH }
+                coachAddedId = workoutExercise.id.takeIf { workoutExercise.addedBy == WorkoutExercise.ADDED_BY_COACH },
+                coachReplacedIds = workoutExercise.replacedIds().takeIf { it.isNotEmpty() }
             )
         }
 
@@ -447,6 +452,20 @@ class WorkoutSessionService(
             ?.takeIf { it.startTime.isAfter(AppTime.utcNow().minusHours(24)) }
     }
 
+    /** 지금 열려 있는 운동에서 끝낸 세트 수. 열린 운동이 없으면 null */
+    @Transactional(readOnly = true)
+    fun runningDoneSets(userId: Long): Int? {
+        val session = runningSession(userId) ?: return null
+        val rows = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(session.id).map { it.id }
+        return if (rows.isEmpty()) 0 else exerciseSetRepository.findByWorkoutExerciseIdIn(rows).count { it.completed }
+    }
+
+    /** 트레이너가 이 운동에서 마지막으로 바꾼 종목(지금 종목 id to 바꾸기 전 종목 id). 없으면 null */
+    @Transactional(readOnly = true)
+    fun lastCoachSwap(sessionId: Long): Pair<Long, Long>? =
+        workoutExerciseRepository.findBySessionIdOrderByOrderInSession(sessionId).filter { it.replacedIds().isNotEmpty() }
+            .maxByOrNull { it.id }?.let { it.exercise.id to it.replacedIds().last() }
+
     /** 그 운동 세션에 이미 있는 종목인가 */
     @Transactional(readOnly = true)
     fun sessionHasExercise(sessionId: Long, exerciseId: Long): Boolean =
@@ -466,6 +485,39 @@ class WorkoutSessionService(
             exerciseSetRepository.save(ExerciseSet(workoutExercise = row, setNumber = i + 1, weight = weightKg, reps = reps, completed = false))
         }
         logger.info("Coach added exercise {} to session {} ({}x{})", exercise.id, session.id, sets, reps)
+        return row
+    }
+
+    /** 세션의 [fromId] 자리를 채팅에서 바꿀 수 있나 — 없거나, 새 종목이 이미 있거나, 한 세트라도 했으면 아니다(한 기록을 지우지 않는다). */
+    @Transactional(readOnly = true)
+    fun canSwapInSession(sessionId: Long, fromId: Long, toId: Long): Boolean {
+        val rows = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(sessionId)
+        return rows.none { it.exercise.id == toId } && rows.any { it.exercise.id == fromId && untouched(it) }
+    }
+
+    private fun untouched(row: WorkoutExercise): Boolean = exerciseSetRepository.findByWorkoutExerciseId(row.id).none { it.completed }
+
+    /**
+     * 진행 중인 운동에서 아직 안 한 [fromId] 를 [to] 로 바꾼다(트레이너 채팅). 앱이 번호(coach_added_id)로 한 번씩만 합치므로
+     * 행을 고치지 않고 새로 만든다. 두 번 이어 바꿔도 앱 목록의 처음 종목을 찾을 수 있게 거쳐 온 id 를 모두 남긴다.
+     */
+    @Transactional
+    fun swapCoachExercise(session: WorkoutSession, fromId: Long, to: Exercise, sets: Int, reps: Int, weightKg: Double): WorkoutExercise? {
+        if (!canSwapInSession(session.id, fromId, to.id)) return null
+        val old = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(session.id).first { it.exercise.id == fromId && untouched(it) }
+        val replaced = (old.replacedIds() + fromId).distinct().takeLast(MAX_REPLACED_IDS).joinToString(",")
+        exerciseSetRepository.deleteAll(exerciseSetRepository.findByWorkoutExerciseId(old.id))
+        workoutExerciseRepository.delete(old)
+        val row = workoutExerciseRepository.save(
+            WorkoutExercise(
+                session = session, exercise = to, orderInSession = old.orderInSession,
+                addedBy = WorkoutExercise.ADDED_BY_COACH, replacedExerciseIds = replaced,
+            )
+        )
+        repeat(sets) { i ->
+            exerciseSetRepository.save(ExerciseSet(workoutExercise = row, setNumber = i + 1, weight = weightKg, reps = reps, completed = false))
+        }
+        logger.info("Coach swapped exercise {} -> {} in session {} ({}x{})", fromId, to.id, session.id, sets, reps)
         return row
     }
 

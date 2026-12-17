@@ -83,6 +83,7 @@ class Reco3DayAssembler {
             tempo = rx.tempo,
             swap = rx.swap?.let { Reco3SwapDto(it.exerciseId, it.slug, it.direction.name) },
             swappedFromExerciseId = rx.swappedFromExerciseId,
+            injuryCaution = l.injuryCautions[rx.exerciseId].orEmpty(),
         )
     }
 
@@ -116,6 +117,7 @@ class Reco3DayAssembler {
             tempo = rx.tempo,
             swap = rx.swap?.let { Reco3SwapDto(it.exerciseId, it.slug, it.direction.name) },
             swappedFromExerciseId = rx.swappedFromExerciseId,
+            injuryCaution = r.loaded.injuryCautions[rx.exerciseId].orEmpty(),
         )
     }
 

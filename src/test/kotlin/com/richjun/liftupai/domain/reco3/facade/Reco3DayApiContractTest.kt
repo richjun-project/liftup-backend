@@ -28,12 +28,12 @@ class Reco3DayApiContractTest : Reco3TestSupport() {
         "exercise_id", "exercise_name", "category", "equipment", "image_url", "video_url", "sets", "min_reps", "max_reps", "target_reps",
         "rep_lo", "rep_hi", "target_seconds", "rest_seconds", "is_compound", "target_rpe", "suggested_weight", "load_unit", "load_steps",
         "step_down_kg", "step_up_kg", "warmup_sets", "reason", "ask_first_set", "adjust", "confidence", "prescription_id", "catch_up",
-        "notes", "substitutes", "target_muscles",
+        "notes", "substitutes", "target_muscles", "injury_caution",
     )
     private val rxKeys = listOf(
         "exercise_id", "exercise_name", "sets", "min_reps", "max_reps", "target_reps", "rep_lo", "rep_hi", "target_seconds", "rest_seconds",
         "suggested_weight", "load_unit", "load_steps", "step_down_kg", "step_up_kg", "warmup_sets", "reason", "ask_first_set", "adjust",
-        "confidence", "prescription_id", "catch_up",
+        "confidence", "prescription_id", "catch_up", "injury_caution",
     )
     private val strengthKeys = listOf("exercise_id", "exercise_name", "load_kg", "reps", "load_unit", "source", "last_performed_at", "is_outlier")
 

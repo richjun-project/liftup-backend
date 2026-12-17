@@ -81,7 +81,7 @@ class Reco3JourneySafetyTest {
         val ids = setOf(Kit.id(squat), Kit.id("barbell-deadlift"))
         val plan = Kit.plan(Kit.day(1, "하체", "LOWER", squat), Kit.day(2, "상체", "UPPER", bench))
         val input = Kit.input(today, plan = plan).copy(blockedExerciseIds = ids)
-        // 저장된 Day 의 종목은 사용자가 고른 것 — 빼지 않는다(12-16 대표 결정 대기).
+        // 저장된 Day 의 종목은 사용자가 고른 것 — 빼지 않는다(12-17 대표 결정).
         assertEquals(listOf(Kit.id(squat)), Reco3.session(input, 1).exercises.map { it.exerciseId })
         val other = Reco3.session(input, 2, swaps = mapOf(Kit.id(bench) to Kit.id(squat)))
         assertFalse(other.exercises.any { it.exerciseId in ids })

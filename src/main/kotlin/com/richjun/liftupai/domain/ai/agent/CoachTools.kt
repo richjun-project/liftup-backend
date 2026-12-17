@@ -10,6 +10,7 @@ import com.richjun.liftupai.domain.stats.service.StatsService
 import com.richjun.liftupai.domain.user.dto.ProfileUpdateRequest
 import com.richjun.liftupai.domain.user.service.UserService
 import com.richjun.liftupai.domain.workout.entity.SessionStatus
+import com.richjun.liftupai.domain.workout.entity.WorkoutSession
 import com.richjun.liftupai.domain.workout.repository.ExerciseRepository
 import com.richjun.liftupai.domain.workout.repository.ExerciseSetRepository
 import com.richjun.liftupai.domain.workout.repository.WorkoutExerciseRepository
@@ -229,8 +230,9 @@ class RecentWorkoutsTool(
     override val mutating = false
     override fun declaration() = mapOf(
         "name" to name,
-        "description" to "The user's recent finished workout sessions with every exercise and the sets they actually completed (weight x reps). " +
-            "Use for questions about what they did, how a session went, consistency, or before giving feedback on their training.",
+        "description" to "The user's recent workout sessions with every exercise and the sets they actually completed (weight x reps). " +
+            "Includes the workout running now and workouts left without pressing finish — see each session's status. " +
+            "Use for questions about what they did, how a session went, consistency, 'my record disappeared', or before giving feedback on their training.",
         "parameters" to obj(mapOf(
             "days" to prop("INTEGER", "How many days back to look (1-90). Default 14."),
             "limit" to prop("INTEGER", "Max sessions to return (1-10). Default 6."),
@@ -240,26 +242,38 @@ class RecentWorkoutsTool(
     override fun run(ctx: CoachToolContext, args: JsonNode): Map<String, Any?> {
         val days = args.intArg("days", 14, 1..90)
         val limit = args.intArg("limit", 6, 1..10)
-        val sessions = sessionRepository.findByUserAndStartTimeAfter(ctx.user, AppTime.utcNow().minusDays(days.toLong()))
-            .filter { it.status == SessionStatus.COMPLETED }
+        // 끝내기를 안 누른 운동도 한 세트라도 했으면 보여 준다. 완료한 것만 보던 때는 10세트를 하고 새로 시작하게 된 사람이 "기록이 사라졌다"고
+        // 하자 저장된 기록을 두고 "기록이 없다, 완료 버튼을 안 누른 것 같다"고 답했다(2026-12-17 유료 사용자 524)
+        val candidates = sessionRepository.findByUserAndStartTimeAfter(ctx.user, AppTime.utcNow().minusDays(days.toLong()))
+            .filter { it.status == SessionStatus.COMPLETED || it.status == SessionStatus.ABANDONED || it.status == SessionStatus.IN_PROGRESS }
             .sortedByDescending { it.startTime }
-            .take(limit)
-        if (sessions.isEmpty()) return mapOf("ok" to true, "days" to days, "sessions" to emptyList<Any>(), "note" to "no finished workouts in this period")
-        val exercises = workoutExerciseRepository.findBySessionIdInWithExercise(sessions.map { it.id })
-        val sets = setRepository.findByWorkoutExerciseIdIn(exercises.map { it.id }).groupBy { it.workoutExercise.id }
-        val names = localization.translationMap(exercises.map { it.exercise }.distinctBy { it.id }, ctx.locale)
+            .take(limit * 3)
+        val exercises = if (candidates.isEmpty()) emptyList() else workoutExerciseRepository.findBySessionIdInWithExercise(candidates.map { it.id })
+        val sets = if (exercises.isEmpty()) emptyMap() else setRepository.findByWorkoutExerciseIdIn(exercises.map { it.id }).groupBy { it.workoutExercise.id }
         val bySession = exercises.groupBy { it.session.id }
-        return mapOf(
+        fun doneSets(s: WorkoutSession) = bySession[s.id].orEmpty().flatMap { sets[it.id].orEmpty() }.filter { it.completed }
+        val sessions = candidates.filter { it.status == SessionStatus.COMPLETED || doneSets(it).isNotEmpty() }.take(limit)
+        if (sessions.isEmpty()) return mapOf("ok" to true, "days" to days, "sessions" to emptyList<Any>(), "note" to "no workouts in this period")
+        val names = localization.translationMap(exercises.map { it.exercise }.distinctBy { it.id }, ctx.locale)
+        val unfinished = sessions.any { it.status == SessionStatus.ABANDONED }
+        return listOfNotNull(
             "ok" to true,
             "days" to days,
             "unit" to "kg",
+            if (unfinished) "note" to "Sets of a session left unfinished ARE saved and are used for their next weights. If they say a record disappeared, check these first and " +
+                "tell them exactly which sets are saved. The screen starts empty when a new workout is started over a running one. Never say nothing was recorded." else null,
             "sessions" to sessions.map { s ->
                 val date = AppTime.toUserLocalDate(s.startTime, ctx.zoneId)
                 mapOf(
                     "date" to dayLabel(date, ctx.locale),
+                    "status" to when (s.status) {
+                        SessionStatus.COMPLETED -> "finished"
+                        SessionStatus.IN_PROGRESS -> "running now"
+                        else -> "left unfinished (sets are saved)"
+                    },
                     "days_ago" to java.time.temporal.ChronoUnit.DAYS.between(date, AppTime.toUserLocalDate(AppTime.utcNow(), ctx.zoneId)),
                     "minutes" to s.duration,
-                    "total_volume_kg" to s.totalVolume?.roundToInt(),
+                    "total_volume_kg" to (s.totalVolume ?: doneSets(s).takeIf { s.status != SessionStatus.COMPLETED }?.sumOf { it.weight * it.reps })?.roundToInt(),
                     "exercises" to bySession[s.id].orEmpty().sortedBy { it.orderInSession }.mapNotNull { we ->
                         val done = sets[we.id].orEmpty().filter { it.completed }.sortedBy { it.setNumber }
                         if (done.isEmpty()) return@mapNotNull null
@@ -270,7 +284,7 @@ class RecentWorkoutsTool(
                     },
                 )
             },
-        )
+        ).toMap()
     }
 }
 
@@ -345,6 +359,8 @@ class TodayWorkoutTool(
     private val reco3Facade: com.richjun.liftupai.domain.reco3.facade.Reco3Facade? = null,
     /** 오늘(현지) 이미 끝낸 운동이 있으면 아래 Day 는 '다음 운동'이라고 알린다(12-14 524 "DAY2は明日でしょ") */
     private val sessionRepository: WorkoutSessionRepository? = null,
+    /** 지금 하고 있는 운동이 있으면 알린다 — 새로 시작하라고 하지 않게 */
+    private val workoutSessionService: com.richjun.liftupai.domain.workout.service.WorkoutSessionService? = null,
 ) : CoachTool {
     override val name = "get_today_workout"
     override val mutating = false
@@ -353,12 +369,19 @@ class TodayWorkoutTool(
         "description" to "Today's session from the user's active plan: each exercise with sets, rep range, suggested weight and rest. " +
             "Bodyweight exercises also carry harder_variant / easier_variant (the next step of the progression they can do with their equipment). " +
             "Use when they ask what to do today or want changes to today's session. " +
-            "If already_trained_today is true they finished a workout today and this is their NEXT session, for their next training day.",
+            "If already_trained_today is true they finished a workout today and this is their NEXT session, for their next training day. " +
+            "If workout_running_now is present they are in the middle of a workout.",
         "parameters" to obj(emptyMap()),
     )
 
     /** 오늘(현지) 이미 끝낸 운동 — 플랜 Day 는 끝나는 순간 다음으로 넘어가 '오늘 운동'이 사실은 다음 운동이 된다 */
     private fun withTrainedToday(ctx: CoachToolContext, result: Map<String, Any?>): Map<String, Any?> {
+        workoutSessionService?.runningDoneSets(ctx.user.id)?.let { done ->
+            return result + mapOf(
+                "workout_running_now" to mapOf("sets_done" to done),
+                "note" to "They are in the middle of a workout. To go on they open Home → Continue; starting a workout again would begin a new empty one, so never tell them to start it.",
+            )
+        }
         val repo = sessionRepository ?: return result
         val done = runCatching { com.richjun.liftupai.domain.ai.service.TrainedToday.latest(repo, ctx.user, ctx.zoneId) }
             .onFailure { LoggerFactory.getLogger(javaClass).warn("[AI-AGENT] trained-today check failed user={}: {}", ctx.user.id, it.message) }
@@ -628,7 +651,15 @@ class SwapExerciseTool(
     private val userPlanService: UserPlanService,
     private val exerciseRepository: ExerciseRepository,
     private val localization: ExerciseCatalogLocalizationService,
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private val workoutSessionService: com.richjun.liftupai.domain.workout.service.WorkoutSessionService? = null,
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private val reco3Switch: com.richjun.liftupai.domain.reco3.facade.Reco3Switch? = null,
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private val reco3Facade: com.richjun.liftupai.domain.reco3.facade.Reco3Facade? = null,
 ) : CoachTool {
+    private val log = LoggerFactory.getLogger(javaClass)
+
     override val name = "swap_exercise_in_plan"
     override val mutating = true
     override fun declaration() = mapOf(
@@ -656,26 +687,64 @@ class SwapExerciseTool(
                 userPlanService.getDayWorkout(ctx.user.id, plan.currentDay, locale = ctx.locale).exercises.map { it.exerciseId }.toSet()
             }.orEmpty()
         } catch (e: Exception) { emptySet() }
+        // 모델이 보는 id 는 화면의 종목이다 — 플랜에는 원래 종목이 들어 있거나(엔진이 바꿔 보여 줌), 하던 운동에만 있을 수 있다
+        val planFrom = userPlanService.planExerciseFor(ctx.user.id, from)
+        val running = workoutSessionService?.runningSession(ctx.user.id)?.takeIf { workoutSessionService.sessionHasExercise(it.id, from) }
+        if (planFrom == null && running != null) {
+            val target = exercises[to] ?: return mapOf("ok" to false, "error" to "unknown_exercise", "detail" to "no such to_exercise_id; use one from search_exercises")
+            userPlanService.additionRefusal(ctx.user.id, target)?.let { return mapOf("ok" to false, "error" to "refused", "detail" to it) }
+            val swapped = swapRunning(ctx, running, from, target, nameOf(from), nameOf(to))
+            return mapOf("ok" to (swapped["running_workout_changed"] == true), "changed" to (swapped["running_workout_changed"] == true),
+                "plan_changed" to false, "from" to nameOf(from), "to" to nameOf(to)) + swapped
+        }
         // 거절될 교체는 서비스에 넘기기 전에 거른다 — 트랜잭션 메서드가 던지면 잡아도 채팅 전체가 500(2026-11-23 운영)
-        userPlanService.substitutionRefusal(ctx.user.id, from, to)?.let { refusal ->
+        userPlanService.substitutionRefusal(ctx.user.id, planFrom ?: from, to)?.let { refusal ->
             return if (refusal.noActivePlan) mapOf("ok" to false, "error" to "no_active_plan")
             else mapOf("ok" to false, "error" to "refused", "detail" to refusal.reason)
         }
         val before = todayIds()
         return try {
-            val replaced = userPlanService.substituteExerciseInActivePlan(ctx.user.id, from, to)
+            val replaced = userPlanService.substituteExerciseInActivePlan(ctx.user.id, planFrom ?: from, to)
             val after = todayIds()
             val todayChanged = from in before && from !in after && to in after
             buildMap {
                 put("ok", true); put("changed", true); put("replaced_rows", replaced)
                 put("from", nameOf(from)); put("to", nameOf(to)); put("today_session_changed", todayChanged)
                 if (from in before && !todayChanged) put("note", "today's session already had ${nameOf(to)}, so today's session was left as is; other days were changed")
+                put("to_revert", "If they want the old exercise back, call undo_last_coach_change. Swapping back would also change days that already had ${nameOf(to)}.")
+                exercises[to]?.takeIf { running != null }?.let { putAll(swapRunning(ctx, running!!, from, it, nameOf(from), nameOf(to))) }
             }
         } catch (e: com.richjun.liftupai.global.exception.BadRequestException) {
             mapOf("ok" to false, "error" to "refused", "detail" to e.message)
         } catch (e: com.richjun.liftupai.global.exception.ResourceNotFoundException) {
             mapOf("ok" to false, "error" to "no_active_plan")
         }
+    }
+
+    /**
+     * 플랜과 별개로, 지금 하고 있는 운동의 그 자리도 바꾼다. 앱은 휴대폰에 저장한 목록으로 이어가므로 플랜만 바꾸면 화면엔 예전 종목이 남는다.
+     * 2026-12-17 유료 사용자(524)는 "바꿨다"는 답을 듣고 돌아갔다가 예전 종목을 보고, 직접 바꾸려다 막혀 새로 시작했고 10세트가 화면에서 사라졌다.
+     */
+    internal fun swapRunning(
+        ctx: CoachToolContext, session: WorkoutSession, from: Long,
+        to: com.richjun.liftupai.domain.workout.entity.Exercise, fromName: String, toName: String,
+    ): Map<String, Any?> {
+        val service = workoutSessionService ?: return emptyMap()
+        if (!service.canSwapInSession(session.id, from, to.id)) {
+            return mapOf("running_workout_changed" to false,
+                "running_note" to "The workout running now keeps $fromName: they already did a set of it, or $toName is already in this workout.")
+        }
+        if (!com.richjun.liftupai.domain.ai.dto.ToolUseCompat.continuesRunningWorkout(ctx.appVersion)) {
+            return mapOf("running_workout_changed" to false,
+                "running_note" to "IMPORTANT: a workout is running and this app version still shows $fromName on the workout screen. Say so in one short sentence: go back with Home → Continue " +
+                    "(not a new start), tap the swap icon on $fromName and choose \"$toName\".")
+        }
+        // 화면이 종목을 받은 뒤 채우는 처방(GET /reco/exercises/{id}/rx)과 같은 엔진 값 — 말한 숫자와 화면이 어긋나지 않게
+        val rx = if (reco3Switch?.isV3(ctx.user.id) == true) runCatching { reco3Facade?.exercise(ctx.user.id, to.id, ctx.locale, record = false)?.rx }
+            .onFailure { log.warn("[AI-AGENT] rx for swapped exercise failed user={} exercise={}: {}", ctx.user.id, to.id, it.toString()) }.getOrNull() else null
+        val swapped = service.swapCoachExercise(session, from, to, rx?.sets ?: 3, rx?.targetSeconds ?: rx?.targetReps ?: 10, rx?.loadKg ?: 0.0) != null
+        return mapOf("running_workout_changed" to swapped,
+            "running_note" to if (swapped) "The workout screen shows $toName in the same place when they go back (Home → Continue)." else "The workout running now keeps $fromName.")
     }
 }
 
@@ -1360,6 +1429,11 @@ class LogWorkoutTool(
 class UndoCoachChangeTool(
     private val coachActionService: CoachActionService,
     private val coachActionRepository: CoachActionRepository,
+    private val swapTool: SwapExerciseTool,
+    private val workoutSessionService: com.richjun.liftupai.domain.workout.service.WorkoutSessionService,
+    private val userPlanService: UserPlanService,
+    private val exerciseRepository: ExerciseRepository,
+    private val localization: ExerciseCatalogLocalizationService,
 ) : CoachTool {
     override val name = "undo_last_coach_change"
     override val mutating = true
@@ -1376,6 +1450,18 @@ class UndoCoachChangeTool(
             ?: return mapOf("ok" to false, "error" to "nothing_to_undo", "detail" to "You have not changed anything for them yet.")
         val r = coachActionService.undo(ctx.user.id, latest.id, ctx.locale)
             ?: return mapOf("ok" to false, "error" to "nothing_to_undo")
-        return mapOf("ok" to r.ok, "changed" to r.ok, "undone" to latest.summary, "code" to r.code, "message" to r.message)
+        val base = mapOf("ok" to r.ok, "changed" to r.ok, "undone" to latest.summary, "code" to r.code, "message" to r.message)
+        return if (r.ok && latest.tool == "swap_exercise_in_plan") base + restoreRunning(ctx) else base
+    }
+
+    /** 교체를 되돌리면 하던 운동의 그 자리도 원래 종목으로 — 플랜만 돌아오고 화면엔 바꾼 종목이 남지 않게 */
+    private fun restoreRunning(ctx: CoachToolContext): Map<String, Any?> {
+        val session = workoutSessionService.runningSession(ctx.user.id) ?: return emptyMap()
+        val (now, original) = workoutSessionService.lastCoachSwap(session.id) ?: return emptyMap()
+        if (userPlanService.planExerciseFor(ctx.user.id, original) == null) return emptyMap()
+        val exercises = exerciseRepository.findAllById(listOf(now, original)).associateBy { it.id }
+        val names = localization.translationMap(exercises.values, ctx.locale)
+        fun nameOf(id: Long) = exercises[id]?.let { localization.displayName(it, ctx.locale, names) } ?: "#$id"
+        return exercises[original]?.let { swapTool.swapRunning(ctx, session, now, it, nameOf(now), nameOf(original)) }.orEmpty()
     }
 }

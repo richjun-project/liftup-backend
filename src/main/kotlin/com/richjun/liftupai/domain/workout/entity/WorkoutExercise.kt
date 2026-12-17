@@ -45,7 +45,13 @@ data class WorkoutExercise(
     /** 누가 넣었나 — 트레이너가 채팅에서 진행 중인 운동에 넣은 종목만 [ADDED_BY_COACH], 나머지는 null */
     @Column(name = "added_by", length = 16)
     var addedBy: String? = null,
+
+    /** 트레이너가 채팅에서 바꾼 종목이면 이 자리에 있던 종목 id 들(쉼표로 이음, 처음 것부터). 아니면 null */
+    @Column(name = "replaced_exercise_ids", length = 255)
+    var replacedExerciseIds: String? = null,
 ) {
+    fun replacedIds(): List<Long> = replacedExerciseIds.orEmpty().split(',').mapNotNull { it.trim().toLongOrNull() }
+
     companion object {
         const val ADDED_BY_COACH = "COACH"
     }

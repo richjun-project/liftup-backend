@@ -12,6 +12,7 @@ import com.richjun.liftupai.domain.reco3.engine.Level
 import com.richjun.liftupai.domain.reco3.engine.LoadUnit
 import com.richjun.liftupai.domain.reco3.engine.Progression
 import com.richjun.liftupai.domain.reco3.engine.RECO3_ENGINE_VERSION
+import com.richjun.liftupai.domain.user.service.OnboardingInjuryGuard
 import com.richjun.liftupai.domain.reco3.engine.Role
 import com.richjun.liftupai.domain.reco3.engine.Rules
 import com.richjun.liftupai.domain.reco3.engine.Sex
@@ -43,6 +44,7 @@ import kotlin.math.abs
 class Reco3JourneyTest : Reco3TestSupport() {
     @Autowired private lateinit var facade: Reco3Facade
     @Autowired private lateinit var tools: CoachToolbox
+    @Autowired private lateinit var onboardingInjuryGuard: OnboardingInjuryGuard
     private var now = LocalDateTime.of(2026, 3, 2, 0, 0)
     private lateinit var user: User
     private val zone = ZoneId.of("Asia/Seoul")
@@ -135,7 +137,7 @@ class Reco3JourneyTest : Reco3TestSupport() {
         val ev = Evidence(input)
         val p = input.profile
         assertEquals(day.moves.map { it.id }, result.session.exercises.map { it.exerciseId })
-        // 저장된 Day 의 종목은 사용자가 고른 것이라 제한 검사에서 뺀다(12-16 대표 결정 대기). 엔진이 넣은 보충·교체만 본다.
+        // 저장된 Day 의 종목은 사용자가 고른 것이라 제한 검사에서 뺀다(빼지 않고 injury_caution 으로 표시만, 12-17 대표 결정). 엔진이 넣은 보충·교체만 본다.
         val saved = input.plan?.days?.firstOrNull { it.dayNumber == n }?.exercises?.map { it.exerciseId }.orEmpty().toSet()
         for ((i, e) in day.moves.withIndex()) {
             val x = result.session.exercises[i]
@@ -368,6 +370,20 @@ class Reco3JourneyTest : Reco3TestSupport() {
     }
 
     @Test
+    fun `a move the engine swapped in can itself be replaced from the screen`() {
+        onboard("j-woman-swap", sex = "female", weight = 51.0, level = "novice")
+        dumbbellBench()
+        createPlan(listOf(bench(), curl()))
+        val shown = today().moves.first()
+        assertEquals(bench().id, shown["swapped_from_exercise_id"].asLong())
+        // 화면엔 바뀐 종목이 보이는데 플랜엔 벤치프레스가 들어 있다 — 예전엔 "플랜에 없는 종목"이라며 400
+        val r = postJson("/api/v2/programs/enrollment/override", """{"original_exercise_id":${shown.id},"substitute_exercise_id":${pushup().id}}""")
+        assertEquals(200, r.status, r.contentAsString.take(300))
+        val ids = today().moves.map { it.id }
+        assertTrue(pushup().id in ids && shown.id !in ids && bench().id !in ids, "$ids")
+    }
+
+    @Test
     fun `14 year old strength trainee always gets at least eight compound reps`() {
         onboard("j-14", age = 14, weight = 47.0, level = "intermediate", goal = "strength")
         createPlan(listOf(dumbbellBench(), goblet()))
@@ -393,12 +409,28 @@ class Reco3JourneyTest : Reco3TestSupport() {
     }
 
     @Test
-    // 저장된 플랜에서 부상·장비로 종목을 빼는 것은 대표 결정 대기(12-16). 지금은 사용자가 고른 종목을 그대로 둔다.
-    fun `a later knee injury keeps the exercises the user saved`() {
+    // 대표 결정(12-17): 저장된 종목은 빼지 않고, 어느 부상에 부담이 가는지 표시만 한다 — 할지 말지는 사용자가 정한다.
+    fun `a later knee injury keeps the exercises the user saved and only marks them`() {
         onboard("j-knee")
         createPlan(listOf(squat(), bench(), curl()))
-        ok(putJson("/api/users/profile", """{"injuries":["knee:severe"]}"""))
-        assertTrue(today().moves.any { it.id == squat().id })
+        assertTrue(today().moves.all { it["injury_caution"].isArray && it["injury_caution"].isEmpty }, "부상이 없으면 표시도 없다")
+        val before = today().moves.associate { it.id to listOf(it["sets"], it["target_reps"], it["suggested_weight"]) }
+        ok(putJson("/api/users/profile", """{"injuries":["knee:severe","shoulder"]}"""))
+        val moves = today().moves
+        assertEquals(before, moves.associate { it.id to listOf(it["sets"], it["target_reps"], it["suggested_weight"]) }, "표시가 처방을 바꾸지 않는다")
+        fun caution(node: JsonNode) = node["injury_caution"].map { it.asText() }
+        assertEquals(listOf("knee"), caution(moves.single { it.id == squat().id }))
+        assertEquals(listOf("shoulder"), caution(moves.single { it.id == bench().id }))
+        assertEquals(emptyList<String>(), caution(moves.single { it.id == curl().id }))
+        assertEquals(listOf("knee"), caution(ok(rxApi(squat().id))), "종목 하나를 물어도 같다")
+        // 온보딩 직후 10분은 앱이 보내는 빈 부상 목록을 무시한다(OnboardingInjuryGuard) — 그 뒤에 지운 경우를 본다
+        onboardingInjuryGuard.clock = { System.currentTimeMillis() + OnboardingInjuryGuard.WINDOW_MS + 1 }
+        try {
+            ok(putJson("/api/users/profile", """{"injuries":[]}"""))
+        } finally {
+            onboardingInjuryGuard.clock = System::currentTimeMillis
+        }
+        assertTrue(today().moves.all { it["injury_caution"].isEmpty }, "부상을 지우면 표시도 사라진다")
     }
 
     @Test

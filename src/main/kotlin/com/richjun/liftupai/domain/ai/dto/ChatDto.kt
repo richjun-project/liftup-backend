@@ -39,6 +39,7 @@ object ToolUseCompat {
     private const val ADD_EXERCISE_TOOL = "add_exercise_to_workout"
     private val FIRST_AWARE = listOf(1, 1, 42)
     private val ADD_TO_RUNNING_AWARE = listOf(2, 0, 3)
+    private val SWAP_IN_RUNNING_AWARE = listOf(2, 0, 4)
 
     /**
      * 플랜을 바꾸는 새 도구 → 그 이름을 직접 처리하는 첫 앱 버전(null = 아직 없음 — 모든 앱에 갱신 신호를 덧붙인다).
@@ -70,6 +71,12 @@ object ToolUseCompat {
      * 서버에 넣어도 화면에 안 나온다 — 넣었다고 말하면 거짓이 된다.
      */
     fun showsCoachAddedExercise(appVersion: String?): Boolean = knows(appVersion, ADD_TO_RUNNING_AWARE)
+
+    /**
+     * 하던 운동을 채팅과 이어 주는 앱인가(2.0.4+): 채팅에서 바꾼 종목이 운동 화면에도 바뀌고, '오늘 운동 시작'이 하던 운동을 이어서 연다.
+     * 그 전 앱에서는 화면의 종목이 그대로 남고, 그 버튼이 하던 운동을 버리고 새로 시작한다(2026-12-17 유료 사용자 524).
+     */
+    fun continuesRunningWorkout(appVersion: String?): Boolean = knows(appVersion, SWAP_IN_RUNNING_AWARE)
 
     private fun knows(appVersion: String?, firstAware: List<Int>?): Boolean {
         if (firstAware == null) return false

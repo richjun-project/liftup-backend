@@ -88,6 +88,8 @@ data class Reco3DayExercise(
     val swap: Reco3SwapDto? = null,
     /** 빈 봉도 무거워 이 종목으로 바꿨으면 원래 플랜 종목 id. */
     val swappedFromExerciseId: Long? = null,
+    /** 이 종목이 부담을 주는 사용자의 부상 부위 코드(knee·lower_back …). 종목은 빼지 않고 앱이 '무릎 주의'로 표시만 한다. 없으면 []. */
+    val injuryCaution: List<String> = emptyList(),
 )
 
 /** GET /api/v2/reco/exercises/{id}/rx */
@@ -125,6 +127,8 @@ data class Reco3ExerciseRxResponse(
     val swap: Reco3SwapDto? = null,
     /** 빈 봉도 무거워 이 종목으로 바꿨으면 원래 플랜 종목 id. */
     val swappedFromExerciseId: Long? = null,
+    /** 이 종목이 부담을 주는 사용자의 부상 부위 코드(knee·lower_back …). 종목은 빼지 않고 앱이 '무릎 주의'로 표시만 한다. 없으면 []. */
+    val injuryCaution: List<String> = emptyList(),
 )
 
 /** GET /api/v2/reco/strength 의 한 줄 */

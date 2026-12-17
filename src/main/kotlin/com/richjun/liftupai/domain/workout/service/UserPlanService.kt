@@ -624,7 +624,32 @@ class UserPlanService(
         if (getActivePlan(userId) == null) return SubstitutionRefusal(true, "No active plan found")
         val substitute = exerciseRepository.findById(substituteExerciseId).orElse(null)
             ?: return SubstitutionRefusal(false, "Substitute exercise not found: $substituteExerciseId")
-        return substituteRefusalReason(substitute, trainingContext.resolve(userId))?.let { SubstitutionRefusal(false, it) }
+        substituteRefusalReason(substitute, trainingContext.resolve(userId))?.let { return SubstitutionRefusal(false, it) }
+        val withOriginal = planExerciseIdsByDay(userId).filter { originalExerciseId in it }
+        return when {
+            withOriginal.isEmpty() -> SubstitutionRefusal(false, "Exercise $originalExerciseId is not part of the active plan")
+            withOriginal.all { substituteExerciseId in it } ->
+                SubstitutionRefusal(false, "Substitute exercise $substituteExerciseId is already in every day that contains exercise $originalExerciseId")
+            else -> null
+        }
+    }
+
+    /** 활성 플랜의 날마다 들어 있는 종목 id. 플랜이 없으면 빈 목록 */
+    private fun planExerciseIdsByDay(userId: Long): List<Set<Long>> {
+        val plan = getActivePlan(userId) ?: return emptyList()
+        return userPlanDayRepository.findByPlanIdOrderByDayNumber(plan.id)
+            .map { d -> userPlanDayExerciseRepository.findByPlanDayIdOrderByOrderInDay(d.id).mapTo(mutableSetOf()) { it.exercise.id } }
+    }
+
+    /**
+     * 화면에 보이는 종목 [shownId] 가 활성 플랜의 어느 종목인가 — 플랜에 그대로 있으면 자기 자신, 엔진이 바꿔 보여 준 종목이면 원래 종목,
+     * 플랜과 상관없으면 null(채팅에서 이미 다른 종목으로 바뀌었거나, 그날만 직접 더한 종목).
+     */
+    @Transactional(readOnly = true)
+    fun planExerciseFor(userId: Long, shownId: Long): Long? {
+        val ids = planExerciseIdsByDay(userId).flatten().toSet()
+        if (shownId in ids) return shownId
+        return reco3Bridge?.planExerciseShownAs(userId, shownId)?.takeIf { it in ids }
     }
 
     private fun substituteRefusalReason(substitute: Exercise, ctx: UserTrainingContextResolver.Context): String? = when {

@@ -41,11 +41,19 @@ class ProgramService(
     /** 추천 v3 사용자에게만 대체 후보마다 처방(무게·횟수·세트)을 붙인다. 없거나 v2 면 지금 그대로 */
     private val reco3Switch: com.richjun.liftupai.domain.reco3.facade.Reco3Switch? = null,
     private val reco3Facade: com.richjun.liftupai.domain.reco3.facade.Reco3Facade? = null,
+    /** 하던 운동에만 있는 종목의 교체를 알아본다. 없으면 플랜만 본다(단위 테스트) */
+    private val workoutSessionRepository: WorkoutSessionRepository? = null,
+    private val workoutExerciseRepository: WorkoutExerciseRepository? = null,
 ) {
     private val log = org.slf4j.LoggerFactory.getLogger(ProgramService::class.java)
 
     private companion object {
         const val MAX_SUBSTITUTES = 10
+    }
+
+    private fun isInRunningWorkout(user: com.richjun.liftupai.domain.auth.entity.User, exerciseId: Long): Boolean {
+        val session = workoutSessionRepository?.findFirstByUserAndStatusOrderByStartTimeDesc(user, SessionStatus.IN_PROGRESS)?.orElse(null) ?: return false
+        return workoutExerciseRepository?.findBySessionIdOrderByOrderInSession(session.id).orEmpty().any { it.exercise.id == exerciseId }
     }
 
     @org.springframework.beans.factory.annotation.Value("\${app.exercise-media.base-url:https://liftup-cdn.com}")
@@ -467,10 +475,20 @@ class ProgramService(
             user, EnrollmentStatus.ACTIVE
         )
         if (enrollment == null) {
+            val planExerciseId = userPlanService.planExerciseFor(userId, request.originalExerciseId)
+            // 하던 운동에만 있는 종목(채팅에서 플랜이 먼저 바뀌었거나 그날만 더한 종목)이면 플랜은 그대로 두고 화면만 바꾸게 한다.
+            // 2026-12-17 유료 사용자(524): 채팅으로 바꾼 종목이 운동 화면엔 예전 그대로 남았고, 화면에서 바꾸려 하면 3번 모두 400 이었다.
+            if (planExerciseId == null && isInRunningWorkout(user, request.originalExerciseId)) {
+                val substitute = exerciseRepository.findById(request.substituteExerciseId)
+                    .orElseThrow { BadRequestException("Substitute exercise not found: ${request.substituteExerciseId}") }
+                userPlanService.additionRefusal(userId, substitute)?.let { throw BadRequestException(it) }
+                log.info("Session-only substitution for user {} ({} -> {}), plan unchanged", userId, request.originalExerciseId, request.substituteExerciseId)
+                return
+            }
             // 플랜 사용자 경로 — 활성 플랜이 없으면 여기서 ResourceNotFoundException 이 난다
             val replaced = userPlanService.substituteExerciseInActivePlan(
                 userId = userId,
-                originalExerciseId = request.originalExerciseId,
+                originalExerciseId = planExerciseId ?: request.originalExerciseId,
                 substituteExerciseId = request.substituteExerciseId
             )
             log.info("Applied plan-level substitution for user {} ({} rows)", userId, replaced)

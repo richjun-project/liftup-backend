@@ -45,6 +45,9 @@ class CoachAgentService(
     /** 추천 v3 사용자에게만 v3 도구(explain_recommendation·set_working_weight)와 규칙 한 줄을 보여 준다 */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private val reco3Switch: com.richjun.liftupai.domain.reco3.facade.Reco3Switch? = null,
+    /** 운동 중에는 하던 운동을 버리게 하는 '오늘 운동 시작' 버튼을 예전 앱에 보내지 않는다(없으면 생략 — 단위 테스트) */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private val workoutSessionService: com.richjun.liftupai.domain.workout.service.WorkoutSessionService? = null,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -253,9 +256,16 @@ class CoachAgentService(
         val mealLogged = trace.any { it.name == "log_meal" && it.changed }
         val mealSeen = mealLogged || prep.images.isNotEmpty()
         val actions = gemini.safeActions(parsed.actions, prep.risk, message).filterNot { mealSeen && it == ChatAction.OPEN_MEAL_LOG }
+            .filterNot { it == ChatAction.START_TODAY_WORKOUT && startWouldDropRunning(user) }
         log.info("[AI-AGENT] user={} rounds={} forced={} tools={} ms={}", user.id, rounds, forced, trace.map { if (it.ok) it.name else "${it.name}:fail" }, elapsed())
         return AgentReply(parsed.text, actions, trace, "agent")
     }
+
+    /** 2.0.3 까지의 앱은 이 버튼으로 하던 운동을 확인 없이 닫고 새로 시작한다(2026-12-17 유료 사용자 524 — 10세트가 화면에서 사라짐) */
+    private fun startWouldDropRunning(user: User): Boolean =
+        !com.richjun.liftupai.domain.ai.dto.ToolUseCompat.continuesRunningWorkout(com.richjun.liftupai.domain.analytics.ClientInfo.currentAppVersion()) &&
+            runCatching { (workoutSessionService?.runningDoneSets(user.id) ?: 0) > 0 }
+                .onFailure { log.warn("[AI-AGENT] running workout check failed user={}: {}", user.id, it.message) }.getOrDefault(false)
 
     private data class LoopOutcome(val text: String?, val failure: String?)
 
