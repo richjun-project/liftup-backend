@@ -287,5 +287,11 @@ class CoachAgentLoopTest {
             .reply(user, "それ記録して", emptyList(), trainerContext = null)
         assertEquals(emptyList<ChatAction>(), ask(ScriptedModel(calls("log_meal" to "{}"), text("夕食を記録したぞ。[[OPEN_MEAL_LOG]]"))).actions)
         assertEquals(listOf(ChatAction.OPEN_MEAL_LOG), ask(ScriptedModel(text("写真を撮れ。[[OPEN_MEAL_LOG]]"))).actions)
+        // 사진을 보낸 요청도 마찬가지 — 이미 본 음식을 다시 찍으라고 하지 않는다
+        every { gemini.prepareChat(any(), any(), any(), any()) } returns GeminiAIService.PreparedChat(
+            "ja", PTStyle.SPARTAN, null, null, ChatSafetyService.RiskProfile(locale = "ja"), ChatComputedFacts.Facts(emptyList()),
+            listOf(com.richjun.liftupai.domain.ai.service.InlineData("image/jpeg", "AA==")), "", null,
+        )
+        assertEquals(emptyList<ChatAction>(), ask(ScriptedModel(text("唐揚げ定食だ。[[OPEN_MEAL_LOG]]"))).actions)
     }
 }

@@ -249,8 +249,10 @@ class CoachAgentService(
             return AgentReply(gemini.chatSafety.safeFallback(prep.risk, user.nickname), emptyList(), trace, "fallback")
         }
         // 방금 기록했는데 '식단 기록' 버튼을 또 달면 아직 저장이 안 된 것처럼 보인다(524 가 그 버튼으로 같은 식사를 다시 기록했다)
+        // 사진을 방금 보낸 사람에게도 달지 않는다 — 같은 음식을 또 찍으라는 버튼이 된다(배포 뒤 스모크에서 규칙만으로는 6번 중 1번 남았다)
         val mealLogged = trace.any { it.name == "log_meal" && it.changed }
-        val actions = gemini.safeActions(parsed.actions, prep.risk, message).filterNot { mealLogged && it == ChatAction.OPEN_MEAL_LOG }
+        val mealSeen = mealLogged || prep.images.isNotEmpty()
+        val actions = gemini.safeActions(parsed.actions, prep.risk, message).filterNot { mealSeen && it == ChatAction.OPEN_MEAL_LOG }
         log.info("[AI-AGENT] user={} rounds={} forced={} tools={} ms={}", user.id, rounds, forced, trace.map { if (it.ok) it.name else "${it.name}:fail" }, elapsed())
         return AgentReply(parsed.text, actions, trace, "agent")
     }
