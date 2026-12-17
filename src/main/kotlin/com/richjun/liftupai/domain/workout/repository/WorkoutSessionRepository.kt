@@ -90,6 +90,10 @@ interface WorkoutSessionRepository : JpaRepository<WorkoutSession, Long> {
 
     fun findByUserAndStartTimeAfter(user: User, startTime: LocalDateTime): List<WorkoutSession>
 
+    /** 이 세션에서 끝낸 세트가 하나라도 있는가 */
+    @Query("SELECT COUNT(es) > 0 FROM ExerciseSet es WHERE es.workoutExercise.session.id = :sessionId AND es.completed = true")
+    fun hasCompletedSet(@Param("sessionId") sessionId: Long): Boolean
+
     /** 방치된 진행 중 세션 정리용 */
     fun findAllByStatusAndStartTimeBefore(status: SessionStatus, before: LocalDateTime): List<WorkoutSession>
 }

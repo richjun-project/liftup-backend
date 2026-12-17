@@ -19,8 +19,10 @@ object TrainedToday {
     fun latest(repo: WorkoutSessionRepository, user: User, zone: ZoneId): WorkoutSession? {
         val today = AppTime.currentUserDate(zone)
         // 현지 '오늘'은 UTC 로 최대 하루 반 전까지 걸친다(UTC+14 ~ UTC-12)
-        return repo.findByUserAndStartTimeAfter(user, AppTime.utcNow().minusHours(38))
-            .filter { it.status == SessionStatus.COMPLETED && AppTime.toUserLocalDate(it.startTime, zone) == today }
-            .maxByOrNull { it.startTime }
+        return finishedToday(repo.findByUserAndStartTimeAfter(user, AppTime.utcNow().minusHours(38)), zone, today).maxByOrNull { it.startTime }
     }
+
+    /** [sessions] 중 사용자 현지 오늘 끝낸 것 */
+    fun finishedToday(sessions: List<WorkoutSession>, zone: ZoneId, today: java.time.LocalDate = AppTime.currentUserDate(zone)): List<WorkoutSession> =
+        sessions.filter { it.status == SessionStatus.COMPLETED && AppTime.toUserLocalDate(it.startTime, zone) == today }
 }

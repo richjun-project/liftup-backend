@@ -186,6 +186,15 @@ class PTScheduledMessageService(
             return
         }
 
+        // 2026-12-15·16 첫 유료 사용자(524)는 이틀 다 운동 중(10분째·33분째)에 "지금 바로 시작할까?" 알림을 받았다
+        val today = if (schedule.scheduleName == PtMessagePolicy.WORKOUT_REMINDER) workoutToday(schedule.user, now) else WorkoutToday.NOT_YET
+        // 오늘 끝낸 유료 사용자는 코치 체크인이 오늘 기록으로 칭찬·회복을 말한다(ProactiveCoachService) — 그 밖엔 할 말이 없다
+        val coachCanPraise = today == WorkoutToday.DONE && runCatching { proactiveCoach?.enabledFor(schedule.user) }.getOrNull() == true
+        if (today == WorkoutToday.TRAINING_NOW || (today == WorkoutToday.DONE && !coachCanPraise)) {
+            skip(schedule, "workout today: $today")
+            return
+        }
+
         // 푸시가 닿을 곳이 없으면 만들지 않는다. 2026-11 로그: 48시간 코칭 13통 중 4통이 Google 테스트 기기,
         // 3통이 활성 기기 없는 휴면 사용자 — 채팅 메시지와 알림 기록만 쌓여 '보낸 푸시' 지표를 부풀렸다.
         val unreachable = when {
@@ -195,9 +204,7 @@ class PTScheduledMessageService(
             else -> null
         }
         if (unreachable != null) {
-            schedule.nextTriggerAt = notificationService.recalculateNextTrigger(schedule)
-            notificationScheduleRepository.save(schedule)
-            logger.info("[PTMessage] Skipped schedule $scheduleId (${schedule.scheduleName}) for user ${schedule.user.id}: $unreachable")
+            skip(schedule, unreachable)
             return
         }
 
@@ -205,10 +212,15 @@ class PTScheduledMessageService(
             // 발송 시점에 템플릿을 다시 읽는다.
             // schedule.message는 스케줄 생성 시점의 스냅샷이라, 템플릿 문구를 고쳐도
             // 이미 생성된 행은 옛 문구를 그대로 보낸다(2026-04 생성 행이 9월까지 옛 문구 발송).
-            val body = resolveTemplateMessage(schedule)
+            val body = if (coachCanPraise) proactiveCheckin(schedule.user) else resolveTemplateMessage(schedule)
+            if (body == null) {
+                // 오늘 운동을 끝낸 사람에게 예전 문구("오늘은 Day N 차례")로 돌아가면 안 된다
+                skip(schedule, "workout today: $today, no check-in text")
+                return
+            }
 
             // 1. ChatMessage에 저장 (채팅 히스토리에 표시)
-            val actions = actionsFor(schedule.scheduleName)
+            val actions = if (coachCanPraise) emptyList() else actionsFor(schedule.scheduleName)
             val chatMessage = ChatMessage(
                 user = schedule.user,
                 userMessage = "",
@@ -236,6 +248,30 @@ class PTScheduledMessageService(
         } catch (e: Exception) {
             logger.error("[PTMessage] Failed to send PT message for schedule ${schedule.id}: ${e.message}", e)
         }
+    }
+
+    private enum class WorkoutToday { NOT_YET, TRAINING_NOW, DONE }
+
+    /**
+     * 사용자 현지 오늘, 운동을 이미 끝냈는가 / 지금 하고 있는가.
+     * 세트를 하나도 안 누른 세션은 '하는 중'이 아니고(열어 보고 나간 사람 — 알림이 필요하다), 몇 초 만에 넘긴 완료(dataQuality)도 '끝냈다'가 아니다.
+     * 조회가 실패하면 예전처럼 보낸다.
+     */
+    private fun workoutToday(user: User, now: java.time.LocalDateTime): WorkoutToday = runCatching {
+        val zone = AppTime.resolveZoneId(userSettingsRepository.findByUser_Id(user.id).orElse(null)?.timeZone)
+        val sessions = workoutSessionRepository.findByUserAndStartTimeAfter(user, now.minusHours(38))
+        when {
+            sessions.any { it.status == SessionStatus.IN_PROGRESS && it.startTime.isAfter(now.minusHours(TRAINING_NOW_HOURS)) && workoutSessionRepository.hasCompletedSet(it.id) } -> WorkoutToday.TRAINING_NOW
+            com.richjun.liftupai.domain.ai.service.TrainedToday.finishedToday(sessions, zone).any { it.dataQuality == null } -> WorkoutToday.DONE
+            else -> WorkoutToday.NOT_YET
+        }
+    }.onFailure { logger.warn("[PTMessage] workout-today check failed user={}: {}", user.id, it.message) }.getOrDefault(WorkoutToday.NOT_YET)
+
+    /** 이번 회차는 보내지 않고 다음 시각으로 넘긴다 */
+    private fun skip(schedule: NotificationSchedule, reason: String) {
+        schedule.nextTriggerAt = notificationService.recalculateNextTrigger(schedule)
+        notificationScheduleRepository.save(schedule)
+        logger.info("[PTMessage] Skipped schedule ${schedule.id} (${schedule.scheduleName}) for user ${schedule.user.id}: $reason")
     }
 
     /**
@@ -395,6 +431,9 @@ class PTScheduledMessageService(
 
     companion object {
         private val HH_MM_REGEX = Regex("^([01]\\d|2[0-3]):[0-5]\\d$")
+
+        /** 시작한 지 이만큼 안 된 진행 중 세션만 '지금 운동 중'으로 본다(끝내기를 잊은 세션은 서버가 3시간 무활동 뒤 닫는다) */
+        private const val TRAINING_NOW_HOURS = 4L
     }
 
     private fun getAllDays(): Set<DayOfWeek> {

@@ -99,4 +99,18 @@ class AppCapabilityPromptTest {
         // 이 테스트가 무엇이든 통과시키는 오라클이 아님을 보이는 대조군.
         assertThat(prompt("ko")).doesNotContain("Bottom tabs: Home / Meals / Stats / Profile")
     }
+
+    @Test
+    @DisplayName("도구가 있는 경로에는 '채팅 사진은 저장 안 된다'가 없고, 채팅에서 기록한다고 알린다")
+    fun agentPromptDoesNotDenyChatLogging() {
+        // 2026-12-16 첫 유료 사용자(524): log_meal 로 저장하고도 APP FACTS 를 따라 "기록되지 않았다"고 답했다
+        val agent = service.buildChatPrompt("それ記録して", "ナブラ", PTStyle.SPARTAN, "ja", null, agentSection = "## YOU ARE AN AGENT WITH TOOLS")
+        assertThat(agent).contains("YOU do it in this chat with log_meal")
+        assertThat(agent).contains("Never after a meal photo in this chat and never after log_meal")
+        for (denial in listOf("does NOT save a meal", "There is no manual meal form", "it will not appear in the diary")) {
+            assertThat(agent).doesNotContain(denial)
+            assertThat(prompt("ja")).contains(denial) // 도구가 없는 단발 경로는 예전 안내 그대로
+        }
+        assertThat(agent).contains("There is NO \"Meals\" or \"Diet\" tab")
+    }
 }

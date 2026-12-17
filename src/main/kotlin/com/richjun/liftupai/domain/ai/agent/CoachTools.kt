@@ -1040,7 +1040,8 @@ class LogMealTool(
         "name" to name,
         "description" to "SAVES A MEAL to the user's food log from what they told you they ate (\"점심에 김치찌개랑 밥 한 공기\", \"I had two eggs and toast\", " +
             "\"お昼はラーメン\"). Telling you what they ate IS the request — do not send them to the meal screen. Not for food they only plan to eat. " +
-            "One call per meal. Photos are analysed separately — do not call this for a photo. " +
+            "One call per meal. For a meal photo they sent in this chat: once they ask to record it, call this with the foods and amounts from your analysis, " +
+            "adjusted by what they changed since. Food they are eating right now counts. " +
             "Pass your own estimate for a typical portion in calories_kcal, protein_g, carbs_g and fat_g — the server saves it right away; " +
             "leave them out only if you cannot estimate (the server then estimates, which is slower).",
         "parameters" to obj(mapOf(
@@ -1059,6 +1060,7 @@ class LogMealTool(
         // 모델이 이미 어림한 값이 말이 되면 바로 저장한다 — 분석용 AI 호출 한 번(5~8초)을 아낀다(11-28 "채팅이 오래 걸린다").
         // 말이 안 되면(빠졌거나 칼로리와 매크로가 크게 어긋나면) 예전처럼 서버가 어림한다.
         val estimate = MealEstimate.from(args)
+        val before = runCatching { nutritionContextService.buildTodayContext(ctx.user).mealsByType }.getOrDefault(emptyMap())
         val meal = (estimate?.let { nutritionService.logMealWithEstimate(ctx.user.id, description, type, it.kcal, it.protein, it.carbs, it.fat) }
             ?: nutritionService.logMealFromText(ctx.user.id, description, type))
             ?: return mapOf("ok" to false, "error" to "could_not_estimate", "detail" to "Could not estimate this meal. Ask what and how much they ate.")
@@ -1067,10 +1069,33 @@ class LogMealTool(
             "meal" to meal.name, "items" to meal.items, "portion" to meal.portion,
             "calories_kcal" to meal.calories, "protein_g" to meal.protein.roundToInt(), "carbs_g" to meal.carbs.roundToInt(), "fat_g" to meal.fat.roundToInt(),
             "today" to todayNutrition(nutritionContextService, ctx),
-            "note" to "Numbers are estimates. If they correct the amount, call delete_meal_log with this meal_log_id, then log_meal again.",
-        )
+            "note" to "SAVED in their food log. Numbers are estimates. If they correct the amount, call delete_meal_log with this meal_log_id, then log_meal again.",
+        ) + sameMealEarlier(before, meal.mealType, AppTime.utcNow(), ctx.risk.noIntakeNumbers)
     }
 }
+
+/**
+ * 같은 끼니로 [SAME_MEAL_HOURS] 시간 안에 먼저 남은 기록 — 고쳐서 다시 말한 식사가 두 번 세지지 않게 모델에게 알려 준다.
+ * 2026-12-16 524: 저녁(약 1,000kcal)이 이미 저장된 줄 모르고 같은 저녁을 두 번 더 남겨 하루 합계가 1,956kcal 로 부풀었다.
+ * 따로 먹은 것(샐러드 + 본식)일 수도 있어 서버가 지우지는 않는다.
+ */
+internal fun sameMealEarlier(
+    before: Map<com.richjun.liftupai.domain.nutrition.entity.MealType, List<com.richjun.liftupai.domain.nutrition.entity.MealLog>>,
+    mealType: String, now: java.time.LocalDateTime, hideNumbers: Boolean,
+): Map<String, Any?> {
+    val earlier = before.entries.firstOrNull { it.key.name.equals(mealType, true) }?.value.orEmpty()
+        .filter { it.timestamp.isAfter(now.minusHours(SAME_MEAL_HOURS)) }.sortedBy { it.timestamp }.takeLast(3)
+    if (earlier.isEmpty()) return emptyMap()
+    return mapOf(
+        "already_logged_for_this_meal" to earlier.map { m ->
+            buildMap { put("meal_log_id", m.id); put("foods", m.foods.take(80)); if (!hideNumbers) put("kcal", m.calories) }
+        },
+        "already_logged_note" to "These were logged for the same meal a short while ago. If what you just saved is the same food corrected or sent again, " +
+            "call delete_meal_log for the old entry NOW, before you answer. If it is additional food, keep both.",
+    )
+}
+
+private const val SAME_MEAL_HOURS = 3L
 
 /** log_meal 의 모델 어림값 — 칼로리 30~3000, 매크로 합 > 0, 4P+4C+9F 가 칼로리의 ±40% 안일 때만 믿는다 */
 internal data class MealEstimate(val kcal: Int, val protein: Double, val carbs: Double, val fat: Double) {

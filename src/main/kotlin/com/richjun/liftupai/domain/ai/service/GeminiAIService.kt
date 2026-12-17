@@ -450,6 +450,11 @@ class GeminiAIService(
             ${styleInstructionBody(ptStyle)}${languageReminder(responseLanguage)}
         """.trimIndent()
         val rejectionSection = rejection ?: ""
+        // 2026-12-16 첫 유료 사용자(524): 채팅에 저녁 사진을 보내고 "それ記録して" → 도구(log_meal)는 저장했는데, 아래 안내가 "채팅 사진은
+        // 일기에 저장되지 않는다"고 적혀 있어 모델이 "記録は完了しない、下のボタンから"라고 답했다(저녁 한 끼에 8번 왕복·중복 기록).
+        // 도구가 있는 에이전트 경로는 채팅에서 바로 기록하고, 도구가 없는 단발 경로만 예전 안내를 쓴다.
+        val mealFacts = (if (agentSection != null) MEAL_FACTS_AGENT else MEAL_FACTS_SINGLE_SHOT).joinToString("\n            ")
+        val mealButton = if (agentSection != null) MEAL_BUTTON_AGENT else MEAL_BUTTON_SINGLE_SHOT
 
         return """
             You are a personal fitness coach chatbot in the LIFTUP AI app.
@@ -476,9 +481,7 @@ class GeminiAIService(
 
             ## APP FACTS (the only screens that exist — never invent a tab, button, or feature)
             - Bottom tabs: Home / AI PT (this chat) / Stats / Profile. There is NO "Meals" or "Diet" tab.
-            - Log a meal (saved to the diary): the "Meal analysis" ("식단 분석") quick chip in this chat (photo → AI analysis → saved) — works on the free plan (counts toward the 3 daily AI uses). Pro users can also use Stats tab → "Today's meals" → "Log with photo" ("사진으로 기록").
-            - The camera icon at the bottom of this chat only sends a photo for advice. It does NOT save a meal to the diary — for that use one of the two paths above.
-            - There is no manual meal form: a meal is recorded from a photo. If the user cannot photograph the food, tell them what they ate can still be discussed here, but it will not appear in the diary.
+            $mealFacts
             - Muscle recovery map, weekly stats, workout calendar and the meal diary: Stats tab — the whole Stats tab is Pro-only (free users see it locked).
             - Change the workout plan: Home → gear icon on the plan card → "Workout plan settings" (basic routines / my AI routines / create AI routine).
             - Train a different day of the plan today (e.g. Pull instead of Push): tap that day on the plan card on Home — it becomes today's workout. The order is the user's choice.
@@ -496,7 +499,7 @@ class GeminiAIService(
             ## ACTION BUTTONS (the app turns these tags into tappable buttons under your reply)
             - When the user should do something in the app right now, put at most TWO of these tags on the last line of your reply, written exactly:
               [[START_TODAY_WORKOUT]] — opens today's workout from their plan, ready to start. Use when they ask what to do today, want to train now, or you just encouraged today's session.
-              [[OPEN_MEAL_LOG]] — records a meal from a photo. Use when they want to log or check what they ate.
+              $mealButton
               [[OPEN_PLAN]] — opens their workout plan, where it can be viewed or changed.
               [[OPEN_STATS]] — opens stats and the muscle recovery map (Pro-only tab).
             - Never mention the tags or "buttons" in your sentences — the user simply sees a button below your message.
@@ -558,6 +561,7 @@ class GeminiAIService(
             - Target: ${ctx.targetKcal} kcal$workoutAdjustment
             - Consumed: ${ctx.consumedKcal} kcal ($pct%) — Remaining ${ctx.remainingKcal} kcal
             - Macros consumed/target: P ${ctx.consumedMacros.protein}/${ctx.targetMacros.protein}g, C ${ctx.consumedMacros.carbs}/${ctx.targetMacros.carbs}g, F ${ctx.consumedMacros.fat}/${ctx.targetMacros.fat}g
+            - These totals ALREADY include every meal listed below, also one they say they are eating right now. Never add a listed meal to them again.
             $mealsByTypeSummary
             $workoutLine
         """.trimIndent()
@@ -1438,3 +1442,20 @@ internal fun chatImageNote(requested: Int, loaded: Int): String = when {
     loaded > 0 -> "\n\n[ATTACHED PHOTO] The user attached $loaded photo(s); they are included below this text. Look at what is actually visible and answer about it. If it is not related to fitness, food or the body, say so briefly."
     else -> "\n\n[ATTACHED PHOTO FAILED] The user tried to attach a photo but it could not be loaded. Tell them you could not see the photo and ask them to send it again. Do not guess or describe its content."
 }
+
+/** 식단 기록 안내 — 도구가 없는 단발 경로. 채팅 카메라 사진은 조언용이고 저장은 '식단 분석' 칩·통계 탭에서만 된다. */
+internal val MEAL_FACTS_SINGLE_SHOT = listOf(
+    "- Log a meal (saved to the diary): the \"Meal analysis\" (\"식단 분석\") quick chip in this chat (photo → AI analysis → saved) — works on the free plan (counts toward the 3 daily AI uses). Pro users can also use Stats tab → \"Today's meals\" → \"Log with photo\" (\"사진으로 기록\").",
+    "- The camera icon at the bottom of this chat only sends a photo for advice. It does NOT save a meal to the diary — for that use one of the two paths above.",
+    "- There is no manual meal form: a meal is recorded from a photo. If the user cannot photograph the food, tell them what they ate can still be discussed here, but it will not appear in the diary.",
+)
+
+/** 식단 기록 안내 — 에이전트 경로(log_meal 이 있다). 글로 말한 식사도, 채팅에 보낸 사진도 채팅에서 바로 기록한다. */
+internal val MEAL_FACTS_AGENT = listOf(
+    "- Log a meal (saved to the diary): YOU do it in this chat with log_meal — from their words, or from a meal photo they sent here. Never say that chat or a chat photo cannot be saved, and never send them to a button or another screen to save a meal they already told you about or showed you.",
+    "- A meal photo sent with the camera icon is not saved by itself. Analyse it first; if they did not ask to record it, end with one short question: shall I log it? When they say yes or \"log it\" (기록해줘 / 記録して), call log_meal right away with the foods and amounts from your analysis, adjusted by anything they said since (\"without the croquette\", \"half the rice\").",
+    "- They can also log without you: the \"Meal analysis\" (\"식단 분석\") quick chip in this chat (photo → saved at once), or on Pro the Stats tab → \"Today's meals\" → \"Log with photo\". Mention these only if they ask for another way.",
+)
+
+internal const val MEAL_BUTTON_SINGLE_SHOT = "[[OPEN_MEAL_LOG]] — records a meal from a photo. Use when they want to log or check what they ate."
+internal const val MEAL_BUTTON_AGENT = "[[OPEN_MEAL_LOG]] — opens the camera to log a meal. Only when they want to log food they have not told you about or shown you yet. Never after a meal photo in this chat and never after log_meal."

@@ -94,7 +94,7 @@ class CoachAgentService(
         val text: String,
         val actions: List<ChatAction>,
         val tools: List<ToolUse>,
-        /** agent | legacy(모델 실패로 단발 경로) | fallback(안전 대체 문구) */
+        /** agent | summary(변경 뒤 모델 실패 — 바뀐 것만) | legacy(모델 실패로 단발 경로) | fallback(안전 대체 문구) */
         val path: String,
     )
 
@@ -169,10 +169,7 @@ class CoachAgentService(
                         .takeIf { it.isNotBlank() }
                     // 2026-11-21 실측: 느린 날 마지막(도구 끔) 회차에도 모델이 글 대신 도구를 불러 답이 비었다 — 교체는 이미 됐는데
                     // 일반 대체 문구가 나갔다. 바꾸는 도구가 성공했으면 그 요약 한 줄로 답한다.
-                    val summary = if (text == null && forced) {
-                        changes.mapNotNull { (n, r) -> runCatching { coachActions?.summarize(n, r, prep.locale) }.getOrNull()?.takeIf { it.isNotBlank() } }
-                            .distinct().takeLast(MAX_SUMMARY_LINES).joinToString("\n").takeIf { it.isNotBlank() }
-                    } else null
+                    val summary = if (text == null && forced) changeSummary(changes, prep.locale) else null
                     if (summary != null) log.warn("[AI-AGENT] forced round returned no text — answering with the change summary user={} tools={}", user.id, changes.map { it.first })
                     val answer = text ?: summary
                     return LoopOutcome(answer, if (answer == null) "empty_answer" else null)
@@ -199,6 +196,16 @@ class CoachAgentService(
         }
 
         val first = runLoop(maxRounds)
+        // 변경은 이미 저장됐는데 그다음 모델 호출이 실패했다 — 단발 경로는 도구 결과를 몰라 "기록되지 않았다"고 답한다
+        // (2026-12-16 524: log_meal 저장 성공 → 다음 호출 10초 초과 → "チャットだけでは記録は完了しない" → 같은 저녁을 두 번 더 기록).
+        // 실제로 바뀐 것만 한 줄씩 말하고 끝낸다. 사용자는 이미 10초 넘게 기다렸으니 다시 부르지 않는다.
+        if (first.text == null && changes.isNotEmpty()) {
+            val done = changeSummary(changes, prep.locale)
+            if (done != null) {
+                log.warn("[AI-AGENT] {} after a successful change — answering with the change summary user={} tools={} ms={}", first.failure, user.id, changes.map { it.first }, elapsed())
+                return AgentReply(done, emptyList(), trace, "summary")
+            }
+        }
         if (first.failure == "model_failed") {
             return fallback(user, message, history, trainerContext, imageUrls, prep, trace, elapsed(), "model_failed")
         }
@@ -241,12 +248,19 @@ class CoachAgentService(
             log.error("[AI-AGENT] reply rejected user={} violations={} — safe fallback", user.id, violations)
             return AgentReply(gemini.chatSafety.safeFallback(prep.risk, user.nickname), emptyList(), trace, "fallback")
         }
-        val actions = gemini.safeActions(parsed.actions, prep.risk, message)
+        // 방금 기록했는데 '식단 기록' 버튼을 또 달면 아직 저장이 안 된 것처럼 보인다(524 가 그 버튼으로 같은 식사를 다시 기록했다)
+        val mealLogged = trace.any { it.name == "log_meal" && it.changed }
+        val actions = gemini.safeActions(parsed.actions, prep.risk, message).filterNot { mealLogged && it == ChatAction.OPEN_MEAL_LOG }
         log.info("[AI-AGENT] user={} rounds={} forced={} tools={} ms={}", user.id, rounds, forced, trace.map { if (it.ok) it.name else "${it.name}:fail" }, elapsed())
         return AgentReply(parsed.text, actions, trace, "agent")
     }
 
     private data class LoopOutcome(val text: String?, val failure: String?)
+
+    /** 이 요청에서 실제로 바뀐 것을 사용자 언어로 한 줄씩. 말할 것이 없으면 null */
+    private fun changeSummary(changes: List<Pair<String, Map<String, Any?>>>, locale: String): String? =
+        changes.mapNotNull { (n, r) -> runCatching { coachActions?.summarize(n, r, locale) }.getOrNull()?.takeIf { it.isNotBlank() } }
+            .distinct().takeLast(MAX_SUMMARY_LINES).joinToString("\n").takeIf { it.isNotBlank() }
 
     /**
      * 트레이너가 "할 수 없었던 일"을 코드값으로 남긴다(app_events, 자유 글 없음) — 매일 루프가 다음에 만들 도구 후보로 본다.
@@ -357,6 +371,10 @@ class CoachAgentService(
         appendLine("  - Food they say they ate → log_meal BEFORE you answer (one call per meal; telling you IS the request), in any wording, dialect or typo: " +
             "먹었다·먹음·묵었다·묵음·뭇다·때렸다·食べた·had. Pass your calorie/macro estimate in its arguments. " +
             "Only a question about food (먹어도 돼? 칼로리 얼마야?) or a plan to eat is not a log. Wrong entry or 'I didn't eat that' → delete_meal_log.")
+        // 2026-12-16 524: 저녁 사진 → "記録して" 를 두 번 떠넘겼고, 이미 기록된 저녁을 남은 목표에 또 더했다
+        appendLine("  - A meal photo they sent in chat and then \"record it\" (기록해줘 / 記録して / それ記録して) → log_meal from your own analysis in this conversation, with their changes applied (no croquette, half the rice). " +
+            "If that meal is already in Today's Nutrition, fix the entry instead of adding a second one: delete_meal_log for the old id (get_nutrition_today lists ids), then log_meal. " +
+            "Asked to eat less of something already logged (\"reduce it in the log\") → the same delete + log_meal in one reply.")
         // 2026-12-15 첫 유료 사용자(524): 운동 중 "それワークアウトメニューに追加してよ"에 '화면에서 직접 추가하라'고 답했다
         appendLine("  - Adding an exercise (\"add that to my workout\", \"put bicycle crunches in today's menu\", 메뉴에 넣어줘, メニューに追加して) → add_exercise_to_workout in the SAME reply. " +
             "If it is the exercise you just suggested, find its exercise_id with one search_exercises call and pass the sets and reps you suggested. Explain the add button on the workout screen only when the tool tells you to.")

@@ -94,4 +94,35 @@ class MealEstimateToolTest : ApiTestSupport() {
         val decl = mapper.writeValueAsString(toolbox.declarations())
         assertTrue(decl.contains("calories_kcal") && decl.contains("protein_g"))
     }
+
+    /** 2026-12-16 524: 이미 저장된 저녁을 몰라 같은 저녁을 두 번 더 남겼다 */
+    @Test
+    fun `같은 끼니가 조금 전에 기록돼 있으면 그 id 를 알려 준다 — 다른 끼니·첫 기록이면 없다`() {
+        val u = user("dup")
+        fun log(desc: String, type: String) = toolbox.execute("log_meal", mapper.readTree(
+            """{"description":"$desc","meal_type":"$type","calories_kcal":600,"protein_g":30,"carbs_g":65,"fat_g":24}"""), ctx(u))
+        val first = log("가라아게 정식", "dinner")
+        assertTrue(first.ok, first.result.toString())
+        assertNull(first.result["already_logged_for_this_meal"])
+        assertNull(log("만주 1개", "snack").result["already_logged_for_this_meal"], "다른 끼니는 중복 후보가 아니다")
+        @Suppress("UNCHECKED_CAST")
+        val dup = log("가라아게 정식, 밥 반 공기", "dinner").result["already_logged_for_this_meal"] as List<Map<String, Any?>>
+        assertEquals(listOf(first.result["meal_log_id"]), dup.map { it["meal_log_id"] })
+        assertEquals(600, dup.single()["kcal"])
+
+        val old = mapOf(MealType.DINNER to listOf(com.richjun.liftupai.domain.nutrition.entity.MealLog(
+            id = 9, user = u, mealType = MealType.DINNER, foods = "x", calories = 600, protein = 1.0, carbs = 1.0, fat = 1.0,
+            timestamp = java.time.LocalDateTime.of(2026, 12, 16, 5, 0))))
+        val now = java.time.LocalDateTime.of(2026, 12, 16, 9, 0)
+        assertTrue(sameMealEarlier(old, "dinner", now, false).isEmpty(), "3시간 넘은 기록은 빼고")
+        val hidden = sameMealEarlier(old, "dinner", now.minusHours(3), true)
+        assertTrue(hidden.isNotEmpty() && !hidden.toString().contains("kcal"), "취약 사용자에겐 칼로리 숫자를 주지 않는다: $hidden")
+    }
+
+    @Test
+    fun `에이전트 규칙·도구 설명 — 채팅에 보낸 식사 사진도 채팅에서 기록한다`() {
+        assertTrue(agent.agentSection("ナブラ", emptyList()).contains("A meal photo they sent in chat"))
+        val decl = mapper.writeValueAsString(toolbox.declarations())
+        assertTrue(decl.contains("For a meal photo they sent in this chat") && !decl.contains("do not call this for a photo"))
+    }
 }

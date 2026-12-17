@@ -257,4 +257,35 @@ class CoachAgentLoopTest {
         assertEquals("agent", r.path)
         assertTrue(r.tools.any { it.name == "swap_exercise_in_plan" && it.changed })
     }
+
+    /** 2026-12-16 524: log_meal 저장 성공 → 다음 모델 호출 10초 초과 → 단발 경로가 "기록되지 않았다"고 답했다 */
+    @Test
+    fun `변경이 저장된 뒤 모델이 실패하면 단발 경로 대신 바뀐 것을 말한다`() {
+        val meal = FakeTool("log_meal", mutating = true) { mapOf("ok" to true, "changed" to true, "meal" to "唐揚げ定食", "calories_kcal" to 1000) }
+        val actions = mockk<CoachActionService>()
+        every { actions.summarize("log_meal", any(), "ja") } returns "食事を記録しました: 唐揚げ定食 · 1000kcal"
+        every { gemini.generateReply(any(), any(), any(), any(), any()) } returns GeminiAIService.ChatReply("チャットだけでは記録は完了しない")
+        fun ask(model: AgentModel, coachActions: CoachActionService?) =
+            CoachAgentService(gemini, model, CoachToolbox(listOf(meal, recent)), memories, mapper, coachActions = coachActions).also { it.clock = { 0L } }
+                .reply(user, "それ記録して", emptyList(), trainerContext = null)
+
+        for (failure in listOf<Any>(AgentModelResult.Failure(null, "timeout", 10_000), """{"candidates":[{"content":{"role":"model","parts":[]}}]}""")) {
+            val r = ask(ScriptedModel(calls("log_meal" to """{"description":"唐揚げ定食"}"""), failure), actions)
+            assertEquals("食事を記録しました: 唐揚げ定食 · 1000kcal", r.text)
+            assertEquals("summary", r.path)
+            assertTrue(r.tools.single().changed && r.actions.isEmpty())
+        }
+        // 대조: 바뀐 게 없으면(읽기 도구뿐) 예전처럼 단발 경로
+        val read = ask(ScriptedModel(calls("get_recent_workouts" to "{}"), AgentModelResult.Failure(null, "timeout", 10_000)), actions)
+        assertEquals("legacy", read.path)
+    }
+
+    @Test
+    fun `방금 기록했으면 식단 기록 버튼을 달지 않는다 — 기록이 없으면 그대로`() {
+        val meal = FakeTool("log_meal", mutating = true) { mapOf("ok" to true, "changed" to true) }
+        fun ask(model: AgentModel) = CoachAgentService(gemini, model, CoachToolbox(listOf(meal)), memories, mapper).also { it.clock = { 0L } }
+            .reply(user, "それ記録して", emptyList(), trainerContext = null)
+        assertEquals(emptyList<ChatAction>(), ask(ScriptedModel(calls("log_meal" to "{}"), text("夕食を記録したぞ。[[OPEN_MEAL_LOG]]"))).actions)
+        assertEquals(listOf(ChatAction.OPEN_MEAL_LOG), ask(ScriptedModel(text("写真を撮れ。[[OPEN_MEAL_LOG]]"))).actions)
+    }
 }
