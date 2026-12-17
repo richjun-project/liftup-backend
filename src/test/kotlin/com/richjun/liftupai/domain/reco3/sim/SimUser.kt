@@ -2,6 +2,7 @@ package com.richjun.liftupai.domain.reco3.sim
 
 import com.richjun.liftupai.domain.reco3.engine.Effort
 import com.richjun.liftupai.domain.reco3.engine.EngineInput
+import com.richjun.liftupai.domain.reco3.engine.Evidence
 import com.richjun.liftupai.domain.reco3.engine.ExerciseRx
 import com.richjun.liftupai.domain.reco3.engine.Family
 import com.richjun.liftupai.domain.reco3.engine.IssuedRx
@@ -16,6 +17,7 @@ import com.richjun.liftupai.domain.reco3.engine.ReasonCode
 import com.richjun.liftupai.domain.reco3.engine.Reco3
 import com.richjun.liftupai.domain.reco3.engine.Role
 import com.richjun.liftupai.domain.reco3.engine.SessionRx
+import com.richjun.liftupai.domain.reco3.engine.Strength
 import com.richjun.liftupai.domain.reco3.engine.TrainingContext
 import com.richjun.liftupai.domain.reco3.engine.WorkingWeight
 import java.time.LocalDate
@@ -689,6 +691,16 @@ class SimUser(private val p: Person, private val acc: Acc, private val trace: St
         // G1: 처음 보는 종목의 첫 처방(사용자의 첫 4세션 = 플랜 한 바퀴), 진짜 초보·입문
         if (!tr.firstRxSeen) {
             tr.firstRxSeen = true
+            // 중급 이상이라고 답하고 같은 부위 다른 계열에서 그 수준을 보여 준 사람의, 처음 하는 계열(12-17). 진짜 수준과 상관없이 잰다.
+            if (code == ReasonCode.COLD_START && p.reportedLevel >= Level.INTERMEDIATE) {
+                val st = Strength(Evidence(input(date, history)))
+                val rm = rmAt(id, lp, max(10, t))
+                if (!st.familyHasEvidence(lp.family) && st.partProof(lp.family) > 0 && (gymEff(lp).firstOrNull() ?: 0.0) <= rm + 1e-9) {
+                    acc.inc("info_proven_n"); acc.sample("info_proven_rx_over_rm", e / rm)
+                    if (e > rm + 1e-9) acc.inc("info_proven_over")
+                    if (e > rm * 1.10 + 1e-9) acc.inc("info_proven_over10")
+                }
+            }
             if (k <= 4 && (p.trueLevel == Level.BEGINNER || p.trueLevel == Level.NOVICE)) {
                 val rm = rmAt(id, lp, max(10, t))
                 val rm10 = rmAt(id, lp, 10)

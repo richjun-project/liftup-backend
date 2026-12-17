@@ -156,7 +156,12 @@ internal class Prescriber(private val input: EngineInput) {
             val baseDiscount = if (machine) BLIND_DISCOUNT * MACHINE_DISCOUNT_SHARE else BLIND_DISCOUNT
             val blind = 1 - (1 - baseDiscount) * Rules.levelMultiplier(profile.level).pow(LEVEL_TRUST - 1)
             val w = strength.familyTrust(p.family)
-            val discount = if (famEvidence) w * TRANSFER_DISCOUNT + (1 - w) * max(blind, TRANSFER_DISCOUNT) else blind
+            // 중급 이상이라는 답을 다른 계열에서 이미 증명했으면(벤치·로우·컬은 들었는데 숄더프레스는 처음) 그만큼 할인을 푼다(12-17).
+            // 운영 근거: 첫 실결제자(상급)가 상체를 상급표의 92%(중앙값)만큼 든 이틀 뒤, 덤벨 숄더프레스가 계산값 11kg 인데 4kg 로 나갔다(본인은 14kg × 10).
+            // 시뮬레이터 4,200명 × 씨앗 3: 대상 처방의 중앙값 진짜 10RM 의 28 → 44%, 그중 10% 초과 0.17~0.35%, 전체 안전 지표는 0.01%p 안에서 같다.
+            val proof = strength.partProof(p.family)
+            val unseen = (1 - proof) * blind + proof * min(blind, PROVEN_DISCOUNT)
+            val discount = if (famEvidence) w * TRANSFER_DISCOUNT + (1 - w) * max(unseen, TRANSFER_DISCOUNT) else unseen
             val raw = planned * (1 - discount)
             finding = true
             val snapped = ladder.snap(raw)
@@ -481,6 +486,8 @@ internal class Prescriber(private val input: EngineInput) {
         const val BLIND_DISCOUNT = 0.36
         /** 같은 계열 기록에서 환산한 첫 처방을 더 낮추는 비율(환산 비율은 종목·기구마다 ±20% 빗나간다). */
         const val TRANSFER_DISCOUNT = 0.10
+        /** 같은 부위 다른 계열에서 수준을 증명한 사람의 첫 처방 할인. 계열이 다르니 환산(10%)보다 넉넉히 둔다(더 풀어 본 조합은 대상 처방의 10% 초과가 0.5% 선을 넘었다). */
+        const val PROVEN_DISCOUNT = 0.20
         /** 머신(STACK)의 첫 처방 기본 할인(BLIND_DISCOUNT)은 이 몫만 쓴다(13장 7-3). */
         const val MACHINE_DISCOUNT_SHARE = 0.75
         /** 자기 신고 수준을 첫 처방에 반영하는 정도(1 = 표 그대로, 0 = 초보와 같게). */

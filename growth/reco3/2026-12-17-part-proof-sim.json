@@ -1,0 +1,211 @@
+{
+ "what": "중급 이상 + 같은 부위 다른 계열에서 한 단계 아래 표만큼 든 사람의 첫 처방 할인 완화(PROVEN_DISCOUNT 0.20, PART_PROOF_K 1.0)",
+ "users": 4200,
+ "runs": {
+  "적용 전 seed 20261205": {
+   "metrics": {
+    "G1_overshoot_rate": 0.011907868980816912,
+    "G1_overshoot10_rate": 0.006035495236852408,
+    "G1_overconfident_overshoot_rate": 0.04261730520878175,
+    "G2_conv3_rate": 0.7105321262971959,
+    "G2_conv5_rate": 0.8830816879597367,
+    "G3_editor_conv2_rate": 0.9299000379602682,
+    "G4_quiet_overshoot_rate": 0.02028904947192885,
+    "G4_quiet_auto_drops": 0.0,
+    "G5_unexplained_drops": 0.0,
+    "G6_stacked_reductions": 0.0,
+    "G7_return_first_in_range_rate": 0.9983326385994165,
+    "G7_recover3_rate": 0.9691151919866444,
+    "G8_transfer_mismatch": 0.0,
+    "G9_infeasible": 0.0,
+    "G10_nondeterministic": 0.0,
+    "G11_beginner_main_gain_p50": 0.8541666666666666,
+    "G11_tracking_error_p90": 0.06964029374823494,
+    "G12_fake_tap_changes": 0.0
+   },
+   "proven": {}
+  },
+  "적용 전 seed 7": {
+   "metrics": {
+    "G1_overshoot_rate": 0.012338828137750939,
+    "G1_overshoot10_rate": 0.006397910886241228,
+    "G1_overconfident_overshoot_rate": 0.03950816367667809,
+    "G2_conv3_rate": 0.6872846972364695,
+    "G2_conv5_rate": 0.8768882785362307,
+    "G3_editor_conv2_rate": 0.9216061185468452,
+    "G4_quiet_overshoot_rate": 0.015712682379349047,
+    "G4_quiet_auto_drops": 0.0,
+    "G5_unexplained_drops": 0.0,
+    "G6_stacked_reductions": 0.0,
+    "G7_return_first_in_range_rate": 0.9968567579703638,
+    "G7_recover3_rate": 0.964171974522293,
+    "G8_transfer_mismatch": 0.0,
+    "G9_infeasible": 0.0,
+    "G10_nondeterministic": 0.0,
+    "G11_beginner_main_gain_p50": 0.875,
+    "G11_tracking_error_p90": 0.09293184908987456,
+    "G12_fake_tap_changes": 0.0
+   },
+   "proven": {}
+  },
+  "적용 전 seed 4242": {
+   "metrics": {
+    "G1_overshoot_rate": 0.011152662408577953,
+    "G1_overshoot10_rate": 0.005625972134890955,
+    "G1_overconfident_overshoot_rate": 0.04025208375686115,
+    "G2_conv3_rate": 0.6989470562064363,
+    "G2_conv5_rate": 0.8738991504948952,
+    "G3_editor_conv2_rate": 0.9376862287861122,
+    "G4_quiet_overshoot_rate": 0.018018018018018018,
+    "G4_quiet_auto_drops": 0.0,
+    "G5_unexplained_drops": 0.0,
+    "G6_stacked_reductions": 0.0,
+    "G7_return_first_in_range_rate": 0.9980522010128555,
+    "G7_recover3_rate": 0.9709934735315446,
+    "G8_transfer_mismatch": 0.0,
+    "G9_infeasible": 0.0,
+    "G10_nondeterministic": 0.0,
+    "G11_beginner_main_gain_p50": 0.825,
+    "G11_tracking_error_p90": 0.0923178285594154,
+    "G12_fake_tap_changes": 0.0
+   },
+   "proven": {}
+  },
+  "출시안 seed 20261205": {
+   "metrics": {
+    "G1_overshoot_rate": 0.012039937353171496,
+    "G1_overshoot10_rate": 0.006068911511354738,
+    "G1_overconfident_overshoot_rate": 0.043693499784761086,
+    "G2_conv3_rate": 0.7150442477876107,
+    "G2_conv5_rate": 0.8845498217883155,
+    "G3_editor_conv2_rate": 0.9307682571826351,
+    "G4_quiet_overshoot_rate": 0.02028904947192885,
+    "G4_quiet_auto_drops": 0.0,
+    "G5_unexplained_drops": 0.0,
+    "G6_stacked_reductions": 0.0,
+    "G7_return_first_in_range_rate": 0.9979088247595148,
+    "G7_recover3_rate": 0.97,
+    "G8_transfer_mismatch": 0.0,
+    "G9_infeasible": 0.0,
+    "G10_nondeterministic": 0.0,
+    "G11_beginner_main_gain_p50": 0.8541666666666666,
+    "G11_tracking_error_p90": 0.06964029374823494,
+    "G12_fake_tap_changes": 0.0
+   },
+   "proven": {
+    "proven_n_over_over10": [
+     1155.0,
+     0.005194805194805195,
+     0.0017316017316017316
+    ],
+    "proven_rx_over_rm_p10_p50_p90": [
+     0.2579048822700461,
+     0.439008457697941,
+     0.675475859760374
+    ]
+   }
+  },
+  "출시안 seed 7": {
+   "metrics": {
+    "G1_overshoot_rate": 0.012468990729860295,
+    "G1_overshoot10_rate": 0.006528267397832615,
+    "G1_overconfident_overshoot_rate": 0.0400724929520741,
+    "G2_conv3_rate": 0.6904141104294479,
+    "G2_conv5_rate": 0.8757272139625081,
+    "G3_editor_conv2_rate": 0.920914782164303,
+    "G4_quiet_overshoot_rate": 0.015712682379349047,
+    "G4_quiet_auto_drops": 0.0,
+    "G5_unexplained_drops": 0.0,
+    "G6_stacked_reductions": 0.0,
+    "G7_return_first_in_range_rate": 0.9973045822102425,
+    "G7_recover3_rate": 0.9622792937399679,
+    "G8_transfer_mismatch": 0.0,
+    "G9_infeasible": 0.0,
+    "G10_nondeterministic": 0.0,
+    "G11_beginner_main_gain_p50": 0.875,
+    "G11_tracking_error_p90": 0.09293184908987456,
+    "G12_fake_tap_changes": 0.0
+   },
+   "proven": {
+    "proven_n_over_over10": [
+     1157.0,
+     0.00950734658599827,
+     0.003457216940363008
+    ],
+    "proven_rx_over_rm_p10_p50_p90": [
+     0.2583165643866995,
+     0.4454339432747113,
+     0.6882817955702496
+    ]
+   }
+  },
+  "출시안 seed 4242": {
+   "metrics": {
+    "G1_overshoot_rate": 0.011218479052220532,
+    "G1_overshoot10_rate": 0.005658878813951949,
+    "G1_overconfident_overshoot_rate": 0.0405926527298559,
+    "G2_conv3_rate": 0.702283849918434,
+    "G2_conv5_rate": 0.8755746007012076,
+    "G3_editor_conv2_rate": 0.9376542408104949,
+    "G4_quiet_overshoot_rate": 0.018018018018018018,
+    "G4_quiet_auto_drops": 0.0,
+    "G5_unexplained_drops": 0.0,
+    "G6_stacked_reductions": 0.0,
+    "G7_return_first_in_range_rate": 0.9984375,
+    "G7_recover3_rate": 0.9725829725829725,
+    "G8_transfer_mismatch": 0.0,
+    "G9_infeasible": 0.0,
+    "G10_nondeterministic": 0.0,
+    "G11_beginner_main_gain_p50": 0.825,
+    "G11_tracking_error_p90": 0.0923178285594154,
+    "G12_fake_tap_changes": 0.0
+   },
+   "proven": {
+    "proven_n_over_over10": [
+     1177.0,
+     0.00594732370433305,
+     0.0016992353440951572
+    ],
+    "proven_rx_over_rm_p10_p50_p90": [
+     0.25502415076153423,
+     0.4395953968316663,
+     0.6582835257148544
+    ]
+   }
+  },
+  "할인만 끔(같은 대상 집단 측정) seed 20261205": {
+   "metrics": {
+    "G1_overshoot_rate": 0.011907868980816912,
+    "G1_overshoot10_rate": 0.006035495236852408,
+    "G1_overconfident_overshoot_rate": 0.04261730520878175,
+    "G2_conv3_rate": 0.7105321262971959,
+    "G2_conv5_rate": 0.8830816879597367,
+    "G3_editor_conv2_rate": 0.9299000379602682,
+    "G4_quiet_overshoot_rate": 0.02028904947192885,
+    "G4_quiet_auto_drops": 0.0,
+    "G5_unexplained_drops": 0.0,
+    "G6_stacked_reductions": 0.0,
+    "G7_return_first_in_range_rate": 0.9983326385994165,
+    "G7_recover3_rate": 0.9691151919866444,
+    "G8_transfer_mismatch": 0.0,
+    "G9_infeasible": 0.0,
+    "G10_nondeterministic": 0.0,
+    "G11_beginner_main_gain_p50": 0.8541666666666666,
+    "G11_tracking_error_p90": 0.06964029374823494,
+    "G12_fake_tap_changes": 0.0
+   },
+   "proven": {
+    "proven_n_over_over10": [
+     1140.0,
+     0.0,
+     0.0
+    ],
+    "proven_rx_over_rm_p10_p50_p90": [
+     0.159388490394959,
+     0.28242608540696895,
+     0.4637133239495631
+    ]
+   }
+  }
+ }
+}

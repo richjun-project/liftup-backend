@@ -134,6 +134,57 @@ class Reco3ColdStartTest {
         assertTrue(rx.adjust!!.easyKg != null) // 한 번의 답으로 올릴 수 있다
     }
 
+    // ── 다른 계열에서 수준을 증명한 사람의 처음 하는 종목(12-17) ──────────────
+
+    private val shoulder = "dumbbell-seated-shoulder-press"
+    private val lifter = ProfileSnapshot(Sex.MALE, 26, 57.0, null, Level.ADVANCED)
+
+    /** 첫 실결제자의 첫날(운영 기록의 무게·횟수 그대로): 상체 중앙값이 상급표의 92%. 무게만 배수로 바꿔 쓴다. */
+    private fun upperDay(scale: Double) = Kit.history {
+        fun k(vararg x: Double) = x.map { it * scale }
+        session("2026-12-03") {
+            ex("barbell-bent-over-row-pronated-grip", 0.0, 8, loadsEach = k(20.0, 40.0, 40.0))
+            ex("ez-barbell-curl", 0.0, 12, loadsEach = k(11.0, 21.0))
+            ex(bench, 0.0, 5, loadsEach = k(20.0, 50.0, 65.0, 65.0), repsEach = listOf(5, 5, 6, 5))
+            ex("dumbbell-incline-bench-press", 0.0, 10, loadsEach = k(12.0, 14.0))
+            ex("cable-pulldown", 0.0, 10, loadsEach = k(29.0, 29.0))
+            ex("dumbbell-bench-press", 0.0, 10, loadsEach = k(14.0, 14.0))
+            ex("cable-pushdown", 0.0, 12, loadsEach = k(11.0, 16.0))
+        }
+    }
+
+    private fun rx(p: ProfileSnapshot, slug: String, h: List<PerformedSet> = emptyList()) = Reco3.exercise(Kit.input(today, p, history = h), Kit.id(slug))
+    private fun proof(p: ProfileSnapshot, f: Family, h: List<PerformedSet>) = Strength(Evidence(Kit.input(today, p, history = h))).partProof(f)
+
+    @Test
+    fun `상급이라고 답하고 다른 상체 계열에서 보여 줬으면 처음 하는 숄더프레스를 덜 깎는다`() {
+        val blind = rx(lifter, shoulder)
+        val proven = rx(lifter, shoulder, upperDay(1.0))
+        Kit.assertFeasible(proven)
+        assertEquals(ReasonCode.COLD_START, proven.reason.code)
+        assertEquals(4.0, blind.loadKg)
+        assertEquals(7.0, proven.loadKg) // 본인은 14kg × 10 을 했다 — 여전히 가볍게 시작하고 첫 세트로 확인한다
+        assertTrue(proven.askFirstSet)
+        assertTrue(proven.adjust!!.easyKg!! > proven.loadKg!!)
+    }
+
+    @Test
+    fun `부풀린 수준이면 풀지 않는다 — 다른 계열에서 한 단계 아래 표에도 못 미친 사람`() {
+        val h = upperDay(0.6)
+        assertEquals(0.0, proof(lifter, Family.PUSH_V, h))
+        assertTrue(rx(lifter, shoulder, h).loadKg!! <= rx(lifter, shoulder).loadKg!!)
+    }
+
+    @Test
+    fun `상체를 보여 줘도 하체 첫 처방은 그대로고, 초보·입문에게는 쓰지 않는다`() {
+        val h = upperDay(1.0)
+        assertTrue(proof(lifter, Family.PUSH_V, h) > 0.5)
+        assertEquals(0.0, proof(lifter, Family.SQUAT, h))
+        val legPress = "leg-press-machine-normal-stance"
+        assertEquals(rx(lifter, legPress).loadKg, rx(lifter, legPress, h).loadKg)
+        for (level in listOf(Level.BEGINNER, Level.NOVICE)) assertEquals(0.0, proof(lifter.copy(level = level), Family.PUSH_V, h), "$level")
+    }
+
     @Test
     fun `가장 가벼운 칸도 너무 무거우면 표시해서 다른 종목을 권하게 한다`() {
         val small = ProfileSnapshot(Sex.FEMALE, 70, 36.0, null, Level.NOVICE)

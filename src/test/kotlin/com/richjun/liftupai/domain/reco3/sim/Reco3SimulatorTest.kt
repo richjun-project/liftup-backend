@@ -136,6 +136,9 @@ class Reco3SimulatorTest {
             out["G1_floor_excluded"] = a.n("info_G1_floor_n").toDouble()
             out["G1oc_floor_excluded"] = a.n("info_G1oc_floor_n").toDouble()
             out["G7_ok_by_gym_steps"] = a.n("info_G7_ok_by_gym_steps").toDouble()
+            // 수준을 다른 계열에서 증명한 사람의 첫 처방: [수, 초과, 10% 초과], 진짜 10RM 대비 비율
+            out["proven_n_over_over10"] = listOf(a.n("info_proven_n").toDouble(), rate(a, "info_proven_over", "info_proven_n"), rate(a, "info_proven_over10", "info_proven_n"))
+            out["proven_rx_over_rm_p10_p50_p90"] = listOf(0.1, 0.5, 0.9).map { Acc.pct(a.samples["info_proven_rx_over_rm"].orEmpty(), it) }
             for (k in listOf("MALE", "FEMALE")) out["G1_rate_$k"] = rate(a, "info_G1_${k}_over", "info_G1_${k}_n")
             for (u in listOf("TOTAL", "PER_HAND", "STACK", "ASSIST")) out["G1_rate_$u"] = rate(a, "info_G1_${u}_over", "info_G1_${u}_n")
             out["G8_family"] = a.n("G8_family"); out["G8_copy"] = a.n("G8_copy")

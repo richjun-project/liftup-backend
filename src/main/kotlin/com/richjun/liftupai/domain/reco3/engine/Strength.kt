@@ -96,6 +96,21 @@ internal class Strength(private val ev: Evidence) {
     /** 계열 기록을 얼마나 믿을 만한가(0~1). 유효 근거 수 n 에 대해 n/(n+1): 한 세션이면 절반, 세 세션이면 3/4. */
     fun familyTrust(f: Family): Double = families[f]?.let { it.n / (it.n + FAMILY_TRUST_K) } ?: 0.0
 
+    /**
+     * 중급 이상이라고 답한 사람이, 같은 부위(상체/하체)의 다른 계열에서 그 수준을 실제로 보여 준 정도(0~1).
+     * '보여 줬다' = 한 단계 아래 수준의 표만큼은 든다(상급이면 중급표 = 상급표의 80%). 그런 계열 하나가 그 계열의 유효 근거 수(최대 1)만큼 센다.
+     * 부위 전체(중앙값 g)가 그 선에 못 미치면 0. 얼마나 센지는 추정(g)이 이미 반영하고, 여기서는 '수준을 부풀렸나' 하는 의심만 푼다.
+     * 초보·입문은 그 의심이 없거나 작아서 쓰지 않는다 — 넣으면 첫 처방 초과만 는다(시뮬레이터 12-17: 10% 초과 0.44 → 0.78%).
+     */
+    fun partProof(f: Family): Double {
+        if (profile.level < Level.INTERMEDIATE) return 0.0
+        val bar = Rules.levelMultiplier(Level.entries[profile.level.ordinal - 1]) / Rules.levelMultiplier(profile.level)
+        if (g(f) < bar) return 0.0
+        val shown = families.filter { (o, fam) -> o != f && o.lower == f.lower && o != Family.CORE && table(o) > 0 && fam.e1rm >= table(o) * bar }
+            .values.sumOf { minOf(1.0, it.n) }
+        return shown / (shown + PART_PROOF_K)
+    }
+
     /** 그 종목 자체의 e1RM(기록이 없으면 null). */
     fun ownE1rm(exerciseId: Long): Double? = exercises[exerciseId]?.e
 
@@ -130,6 +145,8 @@ internal class Strength(private val ev: Evidence) {
 
         /** 최근성 = 0.5 ^ (경과일 / 42) */
         const val FAMILY_TRUST_K = 1.0
+        /** 다른 계열 하나로 증명하면 절반, 셋이면 3/4 만큼 믿는다. */
+        const val PART_PROOF_K = 1.0
 
         fun recency(date: LocalDate, today: LocalDate): Double = 0.5.pow(daysBetween(date, today).coerceAtLeast(0) / HALF_LIFE_DAYS)
 
