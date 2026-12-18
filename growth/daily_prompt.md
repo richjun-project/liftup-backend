@@ -7,6 +7,8 @@
    **대표 손 대기 항목 자동 확인(2026-11-27 — Slack 봇이 대표 답장을 못 읽으니, 대표는 키 등록만 하면 된다)**: `kw list` 에
    `liftupai-asa-ids` 가 새로 보이면 그날 오늘의 일보다 먼저 검색 광고를 연다(`growth/asa/PLAN.md` 3단계: `asa.py acls → launch(일시정지 생성) → status → enable`, 상태 `growth/asa/state.json` 에 캠페인이 이미 있으면 report 만).
    `liftupai-rc-setup`(RevenueCat v2 쓰기 키)이 보이면 Android 자동 갱신·7일 체험 전환(GROWTH.md 5절 'Android 자동 갱신 전환')을 한다.
+   또는 자동화 크롬(CDP 9333, RevenueCat 은 ggprgrkjh@naver.com 으로 로그인돼 있음)에서 `https://app.revenuecat.com/projects/e871a015/product-catalog/offerings` 가
+   "Error loading project" 없이 열리면(대표가 협업자로 초대함) 같은 전환을 대시보드로 한다(2026-12-18 — 초대 메일 수락이 필요하면 네이버 메일).
 3. **오늘의 일** — GROWTH.md "지금 할 일"에서 매출 목표에 가장 효과 큰 일 1~2개를 골라 끝까지 한다: 개발·테스트·배포·앱 출시·스토어 문구·가격·콘텐츠·CS. 반쯤 하고 멈추지 말 것. 큰 일은 오늘 끝낼 수 있는 단위로 쪼갠다.
 4. **기록** — GROWTH.md 일지에 오늘 숫자(실가입·첫 세트·결제 화면·체험·유료·MRR·Threads 조회·평점)와 한 일·결정·배운 것을 적고, 할 일 목록을 갱신하고, 커밋·푸시한다.
 5. **대표 보고** — `~/Develop/liftupai/growth/reports/<오늘>.md` 를 쓰고 `kw run slack-bot-token -- python3 ~/Develop/liftupai/growth/slack_report.py send <파일>` 로 보낸다. 형식은 아래.
