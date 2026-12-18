@@ -161,11 +161,18 @@ class CoachAgentLoopTest {
 
     @Test
     fun `모델 호출이 실패하면 단발 경로로 답한다(바뀐 기록은 남긴다)`() {
-        val model = ScriptedModel(calls("get_recent_workouts" to "{}"), AgentModelResult.Failure(500, "boom", 1000))
+        // 5xx 는 한 번 다시 부르고, 그것도 실패하면 단발 경로
+        val model = ScriptedModel(calls("get_recent_workouts" to "{}"), AgentModelResult.Failure(500, "boom", 1000), AgentModelResult.Failure(503, "busy", 1000))
         val r = run(model)
         assertEquals("legacy", r.path)
         assertEquals("legacy answer", r.text)
         assertEquals(listOf("get_recent_workouts"), r.tools.map { it.name })
+        assertEquals(3, model.requests.size)
+
+        // 4xx(요청 오류·할당량)는 다시 불러도 같다 — 바로 단발 경로
+        val bad = ScriptedModel(calls("get_recent_workouts" to "{}"), AgentModelResult.Failure(400, "bad request", 300))
+        assertEquals("legacy", run(bad).path)
+        assertEquals(2, bad.requests.size)
     }
 
     @Test
@@ -234,11 +241,70 @@ class CoachAgentLoopTest {
         run(model)
         assertEquals(listOf(12_000L, 10_000L, 10_000L), model.timeouts, "안전 재생성(언어 불일치) 호출도 10초 상한")
 
+        // 첫 호출이 12초에 멈추면 남은 9초 안에서 한 번 다시 부른다
         var now = 0L
-        val stuck = ScriptedModel(AgentModelResult.Failure(null, "timeout", 12_000))
-        stuck.onCall = { now = 12_000 }
+        val stuck = ScriptedModel(AgentModelResult.Failure(null, "timeout", 12_000), text("了解、今日もやるぞ。"))
+        val spent = ArrayDeque(listOf(12_000L, 2_000L))
+        stuck.onCall = { now += spent.removeFirst() }
         val r = run(stuck, clock = { now })
-        assertEquals("legacy", r.path, "12초 뒤에도 단발 경로를 부를 시간(9초)이 남는다")
+        assertEquals("agent", r.path)
+        assertEquals("了解、今日もやるぞ。", r.text)
+        assertEquals(listOf(12_000L, 9_000L), stuck.timeouts, "다시 부르는 호출은 남은 예산 안")
+
+        // 다시 부른 것도 멈추면 단발 호출을 부를 시간이 없다 — 대체 문구
+        now = 0L
+        val twice = ScriptedModel(AgentModelResult.Failure(null, "timeout", 12_000), AgentModelResult.Failure(null, "timeout", 9_000))
+        val spent2 = ArrayDeque(listOf(12_000L, 9_000L))
+        twice.onCall = { now += spent2.removeFirst() }
+        assertEquals("fallback", run(twice, clock = { now }).path)
+    }
+
+    /** 2026-12-17 524: "串カツ抜きで記録する?" → "お願いします" → 읽기 도구 뒤 2회차가 10초에 멈춤 → 단발 경로가 "下のボタンから記録しろ" */
+    @Test
+    fun `읽기 도구 뒤 회차가 멈추면 도구를 켠 채 한 번 다시 불러 기록까지 한다`() {
+        val nutrition = FakeTool("get_nutrition_today") { mapOf("ok" to true, "calories_kcal" to 1455) }
+        val meal = FakeTool("log_meal", mutating = true) { mapOf("ok" to true, "changed" to true, "meal" to "豚生姜焼き定食", "calories_kcal" to 720) }
+        var now = 0L
+        val model = ScriptedModel(
+            calls("get_nutrition_today" to "{}"),
+            AgentModelResult.Failure(null, "timeout", 10_000),
+            calls("log_meal" to """{"description":"豚生姜焼き定食(串カツ抜き)"}"""),
+            text("串カツ抜きで夕食を記録したぞ。"),
+        )
+        val spent = ArrayDeque(listOf(1_900L, 10_000L, 2_400L, 2_500L)) // 운영 로그 11:51:29~41 과 같은 모양
+        model.onCall = { now += spent.removeFirst() }
+        val r = CoachAgentService(gemini, model, CoachToolbox(listOf(nutrition, meal)), memories, mapper).also { it.clock = { now } }
+            .reply(user, "お願いします", emptyList(), trainerContext = null)
+        assertEquals("agent", r.path)
+        assertEquals("串カツ抜きで夕食を記録したぞ。", r.text)
+        assertEquals(listOf("get_nutrition_today", "log_meal"), r.tools.map { it.name })
+        assertTrue(r.tools.last().changed)
+        assertEquals(1, meal.received.size, "실패한 호출은 도구를 실행하지 않았다 — 기록은 한 번")
+        verify(exactly = 0) { gemini.generateReply(any(), any(), any(), any(), any()) }
+        // 다시 부른 회차는 도구를 켠 채(11.9초 < 부드러운 예산 13초), 그 뒤 회차는 예산을 넘겨 도구를 끈다
+        assertEquals("AUTO", model.requests[2].at("/toolConfig/functionCallingConfig/mode").asText())
+        assertEquals("NONE", model.requests[3].at("/toolConfig/functionCallingConfig/mode").asText())
+    }
+
+    @Test
+    fun `멈춘 호출은 요청마다 한 번만 다시 부르고, 남은 시간이 6초 미만이면 다시 부르지 않는다`() {
+        val once = ScriptedModel(
+            calls("get_recent_workouts" to "{}"),
+            AgentModelResult.Failure(null, "timeout", 1_000),
+            calls("get_today_workout" to "{}"),
+            AgentModelResult.Failure(null, "timeout", 1_000),
+        )
+        val r = run(once)
+        assertEquals("legacy", r.path)
+        assertEquals(4, once.requests.size)
+
+        var now = 0L
+        val late = ScriptedModel(calls("get_recent_workouts" to "{}"), AgentModelResult.Failure(null, "timeout", 10_000))
+        val spent = ArrayDeque(listOf(6_000L, 10_000L)) // 16초 — 남은 5초
+        late.onCall = { now += spent.removeFirst() }
+        val r2 = run(late, clock = { now })
+        assertEquals(2, late.requests.size)
+        assertEquals("fallback", r2.path)
     }
 
     @Test
@@ -269,14 +335,16 @@ class CoachAgentLoopTest {
             CoachAgentService(gemini, model, CoachToolbox(listOf(meal, recent)), memories, mapper, coachActions = coachActions).also { it.clock = { 0L } }
                 .reply(user, "それ記録して", emptyList(), trainerContext = null)
 
-        for (failure in listOf<Any>(AgentModelResult.Failure(null, "timeout", 10_000), """{"candidates":[{"content":{"role":"model","parts":[]}}]}""")) {
-            val r = ask(ScriptedModel(calls("log_meal" to """{"description":"唐揚げ定食"}"""), failure), actions)
+        val timeout = AgentModelResult.Failure(null, "timeout", 10_000)
+        // 멈춘 호출은 한 번 다시 부른다 — 그것까지 실패하거나, 빈 답이면
+        for (failures in listOf<List<Any>>(listOf(timeout, timeout), listOf("""{"candidates":[{"content":{"role":"model","parts":[]}}]}"""))) {
+            val r = ask(ScriptedModel(calls("log_meal" to """{"description":"唐揚げ定食"}"""), *failures.toTypedArray()), actions)
             assertEquals("食事を記録しました: 唐揚げ定食 · 1000kcal", r.text)
             assertEquals("summary", r.path)
             assertTrue(r.tools.single().changed && r.actions.isEmpty())
         }
         // 대조: 바뀐 게 없으면(읽기 도구뿐) 예전처럼 단발 경로
-        val read = ask(ScriptedModel(calls("get_recent_workouts" to "{}"), AgentModelResult.Failure(null, "timeout", 10_000)), actions)
+        val read = ask(ScriptedModel(calls("get_recent_workouts" to "{}"), timeout, timeout), actions)
         assertEquals("legacy", read.path)
     }
 

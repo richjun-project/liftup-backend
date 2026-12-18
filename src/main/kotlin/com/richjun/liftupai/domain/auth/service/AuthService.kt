@@ -127,8 +127,15 @@ class AuthService(
     fun login(request: LoginRequest): AuthResponse {
         val locale = resolveLocale()
 
+        // 실패 이유는 로그에만 남긴다(응답은 같은 문구) — 이메일·비밀번호는 안 남기고 도메인·사용자 id 만.
+        // 2026-12-17 Play 로봇이 2.0.4 심사 중 이메일 로그인 401 을 60번 내고 같은 이메일로 가입 409 → Google 로그인으로 넘어갔다.
+        // 심사 계정(play.review@) 비밀번호가 콘솔과 어긋났는지 로그로 가릴 수 없었다.
+        val domain = request.email.substringAfter('@', "").lowercase().take(40)
         val user = userRepository.findByEmailWithProfile(request.email)
-            .orElseThrow { InvalidCredentialsException(ErrorLocalization.message("error.invalid_credentials", locale)) }
+            .orElseThrow {
+                log.info("[AUTH] login failed reason=no_user domain={}", domain)
+                InvalidCredentialsException(ErrorLocalization.message("error.invalid_credentials", locale))
+            }
 
         // 디바이스 계정인 경우 디바이스 세션 업데이트
         if (user.isDeviceAccount && user.deviceId != null) {
@@ -136,10 +143,12 @@ class AuthService(
         }
 
         if (!passwordEncoder.matches(request.password, user.password)) {
+            log.info("[AUTH] login failed reason=bad_password user={} domain={}", user.id, domain)
             throw InvalidCredentialsException(ErrorLocalization.message("error.invalid_credentials", locale))
         }
 
         if (!user.isActive) {
+            log.info("[AUTH] login failed reason=inactive user={} domain={}", user.id, domain)
             throw InvalidCredentialsException(ErrorLocalization.message("error.invalid_credentials", locale))
         }
 

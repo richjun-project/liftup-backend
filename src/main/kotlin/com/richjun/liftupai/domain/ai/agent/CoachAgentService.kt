@@ -26,7 +26,7 @@ import org.springframework.stereotype.Service
  * - 시간: 앱은 30초에서 끊는다 → 전체 [budgetMs], [softBudgetMs]를 넘기면 도구 없이 답하게 한다.
  * - 안전: 단발 경로와 같은 위험 판정·프롬프트 규칙·사후 검사(ChatSafetyService)를 그대로 쓴다.
  * - 정직: 행동 도구는 서버가 검증한다(부상·장비·수준). 바뀐 것은 도구가 changed=true 를 돌려준 것뿐이다.
- * - 실패: 모델 호출이 실패하면 기존 단발 경로로 답한다.
+ * - 실패: 응답 없이 멈춘 호출(시간 초과·5xx)은 남은 시간이 있으면 한 번 다시 부르고, 그래도 실패하면 기존 단발 경로로 답한다.
  */
 @Service
 class CoachAgentService(
@@ -143,6 +143,9 @@ class CoachAgentService(
         // 이 요청에서 성공한 변경 — 마지막 회차가 글 없이 끝나면 이것들의 요약으로 답한다(세 끼를 기록했으면 세 줄)
         val changes = mutableListOf<Pair<String, Map<String, Any?>>>()
 
+        // 멈춘 호출은 요청마다 한 번만 다시 부른다(아래 runLoop)
+        var stallRetried = false
+
         /** 도구 루프 한 번: 모델이 도구를 그만 부르거나 [limit] 번째가 되면(또는 예산이 차면) 도구 없이 답하게 한다 */
         fun runLoop(limit: Int): LoopOutcome {
             var local = 0
@@ -150,9 +153,19 @@ class CoachAgentService(
                 local++
                 rounds++
                 forced = local == limit || elapsed() > softBudgetMs
-                // 호출 하나가 예산을 다 먹지 않게 상한을 둔다 — 첫 호출이 막히면 남은 시간으로 단발 경로가 답한다
+                // 호출 하나가 예산을 다 먹지 않게 상한을 둔다 — 막히면 남은 시간으로 한 번 다시 부르거나 단발 경로가 답한다
                 val cap = if (rounds == 1) firstCallTimeoutMs else callTimeoutMs
-                val result = activeModel.generate(requestBody(contents, forceText = forced, user = user), minOf(cap, budgetMs - elapsed()).coerceAtLeast(2_000))
+                var result = activeModel.generate(requestBody(contents, forceText = forced, user = user), minOf(cap, budgetMs - elapsed()).coerceAtLeast(2_000))
+                // 2026-12-17 524: "串カツ抜きで記録する?" → "お願いします" → 읽기 도구 뒤 2회차가 10초에 멈춤 → 도구 없는 단발 경로가
+                // "下のボタンから記録しろ"(떠넘기기). 회차 지연은 거의 다 3.5초 안이고 실패는 응답 없이 멈춘 호출이다 —
+                // 남은 시간이 있으면 같은 회차를 도구를 켠 채 한 번 다시 부른다(실패한 호출은 도구를 실행하지 않았으니 중복이 없다).
+                if (result is AgentModelResult.Failure && !stallRetried && isTransient(result) && budgetMs - elapsed() >= STALL_RETRY_MIN_LEFT_MS) {
+                    stallRetried = true
+                    log.warn("[AI-AGENT] model stalled user={} round={} code={} ms={} — retrying once left={}ms",
+                        user.id, rounds, result.code, result.elapsedMs, budgetMs - elapsed())
+                    forced = forced || elapsed() > softBudgetMs
+                    result = activeModel.generate(requestBody(contents, forceText = forced, user = user), minOf(callTimeoutMs, budgetMs - elapsed()).coerceAtLeast(2_000))
+                }
                 if (result !is AgentModelResult.Success) {
                     val f = result as AgentModelResult.Failure
                     log.warn("[AI-AGENT] model failed user={} round={} code={} ms={} msg={}", user.id, rounds, f.code, f.elapsedMs, f.message.take(200))
@@ -355,6 +368,12 @@ class CoachAgentService(
 
         /** 떠넘기기·거짓 약속을 고칠 때 더 쓰는 도구 루프 횟수(도구 1번 + 답 1번) */
         const val RETRY_TOOL_ROUNDS = 2
+
+        /** 멈춘 호출을 다시 부를 최소 남은 시간 — 회차 하나는 거의 다 3.5초 안(12-15~17 운영 회차 약 300번, 최대 7.4초) */
+        const val STALL_RETRY_MIN_LEFT_MS = 6_000L
+
+        /** 다시 불러 볼 만한 실패: 응답 없이 끊김(시간 초과·연결) 또는 모델 쪽 5xx. 4xx(요청 오류·할당량)는 다시 불러도 같다 */
+        internal fun isTransient(f: AgentModelResult.Failure): Boolean = f.code == null || f.code >= 500
     }
 
     internal fun agentSection(nickname: String, memories: List<CoachMemory>, challenge: String? = null, reco3: Boolean = false): String = buildString {
