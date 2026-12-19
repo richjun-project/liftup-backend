@@ -46,6 +46,8 @@ class ProactiveCoachService(
     private val planTool: PlanOverviewTool,
     private val objectMapper: ObjectMapper,
     transactionManager: org.springframework.transaction.PlatformTransactionManager,
+    /** 사용자가 코치에게 말해 둔 것(remember 도구). 채팅 코치는 늘 보는데 먼저 말 걸기는 못 봤다 */
+    private val memoryRepository: com.richjun.liftupai.domain.ai.agent.CoachMemoryRepository? = null,
 ) {
     /** 스케줄러 스레드엔 트랜잭션이 없다 — 데이터는 짧은 읽기 트랜잭션에서 모으고, LLM 호출은 그 밖에서(커넥션을 잡지 않게) */
     private val readTx = org.springframework.transaction.support.TransactionTemplate(transactionManager).apply { isReadOnly = true }
@@ -56,7 +58,8 @@ class ProactiveCoachService(
 
     enum class Kind { DAILY_CHECKIN, WEEKLY_REVIEW }
 
-    data class Composed(val text: String, val kind: Kind, val actions: List<ChatAction>)
+    /** [restDay]: 사용자가 오늘은 운동을 못 한다고 말해 둔 날 — 운동 시작 버튼을 붙이지 않는다 */
+    data class Composed(val text: String, val kind: Kind, val actions: List<ChatAction>, val restDay: Boolean = false)
 
     /** 이 사용자에게 먼저 말 걸기를 쓰는가 — 스위치가 켜져 있고 구독 중(유료 플랜 ACTIVE) */
     fun enabledFor(user: User): Boolean = mode.equals("on", true) && subscriptionService.hasActiveSubscription(user.id)
@@ -68,13 +71,15 @@ class ProactiveCoachService(
         if (!enabledFor(user)) return null
         val prep = readTx.execute { prepare(user, kind) } ?: return null
         val raw = geminiAIService.generateCoachMessage(prep.prompt) ?: return null.also { log.info("[PROACTIVE] user={} kind={} no model reply", user.id, kind) }
-        val text = clean(raw)
+        val restDay = REST_MARK.containsMatchIn(raw.trimStart().take(20))
+        val text = clean(raw.trimStart().replaceFirst(REST_MARK, ""))
         val problem = check(text, prep.factsJson, prep.risk)
         if (problem != null) {
             log.info("[PROACTIVE] user={} kind={} rejected ({}): {}", user.id, kind, problem, text.take(120))
             return null
         }
-        return Composed(text, kind, if (prep.canStart) listOf(ChatAction.START_TODAY_WORKOUT) else emptyList())
+        if (restDay) log.info("[PROACTIVE] user={} kind={} rest day from what they told the coach", user.id, kind)
+        return Composed(text, kind, if (prep.canStart && !restDay) listOf(ChatAction.START_TODAY_WORKOUT) else emptyList(), restDay)
     }
 
     private fun prepare(user: User, kind: Kind): Prepared {
@@ -101,6 +106,7 @@ class ProactiveCoachService(
             put("today", safe("today") { todayTool.run(ctx, none) })
             put("recent_workouts", safe("recent") { recentTool.run(ctx, days) })
             put("recovery", safe("recovery") { recoveryTool.run(ctx, none) })
+            told(ctx)?.let { put("what_they_told_you", it) }
             if (kind == Kind.DAILY_CHECKIN) put("nutrition_today", safe("nutrition") { nutritionTool.run(ctx, none) })
             if (kind == Kind.WEEKLY_REVIEW) {
                 put("progress_week", safe("progress") { progressTool.run(ctx, JsonNodeFactory.instance.objectNode().put("period", "week")) })
@@ -109,10 +115,25 @@ class ProactiveCoachService(
         }
     }
 
+    /**
+     * 사용자가 코치에게 말해 둔 것과 그 날짜. "이번 주 금·토·일은 헬스장에 못 간다"를 듣고도 금·토 저녁에 "지금 시작할까?"를 보냈다
+     * (2026-12-18·19 유료 사용자 524). '이번 주'·'내일' 같은 말을 풀 수 있게 남긴 날짜(요일 포함)를 같이 준다.
+     */
+    private fun told(ctx: CoachToolContext): List<Map<String, String>>? {
+        val memories = runCatching { memoryRepository?.findByUserIdOrderByUpdatedAtDesc(ctx.user.id) }
+            .onFailure { log.warn("[PROACTIVE] memories failed user={}: {}", ctx.user.id, it.message) }.getOrNull()
+            ?.take(MAX_TOLD)?.takeIf { it.isNotEmpty() } ?: return null
+        return memories.map {
+            val day = AppTime.toUserLocalDate(it.updatedAt, ctx.zoneId)
+            mapOf("told_on" to "$day ${day.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)}", "about" to it.category, "note" to it.content)
+        }
+    }
+
     internal fun prompt(kind: Kind, style: PTStyle, locale: String, nickname: String, factsJson: String, zone: java.time.ZoneId): String {
         val lang = AILocalization.responseLanguage(locale)
         val now = AppTime.toUserLocalDateTime(AppTime.utcNow(), zone)
-        val clock = "${now.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)} ${"%02d:%02d".format(now.hour, now.minute)}"
+        // 날짜도 준다 — "이번 주 금·토·일" 같은 말이 오늘에 해당하는지는 요일만으로 못 가린다
+        val clock = "${now.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)} ${now.toLocalDate()} ${"%02d:%02d".format(now.hour, now.minute)}"
         val task = when (kind) {
             Kind.DAILY_CHECKIN -> """
                 Task — daily check-in. Write ONE message of at most 2 short sentences (max 220 characters):
@@ -127,6 +148,12 @@ class ProactiveCoachService(
                 If they did not train last week, be warm, not guilt-tripping, and suggest one easy first session.
             """.trimIndent()
         }
+        val respectTold = """
+            what_they_told_you in DATA is what they told you earlier, with the day they said it. Their words beat the plan.
+            If it means they cannot train today (no gym these days, away, a day off — work out whether "this week", "tomorrow" or a weekday covers today
+            from told_on and their local time now), do not ask them to train today: say you know, and suggest rest, food or their next training day instead.
+            In that case start your output with $REST_TAG and then the message.
+        """.trimIndent()
         return """
             You are this user's personal trainer in the LIFTUP AI app. You are starting the conversation — they did not message you.
             ${geminiAIService.personaInstruction(style, locale)}
@@ -138,9 +165,18 @@ class ProactiveCoachService(
 
             $task
 
+            $respectTold
+
             Rules: every number you write must appear in DATA. Never invent sessions, weights, records, meals or dates. No medical claims.
             At most one emoji. No markdown, no lists, no quotes around the message. Output only the message.
         """.trimIndent()
+    }
+
+    companion object {
+        const val REST_TAG = "[REST]"
+        private val REST_MARK = Regex("""^\s*\[REST]\s*""")
+        /** 프롬프트에 넣는 기억 수(최근에 고친 것부터). 채팅 코치는 최대 30개를 본다 */
+        const val MAX_TOLD = 15
     }
 
     internal fun clean(raw: String): String = raw.trim()

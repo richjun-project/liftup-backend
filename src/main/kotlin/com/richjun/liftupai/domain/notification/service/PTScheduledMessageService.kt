@@ -212,7 +212,8 @@ class PTScheduledMessageService(
             // 발송 시점에 템플릿을 다시 읽는다.
             // schedule.message는 스케줄 생성 시점의 스냅샷이라, 템플릿 문구를 고쳐도
             // 이미 생성된 행은 옛 문구를 그대로 보낸다(2026-04 생성 행이 9월까지 옛 문구 발송).
-            val body = if (coachCanPraise) proactiveCheckin(schedule.user) else resolveTemplateMessage(schedule)
+            val resolved = if (coachCanPraise) proactiveCheckin(schedule.user) else resolveMessage(schedule)
+            val body = resolved?.text
             if (body == null) {
                 // 오늘 운동을 끝낸 사람에게 예전 문구("오늘은 Day N 차례")로 돌아가면 안 된다
                 skip(schedule, "workout today: $today, no check-in text")
@@ -220,7 +221,8 @@ class PTScheduledMessageService(
             }
 
             // 1. ChatMessage에 저장 (채팅 히스토리에 표시)
-            val actions = if (coachCanPraise) emptyList() else actionsFor(schedule.scheduleName)
+            // 사용자가 오늘 못 한다고 말해 둔 날이면 운동 시작 버튼을 붙이지 않는다(코치 한마디도 쉬라고 한다)
+            val actions = if (coachCanPraise || resolved.restDay) emptyList() else actionsFor(schedule.scheduleName)
             val chatMessage = ChatMessage(
                 user = schedule.user,
                 userMessage = "",
@@ -249,6 +251,9 @@ class PTScheduledMessageService(
             logger.error("[PTMessage] Failed to send PT message for schedule ${schedule.id}: ${e.message}", e)
         }
     }
+
+    /** 보낼 문구. [restDay] = 코치 한마디가 '오늘은 못 한다고 했지'로 쓰인 날 */
+    private data class Resolved(val text: String, val restDay: Boolean = false)
 
     private enum class WorkoutToday { NOT_YET, TRAINING_NOW, DONE }
 
@@ -287,6 +292,10 @@ class PTScheduledMessageService(
      * scheduleName으로 현재 템플릿 문구를 다시 해석한다.
      * 알려진 PT 스케줄이 아니면(사용자 정의 스케줄 등) 저장된 message를 그대로 쓴다.
      */
+    private fun resolveMessage(schedule: NotificationSchedule): Resolved =
+        if (schedule.scheduleName == "workout_reminder") proactiveCheckin(schedule.user) ?: Resolved(resolveTemplateMessage(schedule))
+        else Resolved(resolveTemplateMessage(schedule))
+
     private fun resolveTemplateMessage(schedule: NotificationSchedule): String {
         val locale = resolveLocale(schedule.user.id)
         // 사용자가 고른 트레이너 말투로 보낸다(예전엔 모두 기본 문구였다).
@@ -295,7 +304,7 @@ class PTScheduledMessageService(
         return when (schedule.scheduleName) {
             "morning_meal_check" -> ptMessageTemplates.getMorningMealMessage(locale, style)
             "lunch_meal_check" -> ptMessageTemplates.getLunchMealMessage(locale, style)
-            "workout_reminder" -> proactiveCheckin(schedule.user) ?: run {
+            "workout_reminder" -> run {
                 // 2026-09 실측: 최근 30일 실가입 23명 중 세트를 하나라도 완료한 사람이 0명이었다.
                 // 첫 운동 전인 사용자에게는 "한 세트만" 으로 문턱을 낮춘 문구를 보낸다.
                 // 문구가 "30분 안쪽으로 짜 놨어요"라 첫 세션 규칙 밖(상급·전문가 — 저장된 시간 그대로)이면 보통 알림.
@@ -317,12 +326,12 @@ class PTScheduledMessageService(
     }
 
     /** 유료 구독자의 매일 체크인(LLM). 못 쓰면 null → 예전 개인화·템플릿 문구 */
-    private fun proactiveCheckin(user: User): String? {
+    private fun proactiveCheckin(user: User): Resolved? {
         val coach = proactiveCoach?.takeIf { it.enabledFor(user) } ?: return null
         val composed = runCatching { coach.compose(user, com.richjun.liftupai.domain.ai.proactive.ProactiveCoachService.Kind.DAILY_CHECKIN) }
             .onFailure { logger.warn("[PTMessage] proactive check-in failed user={}: {}", user.id, it.message) }.getOrNull()
         runCatching { appEventService?.recordServer(user.id, "coach_proactive", mapOf("kind" to "daily", "result" to if (composed != null) "sent" else "fallback")) }
-        return composed?.text
+        return composed?.let { Resolved(it.text, it.restDay) }
     }
 
     private fun personalizedFirstWorkout(user: User, locale: String): String? {

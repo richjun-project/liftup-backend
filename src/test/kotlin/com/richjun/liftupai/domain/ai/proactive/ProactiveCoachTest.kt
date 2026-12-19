@@ -54,6 +54,7 @@ class ProactiveCoachTest : ApiTestSupport() {
     @Autowired private lateinit var notificationSettingsRepository: NotificationSettingsRepository
     @Autowired private lateinit var userPlanService: UserPlanService
     @Autowired private lateinit var gemini: GeminiAIService
+    @Autowired private lateinit var memories: com.richjun.liftupai.domain.ai.agent.CoachMemoryRepository
 
     private val FCM = "com.richjun.liftupai.domain.notification.service.FcmNotificationService"
     private val NOTI = "com.richjun.liftupai.domain.notification.service.NotificationService"
@@ -127,6 +128,43 @@ class ProactiveCoachTest : ApiTestSupport() {
         reply = "Let's start now, shall we?"
         val fallback = fire(seeded("rem-bad", paid = true))
         assertTrue(fallback != reply && fallback.isNotBlank(), "검사 탈락이면 예전 문구: $fallback")
+    }
+
+    @Test
+    fun `못 간다고 말해 둔 날엔 운동하라고 하지 않고 시작 버튼도 붙이지 않는다`() {
+        // 2026-12-18·19 유료 사용자 524: "今週の金・土・日はジムに行けない"를 기억해 놓고 금·토 저녁에 "今すぐ戦闘開始できるか？"
+        allowedErrorLoggers += listOf(PTScheduledMessageService::class.java.name, FCM, NOTI)
+        useModel()
+        val user = seeded("told", paid = true, locale = "ja")
+        memories.save(com.richjun.liftupai.domain.ai.agent.CoachMemory(userId = user.id, category = "schedule", content = "今週の金・土・日はジムに行けない"))
+        reply = "[REST] 今日は休みだと聞いているぞ。タンパク質だけはしっかり摂っておけ！"
+        val composed = proactive.compose(user, ProactiveCoachService.Kind.DAILY_CHECKIN)!!
+        assertEquals("今日は休みだと聞いているぞ。タンパク質だけはしっかり摂っておけ！", composed.text, "표시는 지운다")
+        assertTrue(composed.restDay && composed.actions.isEmpty())
+        val p = prompts.last()
+        assertTrue(p.contains("\"what_they_told_you\"") && p.contains("今週の金・土・日はジムに行けない") && p.contains("\"told_on\""), "말해 둔 것과 그 날짜가 데이터에")
+        assertTrue(p.contains("Their words beat the plan") && p.contains("[REST]"))
+
+        ptMessages.createPTSchedulesForUser(user.id)
+        val s = scheduleRepository.findByUser(user).first { it.scheduleName == "workout_reminder" }
+        s.nextTriggerAt = AppTime.utcNow().minusMinutes(1); scheduleRepository.save(s)
+        ptMessages.sendScheduledPTMessage(s.id)
+        val sent = chatMessageRepository.findAll().filter { it.user.id == user.id }.maxByOrNull { it.id }!!
+        assertEquals(composed.text, sent.aiResponse)
+        assertTrue(sent.actions.isNullOrBlank(), "쉬는 날엔 '오늘 운동 시작' 버튼이 없다: ${sent.actions}")
+
+        reply = "今日はDay 1、今すぐ始めるか？"
+        val normal = proactive.compose(user, ProactiveCoachService.Kind.DAILY_CHECKIN)!!
+        assertTrue(!normal.restDay && normal.actions == listOf(ChatAction.START_TODAY_WORKOUT), "모델이 쉬는 날이 아니라고 보면 예전 그대로")
+        assertTrue(prompts.size >= 2)
+    }
+
+    @Test
+    fun `말해 둔 것이 없으면 데이터에 넣지 않는다`() {
+        useModel()
+        reply = "오늘 전신 운동, 지금 시작해 볼까요?"
+        proactive.compose(seeded("untold", paid = true), ProactiveCoachService.Kind.DAILY_CHECKIN)
+        assertTrue(!prompts.last().contains("\"what_they_told_you\""))
     }
 
     @Test

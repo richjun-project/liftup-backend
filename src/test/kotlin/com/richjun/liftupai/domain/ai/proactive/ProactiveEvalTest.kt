@@ -53,6 +53,7 @@ class ProactiveEvalTest : ApiTestSupport() {
     @Autowired private lateinit var workoutExerciseRepository: WorkoutExerciseRepository
     @Autowired private lateinit var setRepository: ExerciseSetRepository
     @Autowired private lateinit var mealLogRepository: MealLogRepository
+    @Autowired private lateinit var memoryRepository: com.richjun.liftupai.domain.ai.agent.CoachMemoryRepository
 
     private val mapper = jacksonObjectMapper()
     data class Case(val id: String, val locale: String, val style: PTStyle, val kind: ProactiveCoachService.Kind, val missed: Boolean, val meals: Boolean)
@@ -106,6 +107,47 @@ class ProactiveEvalTest : ApiTestSupport() {
                 File(dir, "${c.id}.json").writeText(mapper.writeValueAsString(mapOf("id" to c.id, "locale" to c.locale, "kind" to c.kind.name, "prompt" to prompt!!)))
             }
         } finally { ReflectionTestUtils.setField(target, "geminiAIService", real) }
+    }
+
+    /**
+     * 말해 둔 사정(2026-12-17 목 "이번 주 금·토·일은 헬스장에 못 간다", 524 실제 기억)을 두고 금·토 저녁엔 쉬라고 하고,
+     * 말하기 전 목요일·다음 주 월요일 저녁엔 평소처럼 권하는지 — 같은 사용자의 네 시각 프롬프트를 덤프한다(PROACTIVE_EVAL_OUT).
+     */
+    @Test
+    fun captureTold() {
+        val out = System.getenv("PROACTIVE_EVAL_OUT")?.takeIf { it.isNotBlank() }
+        assumeTrue(out != null, "PROACTIVE_EVAL_OUT 이 없으면 건너뛴다")
+        val dir = File(out!!).apply { mkdirs() }
+        val target = AopTestUtils.getUltimateTargetObject<ProactiveCoachService>(proactive)
+        val real = AopTestUtils.getUltimateTargetObject<GeminiAIService>(gemini)
+        val user = seed(Case("ja_told", "ja", PTStyle.SPARTAN, ProactiveCoachService.Kind.DAILY_CHECKIN, missed = false, meals = false))
+        val toldAt = java.time.LocalDateTime.of(2026, 12, 17, 11, 29) // 목 20:29 JST
+        memoryRepository.save(com.richjun.liftupai.domain.ai.agent.CoachMemory(userId = user.id, category = "schedule",
+            content = "今週の金・土・日（直近3日間）はジムに行けない", createdAt = toldAt, updatedAt = toldAt))
+        memoryRepository.save(com.richjun.liftupai.domain.ai.agent.CoachMemory(userId = user.id, category = "schedule",
+            content = "ジムに5日連続で来れることが多い", createdAt = toldAt.minusDays(3), updatedAt = toldAt.minusDays(3)))
+        val times = mapOf(
+            "told_fri_rest" to java.time.LocalDateTime.of(2026, 12, 18, 9, 30), // 금 18:30 JST
+            "told_sat_rest" to java.time.LocalDateTime.of(2026, 12, 19, 9, 30), // 토
+            "told_mon_train" to java.time.LocalDateTime.of(2026, 12, 21, 9, 30), // 다음 주 월
+            "told_thu_train" to java.time.LocalDateTime.of(2026, 12, 17, 9, 30), // 말하기 전 목요일 저녁
+        )
+        try {
+            for ((id, at) in times) {
+                io.mockk.mockkObject(AppTime)
+                every { AppTime.utcNow() } returns at
+                var prompt: String? = null
+                val spy = spyk(real)
+                every { spy.generateCoachMessage(any()) } answers { prompt = firstArg(); null }
+                ReflectionTestUtils.setField(target, "geminiAIService", spy)
+                proactive.compose(user, ProactiveCoachService.Kind.DAILY_CHECKIN)
+                io.mockk.unmockkObject(AppTime)
+                File(dir, "$id.json").writeText(mapper.writeValueAsString(mapOf("id" to id, "locale" to "ja", "kind" to "DAILY_CHECKIN", "prompt" to prompt!!)))
+            }
+        } finally {
+            io.mockk.unmockkObject(AppTime)
+            ReflectionTestUtils.setField(target, "geminiAIService", real)
+        }
     }
 
     @Test
