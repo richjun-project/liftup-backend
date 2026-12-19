@@ -31,6 +31,7 @@ class TemplateBootstrapIntegrationTest {
     @Autowired private lateinit var dayRepository: TemplateDayRepository
     @Autowired private lateinit var dayExerciseRepository: TemplateDayExerciseRepository
     @Autowired private lateinit var recommendationService: TemplateRecommendationService
+    @Autowired private lateinit var templateService: TemplateService
 
     private fun presets() = templateRepository.findByIsActiveTrueAndSourceTypeOrderBySortOrder(PlanSourceType.PRESET)
 
@@ -74,10 +75,52 @@ class TemplateBootstrapIntegrationTest {
         assertNotEquals("diet_circuit", ja.templateCode)
         assertTrue(ja.reason.contains("日"), ja.reason)
         assertEquals(3, ja.alternatives.size)
+        assertEquals(presets().first { it.code == ja.templateCode }.totalDays, ja.previewDays.size)
         assertTrue(ja.templateCode !in ja.alternatives)
         val ko = recommendationService.recommend(user, request, "ko")
         assertEquals(ja.templateCode, ko.templateCode)
         assertTrue(ko.reason.contains("추천"), ko.reason)
+    }
+
+    @Test
+    fun `서비스 추천 - 미리보기는 원본 템플릿이 아니라 이 사람에게 적용한 Day 목록이다 (567)`() {
+        // 2026-12-18 567(한국어·iOS·초보·주 2일): 로그 'beginner_2day (survival=0.10)' — 엔진 복원으로 어깨(+무릎) 부상·집 장비.
+        // 결과 화면은 원본 beginner_2day(헬스장 종목)를 보여 줬고, 그중 90%는 실제 플랜에 들어가지 않는 종목이었다.
+        val user = User(id = 567L, email = "kr@example.com", nickname = "567")
+        val request = RecommendTemplateRequest(
+            experienceLevel = "beginner", goals = listOf("general_fitness"),
+            weeklyDays = 2, sessionDuration = 45,
+            equipment = listOf("BODYWEIGHT"), injuries = listOf("shoulder", "knee"),
+        )
+        val out = recommendationService.recommend(user, request, "ko")
+        val template = presets().first { it.code == out.templateCode }
+        assertEquals(template.totalDays, out.previewDays.size, "Day 수는 템플릿과 같다")
+        val gym = setOf("BARBELL", "MACHINE", "CABLE", "DUMBBELL")
+        out.previewDays.forEach { day ->
+            assertTrue(day.dayName.isNotBlank(), "Day ${day.dayNumber} 이름")
+            assertTrue(day.exercises.isNotEmpty(), "Day ${day.dayNumber} 종목")
+            assertTrue(day.estimatedDurationMinutes > 0, "Day ${day.dayNumber} 시간")
+            day.exercises.forEach { ex -> assertTrue(ex.equipment !in gym, "맨몸 사용자에게 ${ex.exerciseName}(${ex.equipment})") }
+            assertEquals((1..day.exercises.size).toList(), day.exercises.map { it.orderInDay })
+        }
+        // 원본 상세와 다르다 — 앱이 원본을 보여 주면 이 차이가 그대로 거짓말이 된다
+        val raw = templateService.getTemplateDetail(out.templateCode, "ko").days.flatMap { d -> d.exercises.map { it.exerciseId } }.toSet()
+        val preview = out.previewDays.flatMap { d -> d.exercises.map { it.exerciseId } }.toSet()
+        assertNotEquals(raw, preview)
+    }
+
+    @Test
+    fun `서비스 추천 - 제한 없는 헬스장 사용자의 미리보기는 원본 템플릿과 Day 구성이 같다`() {
+        val user = User(id = 2L, email = "gym@example.com", nickname = "gym")
+        val request = RecommendTemplateRequest(
+            experienceLevel = "beginner", goals = listOf("muscle_gain"), weeklyDays = 3, sessionDuration = 60,
+            equipment = listOf("BARBELL", "DUMBBELL", "MACHINE", "CABLE"),
+        )
+        val out = recommendationService.recommend(user, request, "en")
+        val raw = templateService.getTemplateDetail(out.templateCode, "en")
+        assertEquals(raw.days.map { it.dayNumber }, out.previewDays.map { it.dayNumber })
+        assertEquals(raw.days.map { it.dayName }, out.previewDays.map { it.dayName })
+        assertTrue(out.previewDays.all { it.exercises.size >= 3 })
     }
 
     @Test

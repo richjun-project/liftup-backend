@@ -4,7 +4,11 @@ import com.richjun.liftupai.domain.auth.entity.User
 import com.richjun.liftupai.domain.user.repository.UserProfileRepository
 import com.richjun.liftupai.domain.user.repository.UserSettingsRepository
 import com.richjun.liftupai.domain.workout.dto.request.RecommendTemplateRequest
+import com.richjun.liftupai.domain.workout.dto.response.TemplateDayExerciseResponse
+import com.richjun.liftupai.domain.workout.dto.response.TemplateDayResponse
 import com.richjun.liftupai.domain.workout.dto.response.TemplateRecommendationResponse
+import com.richjun.liftupai.domain.workout.repository.ExerciseTranslationRepository
+import com.richjun.liftupai.domain.workout.util.WorkoutLocalization
 import com.richjun.liftupai.domain.workout.entity.PlanSourceType
 import com.richjun.liftupai.domain.workout.repository.TemplateDayExerciseRepository
 import com.richjun.liftupai.domain.workout.repository.TemplateDayRepository
@@ -43,6 +47,8 @@ class TemplateRecommendationService(
     private val trainingContext: UserTrainingContextResolver = UserTrainingContextResolver(userSettingsRepository, userProfileRepository),
     /** 뒤에서 다시 만들 때(요청 트랜잭션 밖) 읽기 전용 트랜잭션을 연다 — 없으면(단위 테스트) 그냥 읽는다 */
     private val transactionManager: PlatformTransactionManager? = null,
+    /** 미리보기(preview_days) 종목 이름 번역 — 없으면(단위 테스트) 영어 원문 */
+    private val exerciseTranslationRepository: ExerciseTranslationRepository? = null,
 ) {
     private val log = LoggerFactory.getLogger(TemplateRecommendationService::class.java)
 
@@ -110,7 +116,58 @@ class TemplateRecommendationService(
             templateCode = outcome.best.template.code,
             reason = TemplateRecoReason.compose(outcome, profile, locale),
             alternatives = alternatives,
+            previewDays = previewDays(outcome.best.template, outcome.adapted, locale),
         )
+    }
+
+    /**
+     * 추천 템플릿을 이 사람에게 적용한 Day 목록([TemplateRecommendationEngine.Outcome.adapted] — apply 와 같은 규칙)을
+     * 템플릿 상세(GET /templates/{code})와 같은 모양으로. 이름·시간은 상세·적용과 같은 출처(번역 키·SessionFit)를 쓴다.
+     * 미리보기는 부가 정보라 실패해도 추천은 그대로 돌려준다(앱은 비어 있으면 원본 템플릿을 보여 준다).
+     */
+    internal fun previewDays(
+        template: TemplateRecommendationEngine.RecoTemplate,
+        adapted: List<TemplatePlanAdapter.AdaptedDay>,
+        locale: String,
+    ): List<TemplateDayResponse> = try {
+        val names = translatedNames(adapted.flatMap { d -> d.exercises.map { it.exercise.id } }.distinct(), locale)
+        val byNumber = template.days.associateBy { it.dayNumber }
+        adapted.map { day ->
+            val source = byNumber[day.dayNumber]
+            TemplateDayResponse(
+                dayNumber = day.dayNumber,
+                dayName = WorkoutLocalization.maybeMessage("template.${template.code}.day.${day.dayNumber}.name", locale)
+                    ?: source?.name.orEmpty(),
+                workoutType = day.workoutType,
+                estimatedDurationMinutes = if (day.exercises.isEmpty()) source?.estimatedMinutes ?: 0 else day.estimatedMinutes(),
+                exercises = day.exercises.mapIndexed { i, planned ->
+                    val src = planned.source
+                    TemplateDayExerciseResponse(
+                        exerciseId = src.exercise.id,
+                        exerciseName = names[src.exercise.id] ?: src.exercise.name,
+                        category = src.exercise.category.name,
+                        equipment = src.exercise.equipment?.name,
+                        imageUrl = null,
+                        orderInDay = i + 1,
+                        sets = src.sets,
+                        minReps = src.minReps,
+                        maxReps = src.maxReps,
+                        restSeconds = src.restSeconds,
+                        isCompound = src.isCompound,
+                        notes = src.notes,
+                    )
+                },
+            )
+        }
+    } catch (e: Exception) {
+        log.warn("Template preview build failed for {}: {}", template.code, e.message)
+        emptyList()
+    }
+
+    private fun translatedNames(ids: List<Long>, locale: String): Map<Long, String> {
+        val repo = exerciseTranslationRepository ?: return emptyMap()
+        if (locale == "en" || ids.isEmpty()) return emptyMap()
+        return repo.findByExerciseIdInAndLocale(ids, locale).associate { it.exercise.id to it.displayName }
     }
 
     /**
@@ -215,7 +272,7 @@ class TemplateRecommendationService(
                         TemplatePlanAdapter.SourceExercise(ex, te.sets, te.minReps, te.maxReps, te.restSeconds, te.isCompound, te.targetRPE, te.notes)
                     }
                 }
-                TemplateRecommendationEngine.RecoDay(d.dayNumber, d.workoutType.name, d.estimatedDurationMinutes, items)
+                TemplateRecommendationEngine.RecoDay(d.dayNumber, d.workoutType.name, d.estimatedDurationMinutes, items, d.dayName)
             }
             TemplateRecommendationEngine.RecoTemplate(
                 code = t.code, targetGoal = t.targetGoal, targetExperience = t.targetExperience,

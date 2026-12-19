@@ -139,6 +139,9 @@ class AppEventService(
             "trainer_action_tap", "notification_permission_result",
             "exercise_search", "exercise_add", "exercise_search_error",
             "paywall_view", "purchase_result",
+            // 닫을 수 없던 결제 화면(온보딩 끝 '7일 무료로 시작')을 닫고 결과 화면으로 돌아감(2.0.5~): source, seconds.
+            // 그 전엔 그 자리가 '로그아웃'이라 530·567 이 누르고 온보딩 답·다시 부르기 알림까지 지워졌다(2026-12-19)
+            "paywall_close",
             // 앱 안정성(2026-11-21): 화면이 떠 있는 채로 꺼진 지난 실행(크래시·강제 종료 구분)·Dart 오류 종류.
             // 351(iOS 1.1.48)이 홈에 온 지 9초 만에 앱이 처음부터 다시 켜졌는데 크래시인지 알 길이 없었다.
             "app_unclean_exit", "app_error",

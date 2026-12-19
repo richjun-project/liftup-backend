@@ -26,6 +26,8 @@ class TemplateRecommendationEngine(
         val workoutType: String,
         val estimatedMinutes: Int,
         val exercises: List<TemplatePlanAdapter.SourceExercise>,
+        /** 템플릿에 저장된 Day 이름(번역이 없을 때 쓰는 원문) — 결과 화면 미리보기(preview_days)용 */
+        val name: String = "",
     )
 
     data class RecoTemplate(
