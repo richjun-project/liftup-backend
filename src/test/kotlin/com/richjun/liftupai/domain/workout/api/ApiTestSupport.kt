@@ -64,7 +64,11 @@ abstract class ApiTestSupport {
     fun verifyNoErrorLogs() {
         rootLogger.detachAppender(errorAppender)
         SecurityContextHolder.clearContext()
-        val errors = errorAppender.list.filter { it.level.isGreaterOrEqual(Level.ERROR) && it.loggerName !in allowedErrorLoggers }
+        // 같은 스프링 컨텍스트의 @Scheduled 작업(PT 알림 등, 스레드 scheduling-N)은 이 테스트와 무관하게 1분마다 돈다 —
+        // 테스트가 AppTime 을 목으로 바꾸는 순간 그 스레드가 끼어들면 "can't find stub AppTime" ERROR 가 남아 엉뚱한 테스트가 실패했다(12-20)
+        val errors = errorAppender.list.filter {
+            it.level.isGreaterOrEqual(Level.ERROR) && it.loggerName !in allowedErrorLoggers && !it.threadName.startsWith("scheduling-")
+        }
         assertTrue(errors.isEmpty(), "ERROR 로그가 남았다: " + errors.joinToString { "${it.loggerName}: ${it.formattedMessage}" })
     }
 

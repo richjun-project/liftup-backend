@@ -4,6 +4,7 @@ import com.richjun.liftupai.config.TestConfig
 import com.richjun.liftupai.domain.auth.entity.User
 import com.richjun.liftupai.domain.workout.dto.request.RecommendTemplateRequest
 import com.richjun.liftupai.domain.workout.entity.PlanSourceType
+import com.richjun.liftupai.domain.workout.repository.ExerciseRepository
 import com.richjun.liftupai.domain.workout.repository.TemplateDayExerciseRepository
 import com.richjun.liftupai.domain.workout.repository.TemplateDayRepository
 import com.richjun.liftupai.domain.workout.repository.WorkoutPlanTemplateRepository
@@ -33,7 +34,11 @@ class TemplateBootstrapIntegrationTest {
     @Autowired private lateinit var recommendationService: TemplateRecommendationService
     @Autowired private lateinit var templateService: TemplateService
 
+    @Autowired private lateinit var exerciseRepo: ExerciseRepository
+
     private fun presets() = templateRepository.findByIsActiveTrueAndSourceTypeOrderBySortOrder(PlanSourceType.PRESET)
+
+    private fun slugsOf(ids: List<Long>): List<String> = exerciseRepo.findAllById(ids).map { it.slug }
 
     @Test
     fun `모든 프리셋 템플릿이 시드되고 종목이 빠짐없이 들어간다`() {
@@ -107,6 +112,13 @@ class TemplateBootstrapIntegrationTest {
         val raw = templateService.getTemplateDetail(out.templateCode, "ko").days.flatMap { d -> d.exercises.map { it.exerciseId } }.toSet()
         val preview = out.previewDays.flatMap { d -> d.exercises.map { it.exerciseId } }.toSet()
         assertNotEquals(raw, preview)
+        // 이름도 실제 종목을 따른다 — '전신 기초 (스쿼트·벤치·풀다운)' 아래 브리지·레그 레이즈를 보여 주지 않는다
+        out.previewDays.forEach { day ->
+            val rawName = templateService.getTemplateDetail(out.templateCode, "ko").days.first { it.dayNumber == day.dayNumber }.dayName
+            val keeps = PlanDayNames.keepsLeadLifts(out.templateCode, day.dayNumber, slugsOf(day.exercises.map { it.exerciseId }))
+            assertEquals(if (keeps) rawName else PlanDayNames.withoutDetail(rawName), day.dayName, "Day ${day.dayNumber}")
+        }
+        assertTrue(out.previewDays.any { !it.dayName.contains("(") && !it.dayName.contains("·") }, "567 형은 주 종목이 빠진 날이 있다: ${out.previewDays.map { it.dayName }}")
     }
 
     @Test
@@ -119,7 +131,11 @@ class TemplateBootstrapIntegrationTest {
         val out = recommendationService.recommend(user, request, "en")
         val raw = templateService.getTemplateDetail(out.templateCode, "en")
         assertEquals(raw.days.map { it.dayNumber }, out.previewDays.map { it.dayNumber })
-        assertEquals(raw.days.map { it.dayName }, out.previewDays.map { it.dayName })
+        // 이름은 원본 그대로 — 단, 이 사람에게 맞추며 그 날의 주 종목이 빠졌으면(초보는 데드리프트 변형이 빠진다) 종목 부분을 뗀 이름
+        raw.days.zip(out.previewDays).forEach { (r, p) ->
+            val keeps = PlanDayNames.keepsLeadLifts(out.templateCode, p.dayNumber, slugsOf(p.exercises.map { it.exerciseId }))
+            assertEquals(if (keeps) r.dayName else PlanDayNames.withoutDetail(r.dayName), p.dayName, "Day ${p.dayNumber}")
+        }
         assertTrue(out.previewDays.all { it.exercises.size >= 3 })
     }
 

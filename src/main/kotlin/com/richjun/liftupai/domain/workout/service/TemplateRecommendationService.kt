@@ -136,8 +136,12 @@ class TemplateRecommendationService(
             val source = byNumber[day.dayNumber]
             TemplateDayResponse(
                 dayNumber = day.dayNumber,
-                dayName = WorkoutLocalization.maybeMessage("template.${template.code}.day.${day.dayNumber}.name", locale)
-                    ?: source?.name.orEmpty(),
+                // 이 사람에게 맞추며 이름이 부르는 주 종목이 빠졌으면 종목 부분을 뗀다(결과 화면이 '스쿼트' 날 아래 브리지만 보여 주지 않게)
+                dayName = PlanDayNames.forDay(
+                    template.code, day.dayNumber,
+                    WorkoutLocalization.maybeMessage("template.${template.code}.day.${day.dayNumber}.name", locale) ?: source?.name.orEmpty(),
+                    day.exercises.map { it.exercise.slug },
+                ),
                 workoutType = day.workoutType,
                 estimatedDurationMinutes = if (day.exercises.isEmpty()) source?.estimatedMinutes ?: 0 else day.estimatedMinutes(),
                 exercises = day.exercises.mapIndexed { i, planned ->

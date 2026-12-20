@@ -82,8 +82,8 @@ class UserPlanService(
         return WorkoutLocalization.maybeMessage("template.${plan.sourceId}.description", locale) ?: plan.planDescription
     }
 
-    private fun translatedPlanDayName(plan: UserWorkoutPlan, dayNumber: Int, fallback: String, locale: String): String =
-        PlanDayNames.of(plan, dayNumber, fallback, locale)
+    private fun translatedPlanDayName(plan: UserWorkoutPlan, dayNumber: Int, fallback: String, locale: String, exerciseSlugs: Collection<String>? = null): String =
+        PlanDayNames.of(plan, dayNumber, fallback, locale, exerciseSlugs)
 
     /**
      * 부상 부위를 피하는 대체 운동. 실제 규칙은 TemplatePlanAdapter 에 있고(추천기와 공유), 여기는 기존 호출부용 얇은 위임이다.
@@ -129,10 +129,8 @@ class UserPlanService(
         // 날마다 운동 목록과 개인화된 추정 시간(getDayWorkout 과 같은 세트·휴식 맞춤)을 함께 읽는다
         // 첫 세션(완료 운동 0회)이면 하루 상세처럼 앞 종목만·30분 안으로 — FirstSessionRule
         val firstSession = planWorkoutEnricher.isFirstSession(plan)
-        val dayRows = days.associate { day ->
-            val rows = userPlanDayExerciseRepository.findByPlanDayIdWithExerciseOrderByOrderInDay(day.id)
-            day.id to if (firstSession) rows.take(FirstSessionRule.MAX_EXERCISES) else rows
-        }
+        val allRows = days.associate { day -> day.id to userPlanDayExerciseRepository.findByPlanDayIdWithExerciseOrderByOrderInDay(day.id) }
+        val dayRows = allRows.mapValues { (_, rows) -> if (firstSession) rows.take(FirstSessionRule.MAX_EXERCISES) else rows }
         val dayExerciseCounts = dayRows.mapValues { it.value.size }
         val minutesCtx = if (firstSession) ctx.copy(sessionMinutes = FirstSessionRule.minutes(ctx.sessionMinutes)) else ctx
         // 하루 상세(enrich)와 같은 주차·디로드 판정 — 두 화면이 같은 분을 보여 주게 한다
@@ -153,7 +151,8 @@ class UserPlanService(
             days = days.map { day ->
                 PlanDayOverview(
                     dayNumber = day.dayNumber,
-                    dayName = translatedPlanDayName(plan, day.dayNumber, day.dayName, locale),
+                    // 이름이 부르는 주 종목이 빠졌는지는 첫 세션으로 줄이기 전 전체 목록으로 본다
+                    dayName = translatedPlanDayName(plan, day.dayNumber, day.dayName, locale, allRows[day.id].orEmpty().map { it.exercise.slug }),
                     workoutType = day.workoutType.name,
                     estimatedDuration = personalizedMinutes(dayRows[day.id].orEmpty(), minutesCtx, deloadWeek || firstSession, beginnerProtected) ?: day.estimatedDurationMinutes,
                     exerciseCount = dayExerciseCounts[day.id] ?: 0,
@@ -231,7 +230,7 @@ class UserPlanService(
 
         val baseResponse = DayWorkoutResponse(
             dayNumber = day.dayNumber,
-            dayName = translatedPlanDayName(plan, day.dayNumber, day.dayName, locale),
+            dayName = translatedPlanDayName(plan, day.dayNumber, day.dayName, locale, exercises.map { it.exercise.slug }),
             workoutType = day.workoutType.name,
             estimatedDuration = day.estimatedDurationMinutes,
             completionCount = day.totalCompletions,
@@ -354,7 +353,11 @@ class UserPlanService(
                 UserPlanDay(
                     plan = savedPlan,
                     dayNumber = templateDay.dayNumber,
-                    dayName = WorkoutLocalization.maybeMessage("template.${template.code}.day.${templateDay.dayNumber}.name", locale) ?: templateDay.dayName,
+                    dayName = PlanDayNames.forDay(
+                        template.code, templateDay.dayNumber,
+                        WorkoutLocalization.maybeMessage("template.${template.code}.day.${templateDay.dayNumber}.name", locale) ?: templateDay.dayName,
+                        adapted.exercises.map { it.exercise.slug },
+                    ),
                     workoutType = templateDay.workoutType,
                     // 템플릿이 적어 둔 분이 아니라 이 사람에게 맞춘 하루의 실제 추정 시간
                     estimatedDurationMinutes = adapted.estimatedMinutes().takeIf { adapted.exercises.isNotEmpty() } ?: templateDay.estimatedDurationMinutes

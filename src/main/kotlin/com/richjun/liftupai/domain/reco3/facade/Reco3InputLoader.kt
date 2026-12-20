@@ -188,7 +188,10 @@ class Reco3InputLoader(
         val days = dayEntities.map { d ->
             Reco3DayInfo(
                 dayNumber = d.dayNumber,
-                name = PlanDayNames.of(plan!!, d.dayNumber, d.dayName, locale),
+                name = PlanDayNames.of(
+                    plan!!, d.dayNumber, d.dayName, locale,
+                    rowsByDay[d.dayNumber].orEmpty().mapNotNull { exercises[it.exerciseId]?.slug },
+                ),
                 workoutType = d.workoutType.name,
                 totalCompletions = d.totalCompletions,
                 estimatedDurationMinutes = d.estimatedDurationMinutes,
