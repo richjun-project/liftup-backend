@@ -121,20 +121,25 @@ class TemplatePlanAdapter(
             if (removed > 0 && f.kept.size < TARGET_EXERCISES_PER_DAY) {
                 val needed = TARGET_EXERCISES_PER_DAY - f.kept.size
                 val dayKept = f.kept.map { it.exercise.id }.toSet()
-                val dayPatterns = f.kept.mapNotNull { it.exercise.movementPattern }.toSet()
-                fun pick(exclude: Set<Long>, n: Int, maxDifficulty: Int?) = pickRefill(
-                    workoutType = f.day.workoutType, injuries = ctx.injuries, exclude = exclude, needed = n,
-                    allowedEquipment = ctx.allowedEquipment, maxDifficulty = maxDifficulty,
-                    suitable = ctx.suitable, avoidPatterns = dayPatterns,
-                )
-                var refill = pick(planKept + refillUsedAcrossPlan, needed, ctx.maxDifficulty)
-                if (refill.size < needed && ctx.maxDifficulty != null) {
-                    // 난이도 상한(초보 40)에 맞는 후보가 없는 부위(맨몸 등운동 0개)는 "맞는 운동" 규칙만 지키고 채운다
-                    refill = refill + pick(planKept + refillUsedAcrossPlan + refill.map { it.id }, needed - refill.size, null)
+                val dayPatterns = f.kept.mapNotNull { it.exercise.movementPattern }
+                var refill = emptyList<Exercise>()
+                fun pick(exclude: Set<Long>, maxDifficulty: Int?, allowOffDay: Boolean) {
+                    if (refill.size >= needed) return
+                    refill = refill + pickRefill(
+                        workoutType = f.day.workoutType, injuries = ctx.injuries, exclude = exclude + refill.map { it.id },
+                        needed = needed - refill.size, allowedEquipment = ctx.allowedEquipment, maxDifficulty = maxDifficulty,
+                        suitable = ctx.suitable, avoidPatterns = dayPatterns + refill.mapNotNull { it.movementPattern },
+                        allowOffDay = allowOffDay,
+                    )
                 }
-                if (refill.size < needed) {
+                // 같은 사다리를 그날의 부위로 먼저 끝까지 오른 뒤에야 다른 부위로 — 난이도 상한 밖·다른 날과 겹치는 하체 종목이
+                // 하체 날의 푸시업보다 낫다(2026-12-21: 고관절 부상 맨몸 초보의 '하체' 날이 클로즈그립 푸시업으로 시작했다)
+                for (allowOffDay in listOf(false, true)) {
+                    pick(planKept + refillUsedAcrossPlan, ctx.maxDifficulty, allowOffDay)
+                    // 난이도 상한(초보 40)에 맞는 후보가 없는 부위(맨몸 등운동 0개)는 "맞는 운동" 규칙만 지키고 채운다
+                    if (ctx.maxDifficulty != null) pick(planKept + refillUsedAcrossPlan, null, allowOffDay)
                     // 후보가 모자라는 좁은 장비(맨몸뿐 등)에서는 다른 날과 겹치더라도 하루를 채운다
-                    refill = refill + pick(dayKept + refillUsedAcrossPlan + refill.map { it.id }, needed - refill.size, null)
+                    pick(dayKept + refillUsedAcrossPlan, null, allowOffDay)
                 }
                 refillUsedAcrossPlan += refill.map { it.id }
                 refill.forEach { f.kept += PlannedExercise(refillSource(it), Origin.REFILL) }
@@ -156,9 +161,9 @@ class TemplatePlanAdapter(
     }
 
     /**
-     * 부상 부위를 피하는 대체 운동. 그날의 부위 → 코어 → 상체 순으로 라운드로빈, 인기순.
+     * 부상 부위를 피하는 대체 운동. 그날의 부위(라운드로빈, 인기순)를 먼저, 바닥나면 다른 부위.
      * 카탈로그에 후보가 없으면 빈 목록(그날은 있는 만큼만 간다).
-     * @param avoidPatterns 이미 하루에 있는 동작 패턴 — 후보가 충분하면 겹치지 않게 뒤로 미룬다(푸시업만 3개 같은 쏠림 방지)
+     * @param avoidPatterns 이미 하루에 있는 동작 패턴(같은 패턴이 두 번이면 두 번 넣는다) — 후보가 충분하면 겹치지 않게 뒤로 미룬다(푸시업만 3개 같은 쏠림 방지)
      */
     fun pickRefill(
         workoutType: String,
@@ -168,30 +173,32 @@ class TemplatePlanAdapter(
         allowedEquipment: Set<String> = emptySet(),
         maxDifficulty: Int? = null,
         suitable: (Exercise) -> Boolean = { true },
-        avoidPatterns: Set<String> = emptySet(),
+        avoidPatterns: Collection<String> = emptyList(),
+        allowOffDay: Boolean = true,
     ): List<Exercise> {
         if (needed <= 0) return emptyList()
-        // 마지막 수단으로 다른 부위(하체 포함)까지 — 부상·장비로 그날의 부위 후보가 바닥난 긴 세션이 반쯤 빈 채 나가지 않게
-        val categories = refillCategoriesFor(workoutType) + listOf(
-            ExerciseCategory.CORE, ExerciseCategory.CHEST, ExerciseCategory.BACK,
-            ExerciseCategory.SHOULDERS, ExerciseCategory.ARMS, ExerciseCategory.LEGS,
-        )
+        // 그날의 부위가 먼저, 다른 부위는 마지막 수단 — 부상·장비로 그날의 부위 후보가 바닥난 긴 세션이 반쯤 빈 채 나가지 않게.
+        // 2026-12-21: 예전엔 다른 부위까지 한 라운드로빈에 섞여, 무릎 부상 헬스장 초보의 '하체' 날이 랫풀다운으로 시작하고
+        // 덤벨 벤치·푸시업이 들어갔다(실제 카탈로그 × 전 템플릿 × 부상 6종: 분할 날 1,836개 중 1,136개, 채운 종목의 36%가 다른 부위).
+        // 무릎·허리 부상자도 힙쓰러스트·글루트 브리지·내전근·외전근·코어로 하체 날을 채울 수 있다.
+        val own = refillCategoriesFor(workoutType).distinct()
+        val off = FALLBACK_CATEGORIES.filter { it !in own }
         val picked = mutableListOf<Exercise>()
         val seen = exclude.toMutableSet()
-        val patterns = avoidPatterns.toMutableSet()
+        // 하루 안의 동작 패턴 수
+        val patternCount = avoidPatterns.groupingBy { it }.eachCount().toMutableMap()
+        fun count(ex: Exercise) = ex.movementPattern?.let { patternCount[it] } ?: 0
         // 카테고리별 후보 큐를 만들고 라운드로빈으로 뽑는다 — 한 부위(가슴)만 몰리지 않게
-        fun queues() = categories.distinct().map { category ->
-            poolByCategory(category).filter { ex ->
-                ex.id !in seen && equipmentAllowed(ex, allowedEquipment) &&
-                    (maxDifficulty == null || ex.difficulty <= maxDifficulty) &&
-                    suitable(ex) &&
-                    (injuries.isEmpty() || !isRestricted(ex))
+        fun roundRobin(categories: List<ExerciseCategory>, accept: (Exercise) -> Boolean) {
+            if (categories.isEmpty() || picked.size >= needed) return
+            val its = categories.map { category ->
+                poolByCategory(category).filter { ex ->
+                    ex.id !in seen && equipmentAllowed(ex, allowedEquipment) &&
+                        (maxDifficulty == null || ex.difficulty <= maxDifficulty) &&
+                        suitable(ex) &&
+                        (injuries.isEmpty() || !isRestricted(ex))
+                }.iterator()
             }
-        }
-        // 1차: 이미 하루에 있는 동작 패턴과 겹치지 않는 후보. 2차: 모자라면 겹쳐도 채운다
-        for (strict in listOf(true, false)) {
-            if (picked.size >= needed) break
-            val its = queues().map { list -> list.filter { !strict || it.movementPattern !in patterns }.iterator() }
             var progressed = true
             while (picked.size < needed && progressed) {
                 progressed = false
@@ -199,14 +206,23 @@ class TemplatePlanAdapter(
                     if (picked.size >= needed) break
                     while (q.hasNext()) {
                         val ex = q.next()
-                        if (ex.id in seen) continue
+                        if (ex.id in seen || !accept(ex)) continue
                         seen += ex.id; picked += ex; progressed = true
-                        ex.movementPattern?.let { patterns += it }
+                        ex.movementPattern?.let { patternCount[it] = (patternCount[it] ?: 0) + 1 }
                         break
                     }
                 }
             }
         }
+        // 1) 그날 부위·새 동작 패턴 2) 그날 부위·같은 패턴 2개까지(맨몸 상체 날의 푸시업 변형 등)
+        // 3) 다른 부위·새 패턴 — 어느 날에나 어울리는 코어 먼저(상체 날에 글루트 브리지보다 플랭크) 4) 모자라면 무엇이든
+        roundRobin(own) { count(it) == 0 }
+        roundRobin(own) { count(it) < 2 }
+        if (!allowOffDay) return picked
+        val (neutral, rest) = off.partition { it == ExerciseCategory.CORE }
+        roundRobin(neutral) { count(it) == 0 }
+        roundRobin(rest) { count(it) == 0 }
+        roundRobin(own + off) { true }
         return picked
     }
 
@@ -644,7 +660,7 @@ class TemplatePlanAdapter(
     /** 시간이 모자랄 때 더할 종목: 집중 부위 → 그날의 부위 라운드로빈. 겹치지 않는 동작 패턴 우선, 플랜에서 덜 쓴 운동 우선. */
     private fun chooseAddition(workoutType: String, current: List<PlannedExercise>, ctx: Context, planUse: Map<Long, Int>): PlannedExercise? {
         val inDay = current.map { it.exercise.id }.toSet()
-        val patterns = current.mapNotNull { it.exercise.movementPattern }.toSet()
+        val patterns = current.mapNotNull { it.exercise.movementPattern }
         for (area in ctx.focus) {
             if (!area.fitsDay(workoutType)) continue
             // 한 날에 한 집중 부위로 도배하지 않는다(복근 운동만 여섯 개 같은 구성) — 부위당 하루 3개까지
@@ -655,11 +671,17 @@ class TemplatePlanAdapter(
         }
         val cap = ctx.repeatCap
         val used = planUse.filter { (_, n) -> cap != null && n >= cap }.keys
-        // 1차: 주간 반복 상한을 지키는 후보. 2차: 후보가 바닥났으면(좁은 장비·부상) 반복을 허용하고서라도 요청한 시간을 채운다
+        // 1차: 주간 반복 상한을 지키는 후보. 2차: 후보가 바닥났으면(좁은 장비·부상) 반복을 허용하고서라도 요청한 시간을 채운다.
+        // 각 단계에서 그날의 부위를 (난이도 상한 밖까지) 먼저 보고, 다른 부위는 그다음 — 하체 날에 푸시업을 더하지 않게(2026-12-21)
         val picked = listOf(inDay + used, inDay).firstNotNullOfOrNull { exclude ->
-            pickRefill(workoutType, ctx.injuries, exclude, 1, ctx.allowedEquipment, ctx.maxDifficulty, ctx.suitable, patterns).ifEmpty {
-                pickRefill(workoutType, ctx.injuries, exclude, 1, ctx.allowedEquipment, null, ctx.suitable, patterns)
-            }.firstOrNull()
+            listOf(false, true).firstNotNullOfOrNull { allowOffDay ->
+                listOf(ctx.maxDifficulty, null).distinct().firstNotNullOfOrNull { maxDifficulty ->
+                    pickRefill(
+                        workoutType, ctx.injuries, exclude, 1, ctx.allowedEquipment, maxDifficulty, ctx.suitable, patterns,
+                        allowOffDay = allowOffDay,
+                    ).firstOrNull()
+                }
+            }
         } ?: return null
         return PlannedExercise(refillSource(picked), Origin.REFILL)
     }
@@ -692,6 +714,13 @@ class TemplatePlanAdapter(
             return allowedEquipment.isEmpty() || eq == "BODYWEIGHT" || eq == "OTHER" || eq in allowedEquipment
         }
 
+        /** 그날 부위 후보가 바닥났을 때 마지막 수단으로 보는 부위 순서 */
+        private val FALLBACK_CATEGORIES = listOf(
+            ExerciseCategory.CORE, ExerciseCategory.CHEST, ExerciseCategory.BACK,
+            ExerciseCategory.SHOULDERS, ExerciseCategory.ARMS, ExerciseCategory.LEGS,
+        )
+
+        /** 빈자리를 채울 때 그날의 부위로 보는 카테고리(앞쪽이 먼저). 전신·기타 날은 여섯 부위 전부가 그날의 부위다. */
         fun refillCategoriesFor(workoutType: String): List<ExerciseCategory> = when (workoutType.uppercase()) {
             "PUSH", "CHEST" -> listOf(ExerciseCategory.CHEST, ExerciseCategory.SHOULDERS, ExerciseCategory.ARMS)
             "PULL", "BACK" -> listOf(ExerciseCategory.BACK, ExerciseCategory.ARMS)
@@ -701,7 +730,10 @@ class TemplatePlanAdapter(
             "ARMS" -> listOf(ExerciseCategory.ARMS, ExerciseCategory.SHOULDERS)
             "ABS", "CORE" -> listOf(ExerciseCategory.CORE)
             "CARDIO" -> listOf(ExerciseCategory.CARDIO, ExerciseCategory.LEGS)
-            else -> listOf(ExerciseCategory.LEGS, ExerciseCategory.CHEST, ExerciseCategory.BACK, ExerciseCategory.CORE)
+            else -> listOf(
+                ExerciseCategory.LEGS, ExerciseCategory.CHEST, ExerciseCategory.BACK, ExerciseCategory.CORE,
+                ExerciseCategory.SHOULDERS, ExerciseCategory.ARMS,
+            )
         }
 
         /** 경험 수준 → 채워 넣는 운동의 난이도 상한(1-100). 초보에게 바벨 벤치·데드리프트 변형 같은 40+ 동작을 알아서 채워 넣지 않는다. */
