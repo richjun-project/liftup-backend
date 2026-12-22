@@ -38,7 +38,7 @@ internal object Rotation {
     }
 
     /** '한' 세션들(날짜순). 플랜과 겹치지 않는 세션은 빠진다. */
-    fun done(ev: Evidence, plan: PlanSnapshot): List<DayDone> = ev.sessionInfos.mapNotNull { info ->
+    fun done(ev: Evidence, plan: PlanSnapshot): List<DayDone> = ev.rotationInfos.mapNotNull { info ->
         val day = dayOf(info, plan) ?: return@mapNotNull null
         val issued = ev.input.prescribedDaySets[info.sessionId]?.takeIf { info.planDayNumber == day.dayNumber }
         if (info.totalSets >= doneThreshold(day, issued)) DayDone(day.dayNumber, info.date, info.sessionId) else null

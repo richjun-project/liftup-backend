@@ -117,6 +117,10 @@ internal object Progression {
         fun out(code: ReasonCode, newLoad: Double, newTarget: Int, baseLoad: Double? = null, quiet: Boolean = false, variant: String? = null, finding: Boolean = false, signals: Int = 0): Step {
             val safe = if (gentle) capGentle(ladder, load, newLoad) else newLoad
             if (safe == null) return Step(ReasonCode.PROGRESS_REPS, load, min(MAX_TARGET, r + 1), load, r, hi, baseLoad, base.choseOwn)
+            // 그 무게의 세트를 절반도 못 끝냈으면 올리지 않는다(1/3 세트만 하고 증량하던 것).
+            if (base.underDone && safe > load + 0.005) {
+                return Step(if (base.choseOwn) ReasonCode.USER_SET else ReasonCode.RETRY, load, r.coerceIn(minReps, hi), load, r, hi, null, base.choseOwn)
+            }
             val shown = if (base.choseOwn && code in HOLD_CODES) ReasonCode.USER_SET else code
             return Step(shown, safe, newTarget, load, r, hi, baseLoad?.takeIf { it > safe + 0.005 }, base.choseOwn, quiet, variant, finding, signals)
         }

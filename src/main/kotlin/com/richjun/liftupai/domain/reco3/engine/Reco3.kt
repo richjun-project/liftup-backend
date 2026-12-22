@@ -110,7 +110,7 @@ internal class Prescriber(private val input: EngineInput) {
         val lo = Rules.repLo(p.role, profile)
         val sessions = ev.accepted(id)
         val last = sessions.lastOrNull()
-        val famLast = ev.familyLastEvidence(p.family)
+        val famLast = ev.familyLastEvidence(p.family, weightedOnly = true)
         val est = strength.estimate(id, p)
         val conf = strength.confidence(id)
         val cautious = Rules.isCautiousAge(profile.age)
@@ -189,8 +189,9 @@ internal class Prescriber(private val input: EngineInput) {
                 else -> famLast
             }
             val gap = daysBetween(refDate, today)
-            val pct = Break.pct(gap)
             val exGap = daysBetween(last.date, today)
+            // 같은 계열을 다른 종목으로 했어도 그 종목을 24주 넘게 안 했으면 감량한다.
+            val pct = if (exGap > OWN_GAP_DAYS) max(Break.pct(gap), Break.pct(exGap)) else Break.pct(gap)
             // 지난 기록에서 나오는 한 걸음. 오래됐어도 계산은 해 둔다 — 쉬고 돌아올 때 기준 무게를 바로잡는 데 쓴다.
             val raw = Progression.step(base, sessions, lo, ladder, gentle, prior, minReps)
             // 지난번이 너무 무거웠다(못 채움·정체). 28일 안이면 아래 [A] 가 그 걸음(낮춘 무게)을 그대로 쓴다.
@@ -481,6 +482,8 @@ internal class Prescriber(private val input: EngineInput) {
         const val REISSUE_DAYS = 14L
         const val BELOW_LADDER_RATIO = 0.85
         /** 첫 처방은 이미 계산값보다 36% 가볍게 낸 값이라, 가장 가벼운 칸이 무겁다는 판정은 조금 더 너그럽게 한다(계산값의 약 51% 미만). */
+        /** 계열과 상관없이 그 종목 자체의 공백으로 감량하는 기준(일) */
+        const val OWN_GAP_DAYS = 168L
         const val COLD_BELOW_LADDER_RATIO = 0.80
         /** 근거 없는 첫 처방을 계산값에서 더 낮추는 비율(13장 5-2). */
         const val BLIND_DISCOUNT = 0.36
