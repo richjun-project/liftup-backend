@@ -1,5 +1,6 @@
 package com.richjun.liftupai.domain.reco3.facade
 
+import com.richjun.liftupai.domain.workout.util.IdleSessionPolicy
 import com.richjun.liftupai.domain.reco3.engine.CatchUpDismissal
 import com.richjun.liftupai.domain.reco3.engine.Effort
 import com.richjun.liftupai.domain.reco3.engine.EngineInput
@@ -86,6 +87,8 @@ class Reco3Loaded(
     val lastSessionStart: LocalDateTime?,
     /** 종목 id → 그 종목이 부담을 주는 부상 부위 코드. 저장된 종목은 그대로 두고 화면에 주의 표시만 한다. */
     val injuryCautions: Map<Long, List<String>> = emptyMap(),
+    /** 진행 중 세션의 종목에 이미 연결된 처방(종목 id → 처방). 운동 중 다시 조회해도 그 값을 답한다. */
+    val runningRx: Map<Long, RecoPrescription> = emptyMap(),
 ) {
     fun day(dayNumber: Int): Reco3DayInfo? = days.firstOrNull { it.dayNumber == dayNumber }
     fun name(exerciseId: Long): String = names[exerciseId] ?: exercises[exerciseId]?.name ?: exerciseId.toString()
@@ -138,7 +141,7 @@ class Reco3InputLoader(
         // "피드백만 남긴 날도 그 계열을 했다"·"이미 낮춘 처방을 냈다"(13장 6-6)에만 쓴다. 예전에는 여기서 걸러져 세 규칙이 운영에서 돌지 않았다.
         val fromUtc = AppTime.toUtc(today.minusDays(HISTORY_DAYS + 1).atStartOfDay(), zone)
         val historyRows = historyRows(userId, fromUtc)
-        val activeSessionId = activeSessionId(userId)
+        val activeSessionId = activeSessionId(userId)?.takeIf { id -> isRunning(historyRows.filter { it.sessionId == id }) }
         val rxIds = historyRows.mapNotNull { it.prescriptionId }.toSet()
         val issued = if (rxIds.isEmpty()) emptyMap() else prescriptionRepository.findIssuedByIds(rxIds).associateBy { it.id }
         val daySets = mutableMapOf<Long, Int>()
@@ -226,10 +229,17 @@ class Reco3InputLoader(
             blockedExerciseIds = blockedBy(ctx, exercises.values),
             prescribedDaySets = daySets,
         )
+        val runningRx = historyRows.filter { it.sessionId == activeSessionId }.mapNotNull { r ->
+            issued[r.prescriptionId]?.takeIf { it.userId == userId && it.exerciseId == r.exerciseId && (it.sessionId == null || it.sessionId == r.sessionId) }
+        }.associateBy { it.exerciseId }
+            // 처방이 나간 뒤 '내 무게'를 고쳤으면 새로 계산한다.
+            .filterNot { (id, rx) -> workingWeights.any { it.exerciseId == id && (it.savedAtEpochSec ?: 0L) >= rx.issuedAt.toEpochSecond(ZoneOffset.UTC) } }
+
         return Reco3Loaded(
             userId = userId, input = input, zone = zone, locale = locale, ctx = ctx, plan = plan, days = days,
             exercises = exercises, names = names, completedSessionCount = completedSessions, lastSessionStart = lastSessionStart,
             injuryCautions = injuryCautions(ctx.injuries, exercises.values),
+            runningRx = runningRx,
         )
     }
 
@@ -323,6 +333,19 @@ class Reco3InputLoader(
         java.lang.Long::class.java,
     ).setParameter("uid", userId).setParameter("st", SessionStatus.IN_PROGRESS).setMaxResults(1).resultList.firstOrNull()?.toLong()
 
+    /**
+     * 진행 중으로 남은 세션이 지금도 운동 중인가. 시작한 지 24시간이 넘었거나(runningSession 과 같은 기준) 마지막 완료 세트 뒤
+     * [IdleSessionPolicy.IDLE_HOURS] 시간이 지났으면 끝난 것으로 보고 완료 세트를 근거로 센다 — '운동 완료'를 안 누른 어제 운동이
+     * 정리될 때까지 오늘 처방에 안 보이던 것.
+     */
+    private fun isRunning(rows: List<HistoryRow>): Boolean {
+        val first = rows.firstOrNull() ?: return true // 세트가 없으면 근거도 없다
+        val now = AppTime.utcNow()
+        if (!first.sessionStart.isAfter(now.minusHours(RUNNING_HOURS))) return false
+        val lastDone = rows.filter { it.completed }.mapNotNull { it.completedAt }.maxOrNull() ?: return true
+        return lastDone.isAfter(now.minusHours(IdleSessionPolicy.IDLE_HOURS))
+    }
+
     private fun translatedNames(exercises: Collection<Exercise>, locale: String): Map<Long, String> {
         if (locale == "en" || exercises.isEmpty()) return emptyMap()
         return exerciseTranslationRepository.findByExerciseIdInAndLocale(exercises.map { it.id }, locale)
@@ -332,6 +355,8 @@ class Reco3InputLoader(
     companion object {
         /** 엔진이 읽는 기간과 같다(쉰 기간 감량표 224일 이상 구간까지). */
         const val HISTORY_DAYS = Evidence.HISTORY_DAYS
+        /** 진행 중 세션으로 보는 최대 시간(WorkoutSessionService.runningSession 과 같다) */
+        const val RUNNING_HOURS = 24L
         /** 보충 빼기는 4주 안의 것만 본다(엔진의 차단 규칙 창) */
         const val DISMISSAL_DAYS = 28L
         /** 채팅으로 적어 넣은 세션의 표시(CoachTools.LogWorkoutTool) */
