@@ -3,6 +3,7 @@ package com.richjun.liftupai.domain.reco3.facade
 import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Lock
+import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import java.time.LocalDate
@@ -34,13 +35,45 @@ interface RecoPrescriptionRepository : JpaRepository<RecoPrescription, Long> {
 }
 
 interface RecoWorkingWeightRepository : JpaRepository<RecoWorkingWeight, Long> {
-    fun findByUserIdAndSetDateGreaterThanEqual(userId: Long, from: LocalDate): List<RecoWorkingWeight>
+    @Query("select w from RecoWorkingWeight w where w.userId = :userId and w.setDate >= :from order by w.createdAt, w.id")
+    fun findByUserIdAndSetDateGreaterThanEqual(@Param("userId") userId: Long, @Param("from") from: LocalDate): List<RecoWorkingWeight>
     fun findFirstByUserIdAndExerciseIdAndSetDate(userId: Long, exerciseId: Long, setDate: LocalDate): RecoWorkingWeight?
+
+    /** 사용자·종목·날짜에 한 줄(uk_reco_ww_user_ex_date). 동시에 처음 저장해도 한 줄만 남는다. */
+    @Modifying(flushAutomatically = true)
+    @Query(
+        value = "INSERT INTO reco_working_weights (user_id, exercise_id, load_kg, reps, set_date, created_at) " +
+            "VALUES (:userId, :exerciseId, :loadKg, :reps, :setDate, :createdAt) " +
+            "ON DUPLICATE KEY UPDATE load_kg = VALUES(load_kg), reps = VALUES(reps), created_at = VALUES(created_at)",
+        nativeQuery = true,
+    )
+    fun upsert(
+        @Param("userId") userId: Long,
+        @Param("exerciseId") exerciseId: Long,
+        @Param("loadKg") loadKg: Double,
+        @Param("reps") reps: Int,
+        @Param("setDate") setDate: LocalDate,
+        @Param("createdAt") createdAt: LocalDateTime,
+    )
 }
 
 interface RecoCatchUpDismissalRepository : JpaRepository<RecoCatchUpDismissal, Long> {
-    fun findByUserIdAndDismissedDateGreaterThanEqual(userId: Long, from: LocalDate): List<RecoCatchUpDismissal>
-    fun existsByUserIdAndExerciseIdAndDismissedDate(userId: Long, exerciseId: Long, dismissedDate: LocalDate): Boolean
+    @Query("select d from RecoCatchUpDismissal d where d.userId = :userId and d.dismissedDate >= :from order by d.createdAt, d.id")
+    fun findByUserIdAndDismissedDateGreaterThanEqual(@Param("userId") userId: Long, @Param("from") from: LocalDate): List<RecoCatchUpDismissal>
+
+    /** 이미 뺀 날이면 처음 시각을 그대로 둔다(uk_reco_dismiss_user_ex_date). */
+    @Modifying(flushAutomatically = true)
+    @Query(
+        value = "INSERT INTO reco_catch_up_dismissals (user_id, exercise_id, dismissed_date, created_at) " +
+            "VALUES (:userId, :exerciseId, :date, :createdAt) ON DUPLICATE KEY UPDATE created_at = created_at",
+        nativeQuery = true,
+    )
+    fun insertIfAbsent(
+        @Param("userId") userId: Long,
+        @Param("exerciseId") exerciseId: Long,
+        @Param("date") date: LocalDate,
+        @Param("createdAt") createdAt: LocalDateTime,
+    )
 }
 
 interface RecoFeedbackRepository : JpaRepository<RecoFeedback, Long> {
