@@ -224,6 +224,7 @@ class AIAnalysisService(
             request.message
         }
 
+        // 코치가 먼저 보낸 말(SYSTEM — 체크인·운동 후 반응)도 코치의 턴이다. 빼면 "네"가 무엇에 대한 답인지 모른다.
         // 직전 대화를 함께 넘긴다. 이 경로가 실제 앱이 쓰는 채팅 엔드포인트이므로
         // 여기에 히스토리가 없으면 AI가 자기 직전 답변조차 못 봐서 후속 질문에 되묻는다.
         // 대화 시각도 같이 — 프롬프트가 '지금'과 지난 대화 사이를 안다(2026-12-22 524: 전날 저녁 프로틴 대화를 이튿날 아침의 말로 읽음)
@@ -231,7 +232,6 @@ class AIAnalysisService(
             chatMessageRepository
                 .findByUserOrderByTimestampDesc(user, org.springframework.data.domain.PageRequest.of(0, 10))
                 .content
-                .filter { it.messageType != MessageType.SYSTEM }
                 .reversed()
         } catch (e: Exception) {
             println("[AIAnalysisService] failed to load chat history for user $userId: ${e.message}")

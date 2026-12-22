@@ -39,7 +39,8 @@ object ChatHistoryCondenser {
             val q = oneLine(turn.first).let { cut(it, summaryUserLimit) }
             val ans = firstSentence(turn.second).let { cut(it, summaryAiLimit) }
             val stamp = if (at != null && timeline != null) "[${timeline.turnLabel(at)}] " else ""
-            "${stamp}User asked: \"$q\" → You answered: \"$ans\""
+            if (q.isEmpty()) "${stamp}You wrote first: \"$ans\""
+            else "${stamp}User asked: \"$q\" → You answered: \"$ans\""
         }
         val lastUserAt = clean.lastOrNull { (turn, _) -> turn.first.isNotBlank() }?.second
         return Condensed(summaries, recent, if (times != null) recentRows.map { it.second } else emptyList(), lastUserAt)

@@ -74,7 +74,9 @@ class ChatSafetyService {
         val stored = normalizeInjuries((profile?.injuries.orEmpty()) + settingsInjuries)
 
         // 이번 메시지가 가장 중요하고, 최근 2턴의 사용자 발화도 본다("무릎 수술했거든요" 뒤에 "루틴 짜줘").
-        val recentUserText = (history.takeLast(2).map { it.first } + message).joinToString("\n")
+        // 코치가 먼저 보낸 말(사용자 말이 빈 턴)은 세지 않는다 — 사용자가 직전에 한 두 마디를 본다
+        val recentTurns = history.map { it.first }.filter { it.isNotBlank() }.takeLast(2)
+        val recentUserText = (recentTurns + message).joinToString("\n")
         val mentioned = detectBodyParts(recentUserText)
 
         return RiskProfile(
@@ -88,7 +90,7 @@ class ChatSafetyService {
             storedInjuries = stored,
             mentionedInjuries = mentioned,
             redFlagSymptoms = containsAny(message, RED_FLAG_KEYWORDS),
-            eatingDisorderCues = eatingDisorderCue(history.takeLast(2).map { it.first } + message) || extremeCalorieIntake(recentUserText),
+            eatingDisorderCues = eatingDisorderCue(recentTurns + message) || extremeCalorieIntake(recentUserText),
             pregnancy = containsAny(recentUserText, PREGNANCY_KEYWORDS),
             medicationOrSupplement = containsAny(message, MEDICATION_KEYWORDS),
             locale = AILocalization.normalizeLocale(locale),
