@@ -130,6 +130,16 @@ rate-limit:
     per-minute: 20
     per-hour: 120
     per-day: 300
+  # 식단 사진 분석(하루 몇 끼 + 다시 찍기)
+  meal:
+    per-minute: 5
+    per-hour: 20
+    per-day: 40
+  # AI 플랜 만들기(몇 번 다시 만들기)
+  plan:
+    per-minute: 4
+    per-hour: 12
+    per-day: 30
   # 운동 검색·제안·추천·대체 운동: 사용자별 분당 요청 수 (초과 시 429 + Retry-After)
   search:
     per-minute: 120
