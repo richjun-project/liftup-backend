@@ -10,6 +10,9 @@ class UnauthorizedException(message: String) : RuntimeException(message)
 
 class BadRequestException(message: String) : RuntimeException(message)
 
+/** 식단 사진 분석 실패(이미지·AI) — 아무것도 저장하지 않는다 */
+class MealAnalysisFailedException : RuntimeException("meal analysis failed")
+
 class CustomException(val errorCode: ErrorCode, message: String) : RuntimeException(message)
 
 enum class ErrorCode {
