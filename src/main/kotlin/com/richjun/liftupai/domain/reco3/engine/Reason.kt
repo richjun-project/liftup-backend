@@ -25,6 +25,7 @@ object ReasonText {
         fun v(k: String) = p[k].orEmpty()
         val variant = p["variant"]
         val unit = when (lang) { "ko" -> if (variant?.startsWith("hold") == true) "초" else "회"; "ja" -> if (variant?.startsWith("hold") == true) "秒" else "回"; else -> if (variant?.startsWith("hold") == true) "s" else " reps" }
+        if (p["assist"] == "true") assisted(code, p, lang)?.let { return it }
         return when (lang) {
             "ko" -> when (code) {
                 ReasonCode.PROGRESS_REPS -> when (variant) {
@@ -191,6 +192,47 @@ object ReasonText {
                 ReasonCode.RECOVERY_SESSION -> "It's been hard lately. Fewer sets today to recover"
                 ReasonCode.CATCH_UP -> "No ${v("part")} for ${v("weeks")} weeks. Just 2 sets of ${v("exercise")} first"
             }
+        }
+    }
+
+    /** 보조 머신: 숫자가 '드는 무게'가 아니라 '보조 무게'라 방향 말이 반대다. 방향 말이 없는 문장은 null(공통 문장). */
+    private fun assisted(code: ReasonCode, p: Map<String, String>, lang: String): String? {
+        fun v(k: String) = p[k].orEmpty()
+        val variant = p["variant"]
+        fun t(ko: String, ja: String, en: String) = when (lang) { "ko" -> ko; "ja" -> ja; else -> en }
+        val load = v("load"); val reps = v("reps"); val target = v("target"); val lo = v("lo"); val hi = v("hi")
+        val prev = v("prevLoad"); val base = v("base"); val weeks = v("weeks")
+        return when (code) {
+            ReasonCode.PROGRESS_REPS -> when (variant) {
+                "quiet" -> t("지난번 보조 $load × ${reps}회 성공 → 같은 보조로 ${target}회", "前回 補助$load × ${reps}回 達成 → 同じ補助で ${target}回", "Last time $load assistance × $reps → same assistance for $target reps")
+                "top" -> t("지난번 보조 $load × ${reps}회 성공 → 보조가 가장 적은 칸이라 ${target}회로", "前回 補助$load × ${reps}回 達成 → 補助がいちばん少ない設定なので ${target}回に", "Last time $load assistance × $reps → that's the least assistance, so $target reps")
+                "coarse" -> t("쉬웠다고 하셨지만 보조를 한 칸 줄이면 한참 힘들어져요 → 같은 보조로 ${target}회까지 늘려요", "楽だったとのことですが、補助を一段減らすとかなりきつくなります → 同じ補助で ${target}回まで増やします", "You said it was easy, but one notch less assistance is a big jump → same assistance, up to $target reps")
+                else -> t("지난번 보조 $load × ${reps}회 성공 → 오늘은 ${target}회", "前回 補助$load × ${reps}回 達成 → 今日は ${target}回", "Last time $load assistance × $reps → today $target reps")
+            }
+            ReasonCode.PROGRESS_LOAD -> t("${hi}회까지 채웠어요 → 보조를 ${load}로 줄이고 ${lo}회부터", "${hi}回までできました → 補助を${load}に減らして ${lo}回から", "You reached $hi reps → less assistance ($load), starting at $lo reps")
+            ReasonCode.EASY_UP -> when (variant) {
+                "by_reps" -> t("지난번에 ${reps}회나 하셔서 보조를 ${load}로 줄였어요", "前回 ${reps}回もできたので補助を${load}に減らしました", "You did $reps reps last time, so assistance is down to $load")
+                "between" -> t("지난번 보조 ${prev}은 쉬웠고 더 줄인 보조는 힘들었어요. 오늘은 그 사이 $load", "前回 補助${prev}は楽で、減らした補助はきつすぎました。今日はその間の $load", "Last time $prev assistance was easy and less was too much, so today is in between: $load")
+                else -> t("지난번에 쉬웠다고 하셔서 보조를 ${load}로 줄였어요", "前回は楽だったとのことなので補助を${load}に減らしました", "You said last time was easy, so assistance is down to $load")
+            }
+            ReasonCode.HARD_HOLD -> t("지난번에 힘들었으니 같은 보조로 한 번 더", "前回はきつかったので、同じ補助でもう一度", "Last time was hard, so the same assistance once more")
+            ReasonCode.TOO_HEAVY_DOWN -> when (variant) {
+                "no_lower" -> t("지난번에 보조를 가장 크게 해도 힘들었어요 → 더 쉬운 동작으로 바꿔 보세요", "前回は補助を最大にしてもきつすぎました → もっと簡単な種目に替えてみましょう", "Even the most assistance was too hard last time → try an easier exercise")
+                "coarse" -> t("지난번이 힘들었어요 → 보조를 한 칸 늘리면 너무 쉬워서, 같은 보조로 ${target}회만 목표로 해요", "前回はきつすぎました → 補助を一段増やすと楽すぎるので、同じ補助で ${target}回だけを目標に", "Last time was too hard → one notch more assistance would be too easy, so same assistance, aiming for just $target reps")
+                "unverified", "tapped" -> null
+                else -> t("지난번이 힘들었어요 → 보조를 ${load}로 늘려 자세부터", "前回はきつすぎました → 補助を${load}に増やしてフォームから", "Last time was too hard → more assistance ($load) to build your form")
+            }
+            ReasonCode.USER_SET -> when (variant) {
+                "working" -> t("직접 알려 주신 보조 무게예요 (보조 $load × ${target}회)", "ご自身で教えてくれた補助の重さです (補助$load × ${target}回)", "The assistance you told us ($load × $target)")
+                "working_max", "plan_time" -> null
+                else -> t("지난번에 직접 고른 보조 무게예요 (보조 $load × ${target}회)", "前回ご自身で選んだ補助です (補助$load × ${target}回)", "The assistance you chose last time ($load × $target)")
+            }
+            ReasonCode.RETURN_AFTER_BREAK -> if (variant == "same") t("${weeks}주 만이에요. 지난번 보조 $base 그대로 ${target}회부터 시작해요", "${weeks}週間ぶりです。前回の補助 $base のまま ${target}回から始めます", "It's been $weeks weeks. Same $base assistance as last time, starting at $target reps")
+                else t("${weeks}주 만이라 보조를 늘려 시작해요 (지난번 보조 $base)", "${weeks}週間ぶりなので補助を増やして始めます (前回の補助 $base)", "It's been $weeks weeks, so start with more assistance (last time $base)")
+            ReasonCode.RETURN_UP -> if (variant == "partial") t("지난번 무리 없이 마쳐서 보조를 ${load}로 줄여요 (원래 $base)", "前回無理なく終えたので補助を${load}に減らします (元は $base)", "Last time went fine, so assistance is down to $load (originally $base)")
+                else t("지난번 무리 없이 마쳐서 원래 보조로 돌아가요", "前回無理なく終えたので、元の補助に戻します", "Last time went fine, so back to your usual assistance")
+            ReasonCode.STALL_RESET -> t("3번 연속 막혔어요 → 보조를 늘려 다시 쌓아 올려요", "3回続けて伸びませんでした → 補助を増やして積み直します", "Stuck three times in a row → more assistance to build back up")
+            else -> null
         }
     }
 

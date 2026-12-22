@@ -21,7 +21,8 @@ internal object Rotation {
     const val CATCH_UP_OTHER_SESSIONS = 3
     const val DISMISS_BLOCK_DAYS = 28L
 
-    private fun days(plan: PlanSnapshot) = plan.days.sortedBy { it.dayNumber }
+    /** 종목이 하나도 남지 않은 Day(종목 삭제)는 줄에서 뺀다 — 끝낼 수 없어 계속 첫 추천이 되던 것. */
+    private fun days(plan: PlanSnapshot) = plan.days.sortedBy { it.dayNumber }.let { all -> all.filter { it.exercises.isNotEmpty() }.ifEmpty { all } }
 
     private fun doneThreshold(day: PlanDay, issued: Int?): Int {
         val planned = issued?.takeIf { it > 0 } ?: day.exercises.sumOf { it.sets ?: 3 }

@@ -3,6 +3,7 @@ package com.richjun.liftupai.domain.reco3.engine
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
+import kotlin.math.max
 
 internal fun daysBetween(from: LocalDate, to: LocalDate): Long = ChronoUnit.DAYS.between(from, to)
 
@@ -55,6 +56,8 @@ internal class SessionEv(
     val underDone: Boolean = false,
     /** 맨몸 종목에 더 얹은 무게(kg). 0 이면 맨몸. */
     val addedKg: Double = 0.0,
+    /** 그 세션에서 가장 무거운 세트(실제로 드는 무게). 터무니없는 기록 판정용. */
+    val top: Double = 0.0,
 ) {
     var discard: Discard? = null
     val discarded: Boolean get() = discard != null
@@ -163,9 +166,23 @@ internal class Evidence(val input: EngineInput) {
     /** 믿을 수 있는 세션 수(첫 2주 판정용). */
     val trustedSessionCount: Int get() = sessionInfos.size
 
+    /**
+     * 한 세트만 하고 끝낸 둘러보기 세션(그 Day 를 '했다'고 칠 수도 없는). 그 종목의 기록으로는 남지만
+     * 계열의 근력 근거·환산·"그날 그 부위를 했다"로는 치지 않는다.
+     */
+    private val tourSessions: Set<Long> = trusted.groupBy { it.set.sessionId }.filter { (sid, sets) ->
+        if (sets.size != 1) return@filter false
+        val day = currentPlanDay(sets[0].set)?.let { n -> input.plan?.days?.firstOrNull { it.dayNumber == n } } ?: return@filter true
+        val planned = input.prescribedDaySets[sid]?.takeIf { it > 0 } ?: day.exercises.sumOf { it.sets ?: 3 }
+        planned > 2
+    }.keys
+
+    fun isTour(sessionId: Long): Boolean = sessionId in tourSessions
+
     private val lastTrainedByFamily: Map<Family, LocalDate> = run {
         val out = HashMap<Family, LocalDate>()
         for (t in trusted) {
+            if (isTour(t.set.sessionId)) continue
             val f = profileOf(t.set.exerciseId)?.family ?: continue
             val cur = out[f]
             if (cur == null || t.set.date.isAfter(cur)) out[f] = t.set.date
@@ -190,7 +207,7 @@ internal class Evidence(val input: EngineInput) {
             .groupBy { it.set.exerciseId to it.set.sessionId }
             .filterValues { ts -> ts.count { t -> (t.set.seconds ?: t.set.reps) >= MIN_BW_EVIDENCE_REPS } >= MIN_BW_EVIDENCE_SETS }.keys
         for (t in trusted) {
-            if ((t.set.exerciseId to t.set.sessionId) in dropped) continue
+            if ((t.set.exerciseId to t.set.sessionId) in dropped || isTour(t.set.sessionId)) continue
             val p = profileOf(t.set.exerciseId) ?: continue
             if (weightedOnly && !p.weighted) continue
             if (!p.weighted && (t.set.exerciseId to t.set.sessionId) !in realBw) continue
@@ -217,6 +234,17 @@ internal class Evidence(val input: EngineInput) {
      */
     fun familyLastEvidence(f: Family, weightedOnly: Boolean = false): LocalDate? =
         if (weightedOnly) lastWeightedByFamily[f] else lastEvidenceByFamily[f]
+
+    /**
+     * [after] 뒤에 처방을 받고 해 봤지만 하나도 못 든 가장 최근 세션: "힘들었어요" 답이 있거나 0회로 완료한 세트가 있다.
+     * 아무 표시 없이 열어만 둔 세션은 해 본 것인지 알 수 없어 치지 않는다.
+     */
+    fun failedAttempt(exerciseId: Long, after: LocalDate): PerformedSet? = input.history.filter {
+        it.exerciseId == exerciseId && it.sessionId != input.activeSessionId && it.date.isAfter(after) && !it.date.isAfter(today) && it.rx?.loadKg != null
+    }.groupBy { it.sessionId }.values.filter { rows ->
+        rows.none { it.completed && it.reps > 0 } &&
+            rows.any { it.effort == Effort.HARD || it.firstSetEffort == Effort.HARD || (it.completed && it.reps == 0) }
+    }.map { it.first() }.maxWithOrNull(compareBy({ it.date }, { it.sessionId }))
 
     fun accepted(exerciseId: Long): List<SessionEv> = sessions[exerciseId].orEmpty().filter { !it.discarded }
 
@@ -395,6 +423,7 @@ internal class Evidence(val input: EngineInput) {
                     rx = rx, effort = effort, firstSetEffort = firstEffortOfWork,
                     underDone = underDone,
                     addedKg = if (profile.weighted) 0.0 else sets.maxOf { it.loadKg },
+                    top = if (profile.weighted) sets.maxOf { space.toEff(it.loadKg) } else 0.0,
                     weak = tsets.all { it.weak }, workingWeight = false,
                     loadEdited = loadEdited, edited = loadEdited || repsEdited, e1rm = e1rm,
                     rxBase = if (profile.weighted) rx?.baseLoadKg?.let { space.toEff(it) } else null,
@@ -548,6 +577,24 @@ internal class Evidence(val input: EngineInput) {
             if (planned.any { it !in done && profileOf(it)?.weighted == true }) s.discard = Discard.COPY
         }
 
+        // -1) 처방이 붙어 있어도 터무니없는 값(5000 → 500kg 오타)은 확인 전까지 배우지 않는다. 처방의 2배를 넘으면서 자기 기록·표로도
+        //     설명이 안 되거나, 자기 최고의 3배를 넘는 것. 뒤 세션에서 다시 나오면 진짜로 드는 무게다.
+        for ((id, ss) in sessions.toSortedMap()) {
+            val p = profileOf(id) ?: continue
+            if (!p.weighted) continue
+            val table = p.ratio?.let { Rules.tableE1rm(p.family, input.profile) * Rules.onboardingMultiplier(input.profile, p.family.lower) * it } ?: continue
+            for ((i, s) in ss.withIndex()) {
+                if (s.workingWeight || !s.anchored || s.top <= 0) continue
+                val earlier = ss.subList(0, i).filter { !it.discarded && !it.workingWeight }
+                val bestLoad = earlier.maxOfOrNull { it.top } ?: 0.0
+                val bestE1rm = earlier.maxOfOrNull { it.e1rm } ?: 0.0
+                val overRx = s.rxLoad != null && s.top > ABSURD_RX_FACTOR * s.rxLoad && s.e1rm > ABSURD_REF_FACTOR * max(bestE1rm, table)
+                val overOwn = bestLoad > 0 && s.top > ABSURD_OWN_FACTOR * bestLoad && s.top - bestLoad > ABSURD_OWN_GAP_KG && s.e1rm > ABSURD_REF_FACTOR * table
+                if (!overRx && !overOwn) continue
+                if (ss.drop(i + 1).none { it.top >= 0.8 * s.top }) s.discard = Discard.PEER
+            }
+        }
+
         // 0) 처방 있는 자기 기록과 어긋나는, 처방 없는 기록(13.2): 그 종목을 처방대로 해 온 무게의 1.6배 밖이면 양쪽 다 버린다.
         //    (교체할 때 다른 종목의 숫자가 복사된 세트 — 바벨 30kg 을 하던 사람의 벤치에 10kg, 5kg 을 들던 레이즈에 15kg.)
         for ((id, ss) in sessions.toSortedMap()) {
@@ -625,13 +672,17 @@ internal class Evidence(val input: EngineInput) {
 
     companion object {
         /** 기록을 읽는 기간. 쉰 기간 감량표(224일 이상 −25%)가 끝까지 쓰이도록 180일보다 길게 둔다(181일째에 처음 하는 종목으로 급락하던 것). */
-        const val HISTORY_DAYS = 400L
+        const val HISTORY_DAYS = 1095L
         const val FAKE_TAP_WINDOW_SEC = 10L
         const val BATCH_CHECK_MIN_SEC = 600L
         const val OUTLIER_FACTOR = 1.6
         /** 기본 칸에 없는 무게를 썼을 때, 칸 간격의 이 비율 안에 있는 기본 칸은 그 무게로 갈음한다. */
         const val NEAR_RUNG = 0.3
         const val FIRST_COPY_FACTOR = 2.5
+        const val ABSURD_RX_FACTOR = 2.0
+        const val ABSURD_REF_FACTOR = 4.0
+        const val ABSURD_OWN_FACTOR = 3.0
+        const val ABSURD_OWN_GAP_KG = 20.0
         /** 맨몸 종목이 "그 계열을 최근에 했다"는 근거가 되려면: 이 횟수(시간 종목은 초) 이상인 세트가 이만큼. */
         const val MIN_BW_EVIDENCE_REPS = 5
         const val MIN_BW_EVIDENCE_SETS = 2

@@ -120,7 +120,10 @@ internal class Prescriber(private val input: EngineInput) {
         var sets = Rules.sets(p.role, profile, input.context.sessionMinutes, ev.trustedSessionCount)
         val realCount = sessions.count { !it.workingWeight }
         // 초보의 스쿼트·데드리프트 첫 4회는 여유를 넉넉히(4.6)
-        val gentle = profile.level == Level.BEGINNER && p.role == Role.MAIN && (p.family == Family.SQUAT || p.family == Family.HINGE) && realCount < 4
+        // 바벨 스쿼트·데드리프트 변형은 보조 종목(프런트 스쿼트 등)도 같은 한도 안이다.
+        val barbellVariant = p.ladder == LadderKind.BARBELL && (ref.slug.contains("squat") || ref.slug.contains("deadlift"))
+        val gentle = profile.level == Level.BEGINNER && (p.role == Role.MAIN || barbellVariant) && p.role != Role.ISOLATION &&
+            (p.family == Family.SQUAT || p.family == Family.HINGE) && realCount < 4
 
         var load: Double
         var target: Int
@@ -274,6 +277,21 @@ internal class Prescriber(private val input: EngineInput) {
             }
         }
 
+        // 마지막 기록 뒤에 해 봤지만 하나도 못 들었으면(복귀 첫날 0회·"힘들었어요") 그때 처방보다 올리지 않는다.
+        if (last != null) ev.failedAttempt(id, last.date)?.let { failed ->
+            val issued = space.toEff(failed.rx!!.loadKg!!)
+            if (issued > 0 && load > issued + 0.005) {
+                load = onLadder(ladder, issued)
+                target = failed.rx.targetReps.coerceIn(minReps, Progression.MAX_TARGET)
+                code = ReasonCode.HARD_HOLD
+                baseLoad = base?.let { Progression.effectiveBase(it) }?.takeIf { it > load + 0.005 }
+                finding = false
+            }
+        }
+        // 미성년·60세 이상: 계산값이 가장 가벼운 칸에 한참 못 미치면 그 칸으로 올려 내보내되 '아직 무겁다'를 남겨 대체하게 한다.
+        if (base != null && cautious && compound && base.reps < minReps && load <= (ladder.min ?: 0.0) + 0.005 &&
+            Evidence.e1rmOf(base.load, base.reps, 0.0) / (1 + (lo + rir) / 30.0) < load * COLD_BELOW_LADDER_RATIO) below = true
+
         // 가장 최근 기록이 근거에서 빠졌고(평소와 너무 다른 무게, 교체하며 남은 숫자) 처방이 그보다 10% 넘게 가벼우면 그 까닭을 말한다.
         val dropped = ev.discardedLatest(id)?.takeIf { it.discard != Discard.LOW && load < it.load * 0.9 - EPS && base?.workingWeight != true }
         if (dropped != null && code !in EXPLAINED_DROPS) {
@@ -311,6 +329,8 @@ internal class Prescriber(private val input: EngineInput) {
             else -> (ladder.up(load, 2)?.takeIf { it <= load * 1.2 + EPS } ?: up1)
                 ?.takeIf { it <= load * FIRST_SET_MAX_RATIO + EPS }
         }?.let { if (gentle) Progression.capGentle(ladder, load, it) else it }
+            // 큰 칸 하나가 두 배(1 → 2kg)인데 표로도 설명이 안 되면 첫 세트에서 올리지 않는다(횟수로 간다).
+            ?.takeIf { p.ladder !in SMALL_STEP_LADDERS || it <= load * FIRST_SET_MAX_RATIO + EPS || it <= prior * 1.10 + EPS }
         // "힘들었어요"는 10% 아래 칸, 한 번에 25% 한도(13장 5-2). 아래 칸이 25% 넘게 가벼우면(5kg 핀의 10 → 5kg) null — 무게는 지킨다.
         // (최소 한 칸으로 바꿔 보았으나 4,200명 시뮬레이터에서 3회차 수렴 G2 가 71.1% → 69.8% 로 떨어져 되돌렸다, 12-16.)
         val hard = Progression.lowerWithin(ladder, load, load * 0.90)
@@ -324,7 +344,7 @@ internal class Prescriber(private val input: EngineInput) {
             loadSteps = ladder.around(load).map { space.fromEff(it) }.sorted(),
             stepDownKg = neighbors.filter { it < loadKg }.maxOrNull(), stepUpKg = neighbors.filter { it > loadKg }.minOrNull(),
             restSeconds = Rules.restSeconds(p.role, profile.level), warmups = warmups,
-            reason = ReasonText.build(code, params, locale),
+            reason = ReasonText.build(code, if (p.loadUnit == LoadUnit.ASSIST) params + ("assist" to "true") else params, locale),
             adjust = Adjust(easy?.let { space.fromEff(it) }, hard?.let { space.fromEff(it) }),
             askFirstSet = ask, confidence = conf,
             baseLoadKg = baseLoad?.let { space.fromEff(it) }, estE1rm = r2(est),
@@ -506,6 +526,8 @@ internal class Prescriber(private val input: EngineInput) {
         /** 무게를 찾는 중 첫 세트가 쉬웠을 때 그 자리에서 올리는 비율. */
         const val FIRST_SET_FINDING_RATIO = 1.35
         const val FIRST_SET_MAX_RATIO = 1.5
+        /** 손에 드는 무게: 한 칸이 두 배일 수 있어(1 → 2kg) 첫 세트 칩을 제한한다. */
+        private val SMALL_STEP_LADDERS = setOf(LadderKind.DUMBBELL, LadderKind.KETTLEBELL)
         private val EXPLAINED_DROPS = setOf(ReasonCode.RETURN_AFTER_BREAK, ReasonCode.TOO_HEAVY_DOWN, ReasonCode.STALL_RESET, ReasonCode.USER_SET)
     }
 }
