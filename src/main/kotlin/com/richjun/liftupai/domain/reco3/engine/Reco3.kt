@@ -330,7 +330,7 @@ internal class Prescriber(private val input: EngineInput) {
                 ?.takeIf { it <= load * FIRST_SET_MAX_RATIO + EPS }
         }?.let { if (gentle) Progression.capGentle(ladder, load, it) else it }
             // 큰 칸 하나가 두 배(1 → 2kg)인데 표로도 설명이 안 되면 첫 세트에서 올리지 않는다(횟수로 간다).
-            ?.takeIf { p.ladder !in SMALL_STEP_LADDERS || it <= load * FIRST_SET_MAX_RATIO + EPS || it <= prior * 1.10 + EPS }
+            ?.takeIf { p.ladder !in SMALL_STEP_LADDERS || load > SMALL_LOAD_KG || it <= load * FIRST_SET_MAX_RATIO + EPS || it <= prior * 1.10 + EPS }
         // "힘들었어요"는 10% 아래 칸, 한 번에 25% 한도(13장 5-2). 아래 칸이 25% 넘게 가벼우면(5kg 핀의 10 → 5kg) null — 무게는 지킨다.
         // (최소 한 칸으로 바꿔 보았으나 4,200명 시뮬레이터에서 3회차 수렴 G2 가 71.1% → 69.8% 로 떨어져 되돌렸다, 12-16.)
         val hard = Progression.lowerWithin(ladder, load, load * 0.90)
@@ -503,15 +503,13 @@ internal class Prescriber(private val input: EngineInput) {
         /** 이 기간 안에 이미 낸 감량 처방보다 더 낮추지 않는다(쉰 것으로 치지 않는 13일과 같다). */
         const val REISSUE_DAYS = 14L
         const val BELOW_LADDER_RATIO = 0.85
-        /** 첫 처방은 이미 계산값보다 36% 가볍게 낸 값이라, 가장 가벼운 칸이 무겁다는 판정은 조금 더 너그럽게 한다(계산값의 약 51% 미만). */
         /** 근력을 증명한 사람의 복합 계열 첫 처방 할인(16장 B3). */
-    private const val COMPOUND_PROVEN_DISCOUNT = 0.10
-
-    /** 고립 운동은 '쉬워요' 증량 상한을 표 무게의 25% 위까지 둔다(16장 B2). */
-    private const val ISOLATION_CATCHUP = 1.25
-
-    /** 계열과 상관없이 그 종목 자체의 공백으로 감량하는 기준(일) */
+        private const val COMPOUND_PROVEN_DISCOUNT = 0.10
+        /** 고립 운동은 '쉬워요' 증량 상한을 표 무게의 25% 위까지 둔다(16장 B2). */
+        private const val ISOLATION_CATCHUP = 1.25
+        /** 계열과 상관없이 그 종목 자체의 공백으로 감량하는 기준(일) */
         const val OWN_GAP_DAYS = 168L
+        /** 첫 처방은 이미 계산값보다 36% 가볍게 낸 값이라, 가장 가벼운 칸이 무겁다는 판정은 조금 더 너그럽게 한다(계산값의 약 51% 미만). */
         const val COLD_BELOW_LADDER_RATIO = 0.80
         /** 근거 없는 첫 처방을 계산값에서 더 낮추는 비율(13장 5-2). */
         const val BLIND_DISCOUNT = 0.36
@@ -528,6 +526,8 @@ internal class Prescriber(private val input: EngineInput) {
         const val FIRST_SET_MAX_RATIO = 1.5
         /** 손에 드는 무게: 한 칸이 두 배일 수 있어(1 → 2kg) 첫 세트 칩을 제한한다. */
         private val SMALL_STEP_LADDERS = setOf(LadderKind.DUMBBELL, LadderKind.KETTLEBELL)
+        /** 한 칸이 1.5배를 넘는 것은 이 무게 이하다(1 → 2kg). */
+        private const val SMALL_LOAD_KG = 2.0
         private val EXPLAINED_DROPS = setOf(ReasonCode.RETURN_AFTER_BREAK, ReasonCode.TOO_HEAVY_DOWN, ReasonCode.STALL_RESET, ReasonCode.USER_SET)
     }
 }

@@ -687,13 +687,13 @@ internal class Evidence(val input: EngineInput) {
         const val MIN_BW_EVIDENCE_REPS = 5
         const val MIN_BW_EVIDENCE_SETS = 2
         const val TABLE_COPY_FACTOR = 4.0
-        /** 보조 머신의 보조 무게로 믿을 수 있는 상한과, 체중을 모를 때 그 위에 두는 여유 */
         /** 본 무게의 이 비율 이하로 앞서 한 세트는 워밍업 */
         const val WARMUP_RATIO = 0.85
         /** 작은 무게에서는 한 칸 차이(2.5 → 3kg)를 워밍업으로 치지 않는다 */
         const val WARMUP_MIN_GAP_KG = 5.0
         /** 처방 없는 기록에서 "그 무게를 해냈다"고 볼 횟수 */
         const val MIN_WORK_REPS = 5
+        /** 보조 머신의 보조 무게로 믿을 수 있는 상한과, 체중을 모를 때 그 위에 두는 여유 */
         const val MAX_ASSIST_KG = 200.0
         const val ASSIST_HEADROOM_KG = 20.0
         const val MAX_LOAD_KG = 600.0

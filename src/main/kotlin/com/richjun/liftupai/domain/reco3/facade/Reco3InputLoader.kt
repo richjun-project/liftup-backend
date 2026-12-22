@@ -160,7 +160,10 @@ class Reco3InputLoader(
             r.toPerformedSet(zone, rx)
         }
         // '운동한 세션'은 완료 세트가 있는 세션이다(열기만 한 세션은 홈에서 고른 Day 를 바꾸지 않는다)
-        val lastSessionStart = historyRows.filter { it.completed && it.sessionId !in running }.maxOfOrNull { it.sessionStart }
+        // 시작 시각이 미래인 기록(기기 시계가 틀린 저장)은 세지 않는다 — 홈에서 고른 Day 를 계속 무효로 만든다.
+        val latestAllowed = AppTime.utcNow().plusHours(FUTURE_SKEW_HOURS)
+        val lastSessionStart = historyRows.filter { it.completed && it.sessionId !in running && !it.sessionStart.isAfter(latestAllowed) }
+            .maxOfOrNull { it.sessionStart }
 
         val workingWeights = workingWeightRepository.findByUserIdAndSetDateGreaterThanEqual(userId, today.minusDays(HISTORY_DAYS))
             .map { WorkingWeight(it.exerciseId, it.loadKg, it.reps, it.setDate, savedAtEpochSec = it.createdAt.toEpochSecond(ZoneOffset.UTC)) }
@@ -360,6 +363,8 @@ class Reco3InputLoader(
         const val HISTORY_DAYS = Evidence.HISTORY_DAYS
         /** 진행 중 세션으로 보는 최대 시간(WorkoutSessionService.runningSession 과 같다) */
         const val RUNNING_HOURS = 24L
+        /** 서버·기기 시계 차이로 봐주는 미래 시각 */
+        const val FUTURE_SKEW_HOURS = 1L
         /** 보충 빼기는 4주 안의 것만 본다(엔진의 차단 규칙 창) */
         const val DISMISSAL_DAYS = 28L
         /** 채팅으로 적어 넣은 세션의 표시(CoachTools.LogWorkoutTool) */
