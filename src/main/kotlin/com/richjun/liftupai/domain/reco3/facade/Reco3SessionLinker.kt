@@ -72,9 +72,11 @@ class Reco3LinkWriter(
 ) {
     /**
      * 연결 규칙(DESIGN 6.2·7):
-     * 1. 종목마다 아직 연결이 없으면, 그 사용자·종목의 실제 처방(shadow 제외) 중 [세션 시작 − 16시간, 지금] 안에서
-     *    세션 시작(+5분) 이전에 나온 가장 최근 것을, 없으면 시작 뒤 처음 나온 것(운동 중 교체·추가)을 고른다.
-     *    이미 연결돼 있으면 바꾸지 않는다(운동 뒤 다시 연 화면의 다음 처방으로 덮이지 않게).
+     * 1. 종목마다 아직 연결이 없으면, 그 사용자·종목의 실제 처방(shadow 제외) 중 [세션 시작 − 16시간, 지금] 안에서 고른다.
+     *    이미 연결돼 있으면 바꾸지 않는다. 종목 행의 첫 완료 세트 뒤에 나온 처방은 그 세트를 한 근거가 아니므로 붙이지 않는다.
+     *    - 시작할 때 이 세션의 Day 처방으로 나가 있던 종목: 세션 시작(+5분)까지의 가장 최근 것(운동 중 Day 재조회에 안 바뀜).
+     *    - 그 밖(운동 중 교체·추가): 첫 완료 세트까지(아직 없으면 지금까지)의 가장 최근 것 — 시작 전 옛 미리보기가 이기지 않게.
+     *    종목 행에는 추가 시각이 없어 첫 완료 세트 시각을 쓴다. 앱이 저장 때 prescription_id 를 보내지 않는다.
      * 2. 연결된 처방으로 세트마다 prescribed_weight / prescribed_reps 를 채우고, 완료 세트는 edited = 완료 무게 ≠ 처방 무게.
      * 3. 세션의 plan_id / plan_day_number 가 비어 있으면 연결된 처방(보충 종목 제외)의 Day 로 채운다(다수결).
      * 4. 아직 못 붙인 피드백(세션 없음 또는 이 세션, 시작 1시간 전 이후)을 이 세션의 종목 행에 적는다.
@@ -111,17 +113,41 @@ class Reco3LinkWriter(
         val linkedRows = if (already.isEmpty()) emptyMap()
             else prescriptionRepository.findIssuedByIds(already).filter { it.userId == userId }.associateBy { it.id }
 
+        val sets = exerciseSetRepository.findByWorkoutExerciseIdIn(wes.map { it.id })
+        val firstDone = sets.filter { it.completed && it.completedAt != null }.groupBy { it.workoutExercise.id }
+            .mapValues { (_, done) -> done.minOf { it.completedAt!! } }
+        val late = start.plusMinutes(START_SLACK_MINUTES)
+        // 다른 플랜의 처방은 쓰지 않는다
+        val issued = wes.associate { we ->
+            we.id to candidates[we.exercise.id].orEmpty()
+                .filter { session.planId == null || it.planId == null || it.planId == session.planId }
+        }
+        fun free(p: RecoPrescription) = p.sessionId == null || p.sessionId == sessionId
+        // 이 세션의 (플랜, Day): 저장돼 있으면 그것, 아니면 시작 무렵 처방의 다수결
+        val sessionDay = dayOf(session.planId, session.planDayNumber)
+            ?: wes.mapNotNull { we -> issued.getValue(we.id).lastOrNull { !it.issuedAt.isAfter(late) }?.takeIf { !it.catchUp } }
+                .mapNotNull { dayOf(it.planId, it.planDayNumber) }
+                .groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+
         var linked = 0
         val rxByWe = HashMap<Long, RecoPrescription>()
         for (we in wes) {
             var rx = we.prescriptionId?.let { linkedRows[it] }
                 ?.takeIf { it.exerciseId == we.exercise.id && (it.sessionId == null || it.sessionId == sessionId) }
             if (rx == null) {
-                // 이미 다른 세션에 붙은 처방뿐 아니라 그보다 오래된 미사용 미리보기도 다시 꺼내지 않는다.
-                val list = candidates[we.exercise.id].orEmpty()
-                val before = list.lastOrNull { !it.issuedAt.isAfter(start.plusMinutes(START_SLACK_MINUTES)) }
-                rx = before?.takeIf { it.sessionId == null || it.sessionId == sessionId }
-                    ?: list.firstOrNull { it.issuedAt.isAfter(start.plusMinutes(START_SLACK_MINUTES)) && (it.sessionId == null || it.sessionId == sessionId) }
+                val list = issued.getValue(we.id)
+                val shownUntil = firstDone[we.id]?.plusSeconds(CLOCK_SLACK_SECONDS) ?: to
+                val atStart = list.filter { !it.issuedAt.isAfter(minOf(late, shownUntil)) }
+                val planned = atStart.lastOrNull { sessionDay != null && dayOf(it.planId, it.planDayNumber) == sessionDay }
+                // 가장 최근 것이 이미 다른 세션 것이면 그보다 오래된 미사용 미리보기를 다시 꺼내지 않는다
+                val shown = if (planned != null) {
+                    // 시작 무렵 /rx 로 새로 받은 Day 없는 처방이 더 새것이면 그것
+                    atStart.last().takeIf { it.planDayNumber == null } ?: planned
+                } else {
+                    list.lastOrNull { !it.issuedAt.isAfter(shownUntil) }
+                }
+                rx = shown?.takeIf { free(it) }
+                    ?: list.firstOrNull { it.issuedAt.isAfter(late) && !it.issuedAt.isAfter(shownUntil) && free(it) }
                 we.prescriptionId = rx?.id
                 if (rx != null) {
                     linked++
@@ -134,14 +160,12 @@ class Reco3LinkWriter(
         }
 
         var filled = 0
-        if (rxByWe.isNotEmpty()) {
-            for (set in exerciseSetRepository.findByWorkoutExerciseIdIn(rxByWe.keys.toList())) {
-                val rx = rxByWe[set.workoutExercise.id] ?: continue
-                set.prescribedWeight = rx.loadKg
-                set.prescribedReps = rx.targetSeconds ?: rx.targetReps
-                set.edited = if (set.completed) abs(set.weight - (rx.loadKg ?: 0.0)) > EDIT_EPSILON else null
-                filled++
-            }
+        for (set in sets) {
+            val rx = rxByWe[set.workoutExercise.id] ?: continue
+            set.prescribedWeight = rx.loadKg
+            set.prescribedReps = rx.targetSeconds ?: rx.targetReps
+            set.edited = if (set.completed) abs(set.weight - (rx.loadKg ?: 0.0)) > EDIT_EPSILON else null
+            filled++
         }
 
         if (session.planId == null || session.planDayNumber == null) {
@@ -155,7 +179,12 @@ class Reco3LinkWriter(
         return Reco3LinkResult(linked, filled, applied)
     }
 
+    private fun dayOf(planId: Long?, dayNumber: Int?): Pair<Long, Int>? =
+        if (planId == null || dayNumber == null) null else planId to dayNumber
+
     companion object {
+        /** 완료 시각은 앱 시계 — 서버가 처방을 낸 시각과의 오차 */
+        const val CLOCK_SLACK_SECONDS = 60L
         /** 아침에 화면을 열고 저녁에 운동해도 연결되게 */
         const val LOOKBACK_HOURS = 16L
         /** 세션을 만든 직후에 받은 처방도 '시작 전'으로 본다 */

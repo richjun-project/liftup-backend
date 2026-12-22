@@ -16,6 +16,8 @@ import org.springframework.beans.factory.annotation.Autowired
  * 교차 리뷰(2026-12-15)가 찾은 연결부 결함의 회귀 테스트: 부상, 미완료 세트, 같은 날 두 번째 운동, 새 응답 키.
  */
 class Reco3Review1215ApiTest : Reco3TestSupport() {
+    @org.springframework.beans.factory.annotation.Autowired private lateinit var jdbc: org.springframework.jdbc.core.JdbcTemplate
+
     @Autowired private lateinit var linker: Reco3LinkWriter
 
     @Test
@@ -89,6 +91,7 @@ class Reco3Review1215ApiTest : Reco3TestSupport() {
         val morningRx = exerciseIn(ok(dayApi(1)), bench().id).path("prescription_id").asLong()
 
         val morning = logSession(user, 0, Entry(bench(), 60.0, 8), startUtc = AppTime.utcNow().minusHours(9))
+        issuedBefore(morning, morningRx)
         linker.link(user.id, morning.id)
         assertEquals(morning.id, prescriptionRepository.findById(morningRx).orElseThrow().sessionId)
 
@@ -108,9 +111,15 @@ class Reco3Review1215ApiTest : Reco3TestSupport() {
         val first = exerciseIn(ok(dayApi(1)), bench().id).path("prescription_id").asLong()
         // 운동 중(진행 중 세션의 세트는 근거에서 빠져 처방 값이 그대로다)에 저장해 처방이 그 세션에 붙었다
         val s = logSession(user, 0, Entry(bench(), 60.0, 8), status = SessionStatus.IN_PROGRESS, startUtc = AppTime.utcNow().minusMinutes(20))
+        issuedBefore(s, first)
         linker.link(user.id, s.id)
         assertEquals(s.id, prescriptionRepository.findById(first).orElseThrow().sessionId)
         val again = exerciseIn(ok(dayApi(1)), bench().id).path("prescription_id").asLong()
         assertNotEquals(first, again, "이미 세션에 붙은 처방 줄을 다시 내주지 않는다")
+    }
+
+    /** 세트를 하기 전에 받은 처방이어야 연결된다 — 발행 시각을 세션 시작 앞으로 */
+    private fun issuedBefore(session: WorkoutSession, rxId: Long) {
+        jdbc.update("update reco_prescriptions set issued_at = ? where id = ?", java.sql.Timestamp.valueOf(session.startTime.minusMinutes(1)), rxId)
     }
 }

@@ -39,11 +39,13 @@ class Reco3PlanBridge(
     /**
      * 화면에 [shownId] 로 나가고 있는 플랜 종목의 원래 id(빈 봉도 무거워 엔진이 바꿔 보여 준 경우). 그런 종목이 아니면 null.
      * 사용자가 화면에 보이는 종목을 바꾸려 할 때 플랜에는 원래 종목이 들어 있어 "플랜에 없는 종목"으로 거절되던 것을 막는다.
+     * [todayOnly] 면 오늘 Day 화면만 본다 — 같은 종목이 다른 Day 에 원래 들어 있어도 오늘 바꾼 것이 먼저다.
      */
-    fun planExerciseShownAs(userId: Long, shownId: Long): Long? = try {
+    fun planExerciseShownAs(userId: Long, shownId: Long, todayOnly: Boolean = false): Long? = try {
         if (!switch.isV3(userId)) null else facade.load(userId).let { loaded ->
-            loaded.days.firstNotNullOfOrNull { d ->
-                facade.sessionOf(loaded, d.dayNumber).session.exercises.firstOrNull { it.exerciseId == shownId }?.swappedFromExerciseId
+            val days = if (todayOnly) listOfNotNull(facade.effectiveDay(loaded)) else loaded.days.map { it.dayNumber }
+            days.firstNotNullOfOrNull { day ->
+                facade.sessionOf(loaded, day).session.exercises.firstOrNull { it.exerciseId == shownId }?.swappedFromExerciseId
             }
         }
     } catch (e: Exception) {
