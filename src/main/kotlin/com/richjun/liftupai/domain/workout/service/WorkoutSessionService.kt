@@ -22,6 +22,8 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -66,10 +68,33 @@ class WorkoutSessionService(
 
     private companion object {
         const val MAX_REPLACED_IDS = 10
+
+        /** 자동 종료로 이미 센 세션을 앱이 다시 연 상태(IN_PROGRESS). 다시 끝낼 때 프로그램 진행·트레이너 반응을 또 세지 않는다 */
+        const val CLOSE_REOPENED = "REOPENED"
+        /** 완료한 세트 없이 '끝내기'만 한 세션(ABANDONED) */
+        const val CLOSE_EMPTY = "EMPTY"
+    }
+
+    /**
+     * 사용자별 '운동 시작' 잠금 — 겹친 시작 요청이 진행 중 세션을 둘 만들지 않게. DB 사용자 행 잠금은 쓰지 않는다:
+     * 같은 요청의 REQUIRES_NEW(트레이너 반응)가 user_id 외래키로 그 행을 기다려 스스로 멈춘다. 서버는 한 대다.
+     */
+    private val startLocks = Array(64) { java.util.concurrent.locks.ReentrantLock() }
+
+    /** 트랜잭션이 커밋(또는 롤백)될 때까지 잡는다. 트랜잭션 없이 부르는 단위 테스트에서는 아무것도 안 한다 */
+    private fun lockStarts(userId: Long) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) return
+        val lock = startLocks[Math.floorMod(userId, startLocks.size.toLong()).toInt()]
+        lock.lock()
+        TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
+            override fun afterCompletion(status: Int) = lock.unlock()
+        })
     }
 
     // 기존 메서드 (호환성 유지) - 진행 중인 세션이 있으면 반환, 없으면 새로 생성
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     fun startWorkout(userId: Long, request: StartWorkoutRequestV2): StartWorkoutResponseV2 {
+        lockStarts(userId)
         val user = userRepository.findById(userId)
             .orElseThrow { ResourceNotFoundException("User not found") }
         val locale = sharedSupport.resolveLocale(userId)
@@ -157,7 +182,9 @@ class WorkoutSessionService(
         )
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     fun startNewWorkout(userId: Long, request: StartWorkoutRequestV2): StartWorkoutResponseV2 {
+        lockStarts(userId)
         val user = userRepository.findById(userId)
             .orElseThrow { ResourceNotFoundException("User not found") }
 
@@ -330,16 +357,30 @@ class WorkoutSessionService(
         )
     }
 
+    /**
+     * 새 운동을 시작하기 전에 열린 운동을 닫는다. 세트를 하나라도 끝냈으면 자동 종료와 같이 완료로(12-17: 한 운동이 통째로
+     * ABANDONED 가 됐다), 아니면 ABANDONED. 앱이 그 운동의 '완료'를 늦게 보내면 AUTO_IDLE 처럼 다시 완료한다.
+     */
     private fun cancelExistingSessions(user: com.richjun.liftupai.domain.auth.entity.User) {
         val existingSession = workoutSessionRepository.findFirstByUserAndStatusWithLock(user, SessionStatus.IN_PROGRESS)
         if (existingSession.isPresent) {
             val session = existingSession.get()
+            val now = AppTime.utcNow()
+            val sets = setsOf(session)
+            if (sets.values.any { list -> list.any { it.completed } }) {
+                closeAsCompleted(session, sets, now)
+                return
+            }
             session.status = SessionStatus.ABANDONED
-            session.endTime = AppTime.utcNow()
-            session.duration = ChronoUnit.MINUTES.between(session.startTime, session.endTime).toInt().coerceAtLeast(0)
+            session.endTime = now
+            session.duration = ChronoUnit.MINUTES.between(session.startTime, now).toInt().coerceAtLeast(0)
             workoutSessionRepository.save(session)
         }
     }
+
+    private fun setsOf(session: WorkoutSession): Map<WorkoutExercise, List<ExerciseSet>> =
+        workoutExerciseRepository.findBySessionIdOrderByOrderInSession(session.id)
+            .associateWith { exerciseSetRepository.findByWorkoutExerciseId(it.id) }
 
     private fun getOrCalculateProgramPosition(user: com.richjun.liftupai.domain.auth.entity.User): WorkoutProgramPosition {
         val userSettings = userSettingsRepository.findByUser_Id(user.id).orElse(null)
@@ -542,33 +583,66 @@ class WorkoutSessionService(
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun completeWorkout(userId: Long, sessionId: Long, request: CompleteWorkoutRequestV2): CompleteWorkoutResponseV2 {
         val session = sharedSupport.findUserSessionForUpdate(userId, sessionId)
-        // 서버가 3시간 무활동으로 닫은 세션(AUTO_IDLE)에 앱이 늦게 '완료'를 보내면 오류 대신 앱의 기록으로 다시 완료한다
+        // 서버가 닫은 세션(AUTO_IDLE)에 앱이 늦게 '완료'를 보내면 오류 대신 앱의 기록으로 다시 완료한다
         val reclosingAutoIdle = isAutoClosed(session)
-        if (session.status != SessionStatus.IN_PROGRESS && !reclosingAutoIdle) {
+        // 프로그램 진행·트레이너 반응은 이미 센 세션
+        val alreadyCounted = reclosingAutoIdle || session.closeReason == CLOSE_REOPENED
+        // 응답이 끊겨 앱이 다시 보낸 완료: 다시 세지 않고 성공
+        if (session.status == SessionStatus.COMPLETED && !reclosingAutoIdle) return closedResponse(session)
+        val abandoned = session.status == SessionStatus.ABANDONED
+        if (session.status != SessionStatus.IN_PROGRESS && !abandoned && !reclosingAutoIdle) {
             throw IllegalStateException("Session is already ${session.status}")
         }
+        // 목록 없는 완료(앱의 '완료하지 않고 끝내기')는 DB 에 남은 완료 세트로 계산한다
+        val stored = if (request.exercises.isEmpty()) {
+            setsOf(session).mapValues { (_, sets) -> sets.filter { it.completed } }.filterValues { it.isNotEmpty() }
+        } else emptyMap()
+        val requestHasCompleted = request.exercises.any { e -> e.sets.any { it.completed } }
+        if (abandoned && !requestHasCompleted && stored.isEmpty()) return closedResponse(session)
+
         val locale = sharedSupport.resolveLocale(userId)
         val completedExerciseMap = request.exercises.associate { completedExercise ->
             completedExercise.exerciseId to exerciseRepository.findById(completedExercise.exerciseId)
                 .orElseThrow { ResourceNotFoundException("Exercise not found") }
         }
-        val translations = sharedSupport.translationMap(completedExerciseMap.values, locale)
+        val translations = sharedSupport.translationMap(completedExerciseMap.values + stored.keys.map { it.exercise }, locale)
 
         logger.debug("completeWorkout - sessionId: {}", sessionId)
         logger.debug("request.exercises.size: {}", request.exercises.size)
         logger.debug("request.duration: {}", request.duration)
 
-        val completedAt = request.endedAt?.let { AppTime.parseClientDateTime(it, sharedSupport.resolveTimeZone(userId)) } ?: AppTime.utcNow()
+        // 늦게 온 완료(닫힌 세션, 목록 없는 완료)는 보낸 시각이 아니라 마지막 세트 시각이 끝난 시각이다
+        val now = AppTime.utcNow()
+        val late = abandoned || reclosingAutoIdle
+        val completedAt = request.endedAt?.let { AppTime.parseClientDateTime(it, sharedSupport.resolveTimeZone(userId)) }
+            ?: if (late || request.exercises.isEmpty()) {
+                val requestLast = request.exercises.flatMap { it.sets }.filter { it.completed }.mapNotNull { it.completedAt }
+                    .maxOfOrNull { AppTime.parseClientDateTime(it, sharedSupport.resolveTimeZone(userId)) }
+                requestLast
+                    ?: stored.values.flatten().mapNotNull { it.completedAt }.maxOrNull()
+                    ?: request.duration.takeIf { late && it > 0 }?.let { minOf(session.startTime.plusMinutes(it.toLong()), now) }
+                    ?: now
+            } else now
         val serverDuration = ChronoUnit.MINUTES.between(session.startTime, completedAt).toInt().coerceAtLeast(0)
         val normalizedDuration = normalizeDuration(request.duration, serverDuration)
 
         session.endTime = completedAt
         session.duration = normalizedDuration
-        session.notes = request.notes
+        request.notes?.let { session.notes = it }
+
+        if (request.exercises.isEmpty() && stored.isEmpty()) {
+            // 한 세트도 안 했다 — 운동으로 세지 않는다(연속 기록·업적·프로그램·알림·트레이너 반응 없음)
+            session.status = SessionStatus.ABANDONED
+            session.closeReason = CLOSE_EMPTY
+            workoutSessionRepository.save(session)
+            return closedResponse(session)
+        }
+
         session.status = SessionStatus.COMPLETED
         session.closeReason = com.richjun.liftupai.domain.workout.util.IdleSessionPolicy.CLOSE_USER_FINISH
         // 사람이 할 수 없는 속도로 끝난 세션(304: 15세트 46초)은 표시하고 PR 을 만들지 않는다 — 완료 기록은 남긴다
-        val completedSetCount = request.exercises.sumOf { e -> e.sets.count { it.completed } }
+        val completedSetCount = if (request.exercises.isEmpty()) stored.values.sumOf { it.size }
+            else request.exercises.sumOf { e -> e.sets.count { it.completed } }
         val implausible = com.richjun.liftupai.domain.workout.util.SessionQuality.implausible(session.startTime, completedAt, completedSetCount)
         if (implausible) {
             session.dataQuality = com.richjun.liftupai.domain.workout.util.SessionQuality.IMPLAUSIBLE_SPEED
@@ -583,74 +657,87 @@ class WorkoutSessionService(
         val personalRecords = mutableListOf<PersonalRecordInfo>()
         val v3 = reco3Linker?.enabled(userId) == true
 
-        // 완료된 운동 세트 저장 — 운동 중 /update 가 이미 저장한 세트를 지우고 완료 요청의 세트로 바꾼다.
-        // 예전엔 기존 세트 뒤에 덧붙여, 운동을 완료할 때마다 기록·볼륨이 두 배가 됐다(2026-07~10, 13세션).
-        val matched = matchExercises(session.id, request.exercises.map { it.exerciseId }, finalList = v3)
-        request.exercises.forEachIndexed { index, completedExercise ->
-            val exercise = completedExerciseMap.getValue(completedExercise.exerciseId)
-            val workoutExercise = matched[index] ?: workoutExerciseRepository.save(
-                WorkoutExercise(session = session, exercise = exercise, orderInSession = index)
-            )
-            if (v3) workoutExercise.orderInSession = index
-            val existing = exerciseSetRepository.findByWorkoutExerciseId(workoutExercise.id)
-            if (existing.isNotEmpty()) exerciseSetRepository.deleteAll(existing)
-            workoutExercise.sets.clear()
-            workoutExercise.totalVolume = 0.0
-
-            logger.debug("Exercise {} (ID: {}), sets: {}, completed: {}",
-                exercise.name, completedExercise.exerciseId,
-                completedExercise.sets.size, completedExercise.sets.count { it.completed })
-
-            // /complete도 /update와 같은 최종 목록이다. v3는 실패한 증량과 피드백만 남긴 날을 구분해야 한다.
-            // 미완료 세트는 성공·볼륨·개인 기록에는 절대 넣지 않는다.
-            val secondsLimit = if (v3) reco3Linker?.secondsLimit(exercise.id) else null
-            completedExercise.sets.forEach setLoop@{ setDto ->
-                if (!setDto.completed && !v3) return@setLoop
-                val safeWeight = if (secondsLimit != null) 0.0 else setDto.weight.coerceIn(0.0, 500.0)
-                val safeReps = setDto.reps.coerceIn(0, secondsLimit ?: 100)
-
-                val exerciseSet = ExerciseSet(
-                    workoutExercise = workoutExercise,
-                    setNumber = workoutExercise.sets.size + 1,
-                    weight = safeWeight,
-                    reps = safeReps,
-                    restTime = setDto.restTaken,
-                    rpe = setDto.rpe,  // RPE 추가
-                    completed = setDto.completed,
-                    completedAt = if (setDto.completed) {
-                        setDto.completedAt?.let { AppTime.parseClientDateTime(it, sharedSupport.resolveTimeZone(userId)) } ?: completedAt
-                    } else null
+        if (request.exercises.isEmpty()) {
+            totalSets = completedSetCount
+            totalVolume = applyVolume(stored)
+            if (!implausible) recordPersonalRecords(session.user, stored, completedAt).forEach { (exercise, record, previous) ->
+                personalRecords.add(PersonalRecordInfo(
+                    exerciseName = sharedSupport.localizedName(exercise, locale, translations),
+                    weight = record.weight,
+                    reps = record.reps,
+                    previousBest = previous
+                ))
+            }
+        } else {
+            // 완료된 운동 세트 저장 — 운동 중 /update 가 이미 저장한 세트를 지우고 완료 요청의 세트로 바꾼다.
+            // 예전엔 기존 세트 뒤에 덧붙여, 운동을 완료할 때마다 기록·볼륨이 두 배가 됐다(2026-07~10, 13세션).
+            val matched = matchExercises(session.id, request.exercises.map { it.exerciseId }, finalList = v3)
+            request.exercises.forEachIndexed { index, completedExercise ->
+                val exercise = completedExerciseMap.getValue(completedExercise.exerciseId)
+                val workoutExercise = matched[index] ?: workoutExerciseRepository.save(
+                    WorkoutExercise(session = session, exercise = exercise, orderInSession = index)
                 )
-                workoutExercise.sets.add(exerciseSet)
-                exerciseSetRepository.save(exerciseSet)
-                if (!setDto.completed) return@setLoop
-                totalSets++
-                val volume = safeWeight * safeReps
-                totalVolume += volume
-                workoutExercise.totalVolume = (workoutExercise.totalVolume ?: 0.0) + volume
+                if (v3) workoutExercise.orderInSession = index
+                val existing = exerciseSetRepository.findByWorkoutExerciseId(workoutExercise.id)
+                if (existing.isNotEmpty()) exerciseSetRepository.deleteAll(existing)
+                workoutExercise.sets.clear()
+                workoutExercise.totalVolume = 0.0
 
-                // 개인 기록 확인
-                val previousRecord = personalRecordRepository.findTopByUserAndExerciseOrderByWeightDesc(
-                    user = session.user,
-                    exercise = exercise
-                )
+                logger.debug("Exercise {} (ID: {}), sets: {}, completed: {}",
+                    exercise.name, completedExercise.exerciseId,
+                    completedExercise.sets.size, completedExercise.sets.count { it.completed })
 
-                if (!implausible && (previousRecord == null || safeWeight > previousRecord.weight)) {
-                    val newRecord = com.richjun.liftupai.domain.workout.entity.PersonalRecord(
-                        user = session.user,
-                        exercise = exercise,
+                // /complete도 /update와 같은 최종 목록이다. v3는 실패한 증량과 피드백만 남긴 날을 구분해야 한다.
+                // 미완료 세트는 성공·볼륨·개인 기록에는 절대 넣지 않는다.
+                val secondsLimit = if (v3) reco3Linker?.secondsLimit(exercise.id) else null
+                completedExercise.sets.forEach setLoop@{ setDto ->
+                    if (!setDto.completed && !v3) return@setLoop
+                    val safeWeight = if (secondsLimit != null) 0.0 else setDto.weight.coerceIn(0.0, 500.0)
+                    val safeReps = setDto.reps.coerceIn(0, secondsLimit ?: 100)
+
+                    val exerciseSet = ExerciseSet(
+                        workoutExercise = workoutExercise,
+                        setNumber = workoutExercise.sets.size + 1,
                         weight = safeWeight,
                         reps = safeReps,
-                        date = completedAt
+                        restTime = setDto.restTaken,
+                        rpe = setDto.rpe,  // RPE 추가
+                        completed = setDto.completed,
+                        completedAt = if (setDto.completed) {
+                            setDto.completedAt?.let { AppTime.parseClientDateTime(it, sharedSupport.resolveTimeZone(userId)) } ?: completedAt
+                        } else null
                     )
-                    personalRecordRepository.save(newRecord)
+                    workoutExercise.sets.add(exerciseSet)
+                    exerciseSetRepository.save(exerciseSet)
+                    if (!setDto.completed) return@setLoop
+                    totalSets++
+                    val volume = safeWeight * safeReps
+                    totalVolume += volume
+                    workoutExercise.totalVolume = (workoutExercise.totalVolume ?: 0.0) + volume
 
-                    personalRecords.add(PersonalRecordInfo(
-                        exerciseName = sharedSupport.localizedName(exercise, locale, translations),
-                        weight = safeWeight,
-                        reps = safeReps,
-                        previousBest = previousRecord?.weight ?: 0.0
-                    ))
+                    // 개인 기록 확인
+                    val previousRecord = personalRecordRepository.findTopByUserAndExerciseOrderByWeightDesc(
+                        user = session.user,
+                        exercise = exercise
+                    )
+
+                    if (!implausible && (previousRecord == null || safeWeight > previousRecord.weight)) {
+                        val newRecord = com.richjun.liftupai.domain.workout.entity.PersonalRecord(
+                            user = session.user,
+                            exercise = exercise,
+                            weight = safeWeight,
+                            reps = safeReps,
+                            date = completedAt
+                        )
+                        personalRecordRepository.save(newRecord)
+
+                        personalRecords.add(PersonalRecordInfo(
+                            exerciseName = sharedSupport.localizedName(exercise, locale, translations),
+                            weight = safeWeight,
+                            reps = safeReps,
+                            previousBest = previousRecord?.weight ?: 0.0
+                        ))
+                    }
                 }
             }
         }
@@ -668,29 +755,30 @@ class WorkoutSessionService(
         val profile = userProfileRepository.findByUser_Id(userId)
         if (profile.isPresent) {
             val userProfile = profile.get()
-            userProfile.lastWorkoutDate = completedAt
+            if (!late || userProfile.lastWorkoutDate?.isAfter(completedAt) != true) userProfile.lastWorkoutDate = completedAt
             userProfileRepository.save(userProfile)
         }
 
         // MuscleRecovery 엔티티 업데이트 - 운동한 근육들 기록
-        updateMuscleRecoveryAfterWorkout(session.user, request.exercises.map { it.exerciseId }, completedAt)
+        val workedIds = if (request.exercises.isEmpty()) stored.keys.map { it.exercise.id } else request.exercises.map { it.exerciseId }
+        updateMuscleRecoveryAfterWorkout(session.user, workedIds, completedAt)
 
-        // 스트릭 업데이트
-        val streak = updateWorkoutStreak(session.user)
+        // 스트릭 업데이트 — 늦게 온 완료는 운동한 날에
+        updateWorkoutStreak(session.user, if (late) AppTime.toUserLocalDate(completedAt, sharedSupport.resolveTimeZone(userId)) else null)
 
         // 업적 확인
         val milestones = checkMilestones(session.user, session)
 
         // 트레이너가 채팅에서 오늘 결과에 반응한다(실패해도 완료 처리는 계속). 서버가 자동으로 닫을 때 이미 반응했으면 다시 안 한다
         try {
-            if (!reclosingAutoIdle) trainerMessageService?.onWorkoutCompleted(session.user, totalSets, totalVolume, normalizedDuration, implausible)
+            if (!alreadyCounted) trainerMessageService?.onWorkoutCompleted(session.user, totalSets, totalVolume, normalizedDuration, implausible)
         } catch (e: Exception) {
             logger.warn("Trainer feedback failed for user ${session.user.id}: ${e.message}")
         }
 
         // Update program enrollment if active
         try {
-            val activeEnrollment = userProgramEnrollmentRepository
+            val activeEnrollment = if (alreadyCounted) null else userProgramEnrollmentRepository
                 .findFirstByUserAndStatusOrderByStartDateDesc(session.user, EnrollmentStatus.ACTIVE)
             if (activeEnrollment != null) {
                 activeEnrollment.totalCompletedWorkouts += 1
@@ -742,55 +830,95 @@ class WorkoutSessionService(
         )
     }
 
+    /** 이미 닫힌 세션에 다시 온 완료 — 아무것도 바꾸지 않고 저장된 값을 돌려준다 */
+    private fun closedResponse(session: WorkoutSession): CompleteWorkoutResponseV2 {
+        val sets = setsOf(session)
+        return CompleteWorkoutResponseV2(
+            success = true,
+            summary = WorkoutSummaryV2(
+                duration = session.duration ?: 0,
+                totalVolume = session.totalVolume ?: 0.0,
+                totalSets = sets.values.sumOf { list -> list.count { it.completed } },
+                exerciseCount = sets.size,
+                caloriesBurned = session.caloriesBurned ?: 0
+            ),
+            achievements = AchievementsInfo(newPersonalRecords = emptyList(), milestones = emptyList()),
+            stats = workoutStatsService.calculateWorkoutStats(session.user)
+        )
+    }
+
+    /** 완료 세트의 볼륨을 종목 행에 적고 합계를 돌려준다 */
+    private fun applyVolume(done: Map<WorkoutExercise, List<ExerciseSet>>): Double = done.entries.sumOf { (we, list) ->
+        list.sumOf { it.weight.coerceIn(0.0, 500.0) * it.reps.coerceIn(0, 100) }.also { we.totalVolume = it }
+    }
+
+    /** DB 의 완료 세트로 개인 기록 — 앱의 완료와 같은 규칙(그 종목 최고 무게를 넘으면 새 기록). (종목, 새 기록, 이전 최고) */
+    private fun recordPersonalRecords(
+        user: com.richjun.liftupai.domain.auth.entity.User,
+        done: Map<WorkoutExercise, List<ExerciseSet>>,
+        fallbackAt: LocalDateTime,
+    ): List<Triple<Exercise, com.richjun.liftupai.domain.workout.entity.PersonalRecord, Double>> {
+        val sorted = done.entries.flatMap { (we, sets) -> sets.map { we to it } }
+            .sortedWith(compareBy({ it.second.completedAt ?: fallbackAt }, { it.second.setNumber }))
+        return sorted.mapNotNull { (we, set) ->
+            val weight = set.weight.coerceIn(0.0, 500.0)
+            val previous = personalRecordRepository.findTopByUserAndExerciseOrderByWeightDesc(user = user, exercise = we.exercise)
+            if (weight <= 0 || (previous != null && weight <= previous.weight)) return@mapNotNull null
+            val record = personalRecordRepository.save(com.richjun.liftupai.domain.workout.entity.PersonalRecord(
+                user = user, exercise = we.exercise, weight = weight, reps = set.reps.coerceIn(0, 100), date = set.completedAt ?: fallbackAt,
+            ))
+            Triple(we.exercise, record, previous?.weight ?: 0.0)
+        }
+    }
+
     /**
      * 끝내기를 안 누른 세션을 완료로 닫는다([IdleSessionPolicy] — 마지막 세트 뒤 3시간 무활동, 처방 세트 절반 이상, 정상 속도).
-     * 앱의 '완료'와 같은 기록을 남긴다: 볼륨·개인 기록·마지막 운동일·근육 회복·연속 기록·업적·트레이너 반응·프로그램 진행·처방 연결.
-     * 운동 완료 푸시는 보내지 않는다(이미 휴대폰을 내려놓은 사람에게 몇 시간 뒤 '완료'는 어색하다). 플랜 Day 는 v3 가 세션 기록으로 넘긴다.
-     * 시각은 마지막 세트 완료 시각 — 시간·날짜가 실제 운동과 같게.
+     * 한 번 닫혔다가 앱이 다시 연 세션은 이미 '한 것'이라 3시간 무활동만 본다.
      * @return 닫았으면 true
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun autoCloseIfIdle(sessionId: Long, now: LocalDateTime = AppTime.utcNow()): Boolean {
         val session = workoutSessionRepository.findByIdForUpdate(sessionId).orElse(null) ?: return false
         if (session.status != SessionStatus.IN_PROGRESS) return false
-        val exercises = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(session.id)
-        val setsByExercise = exercises.associateWith { exerciseSetRepository.findByWorkoutExerciseId(it.id) }
-        val planned = setsByExercise.values.sumOf { it.size }
-        val done = setsByExercise.mapValues { (_, sets) -> sets.filter { it.completed } }
+        val sets = setsOf(session)
+        val planned = sets.values.sumOf { it.size }
+        val done = sets.values.flatten().filter { it.completed }
+        val lastAt = done.mapNotNull { it.completedAt }.maxOrNull()
+        val eligible = if (session.closeReason == CLOSE_REOPENED) {
+            lastAt != null && !lastAt.isAfter(now.minusHours(com.richjun.liftupai.domain.workout.util.IdleSessionPolicy.IDLE_HOURS))
+        } else com.richjun.liftupai.domain.workout.util.IdleSessionPolicy.shouldComplete(session.startTime, lastAt, now, done.size, planned)
+        if (!eligible) return false
+        closeAsCompleted(session, sets, now)
+        return true
+    }
+
+    /**
+     * 앱의 '완료'와 같은 기록을 남기고 닫는다(close_reason AUTO_IDLE): 볼륨·개인 기록·마지막 운동일·근육 회복·연속 기록·업적·
+     * 트레이너 반응·프로그램 진행·처방 연결. 운동 완료 푸시는 보내지 않는다. 플랜 Day 는 v3 가 세션 기록으로 넘긴다.
+     * 시각은 마지막 세트 완료 시각 — 시간·날짜가 실제 운동과 같게. 세션 행을 잠근 상태에서, 완료 세트가 있을 때만 부른다.
+     */
+    private fun closeAsCompleted(session: WorkoutSession, sets: Map<WorkoutExercise, List<ExerciseSet>>, now: LocalDateTime) {
+        val done = sets.mapValues { (_, list) -> list.filter { it.completed } }.filterValues { it.isNotEmpty() }
         val doneCount = done.values.sumOf { it.size }
-        val lastAt = done.values.flatten().mapNotNull { it.completedAt }.maxOrNull()
-        if (!com.richjun.liftupai.domain.workout.util.IdleSessionPolicy.shouldComplete(session.startTime, lastAt, now, doneCount, planned)) return false
-        lastAt!!
+        val planned = sets.values.sumOf { it.size }
+        val lastAt = done.values.flatten().mapNotNull { it.completedAt }.maxOrNull() ?: now
+        val alreadyCounted = session.closeReason == CLOSE_REOPENED
+        val implausible = com.richjun.liftupai.domain.workout.util.SessionQuality.implausible(session.startTime, lastAt, doneCount)
 
         val user = session.user
         val userId = user.id
         val duration = ChronoUnit.MINUTES.between(session.startTime, lastAt).toInt().coerceAtLeast(1)
-        var totalVolume = 0.0
-        val sorted = done.entries.flatMap { (we, sets) -> sets.map { we to it } }
-            .sortedWith(compareBy({ it.second.completedAt ?: lastAt }, { it.second.setNumber }))
-        for ((we, list) in done) {
-            val v = list.sumOf { it.weight.coerceIn(0.0, 500.0) * it.reps.coerceIn(0, 100) }
-            we.totalVolume = v
-            totalVolume += v
-        }
+        val totalVolume = applyVolume(done)
         session.endTime = lastAt
         session.duration = duration
         session.totalVolume = totalVolume
         session.caloriesBurned = calculateCaloriesBurned(duration, totalVolume)
         session.status = SessionStatus.COMPLETED
         session.closeReason = com.richjun.liftupai.domain.workout.util.IdleSessionPolicy.CLOSE_AUTO_IDLE
+        if (implausible) session.dataQuality = com.richjun.liftupai.domain.workout.util.SessionQuality.IMPLAUSIBLE_SPEED
         workoutSessionRepository.save(session)
 
-        // 개인 기록 — 앱의 완료와 같은 규칙(그 종목 최고 무게를 넘으면 새 기록)
-        for ((we, set) in sorted) {
-            val weight = set.weight.coerceIn(0.0, 500.0)
-            val previous = personalRecordRepository.findTopByUserAndExerciseOrderByWeightDesc(user = user, exercise = we.exercise)
-            if (weight > 0 && (previous == null || weight > previous.weight)) {
-                personalRecordRepository.save(com.richjun.liftupai.domain.workout.entity.PersonalRecord(
-                    user = user, exercise = we.exercise, weight = weight, reps = set.reps.coerceIn(0, 100), date = set.completedAt ?: lastAt,
-                ))
-            }
-        }
+        if (!implausible) recordPersonalRecords(user, done, lastAt)
 
         userProfileRepository.findByUser_Id(userId).ifPresent { p ->
             if (p.lastWorkoutDate == null || p.lastWorkoutDate!!.isBefore(lastAt)) {
@@ -798,31 +926,41 @@ class WorkoutSessionService(
                 userProfileRepository.save(p)
             }
         }
-        val worked = done.filterValues { it.isNotEmpty() }.keys.map { it.exercise.id }
-        updateMuscleRecoveryAfterWorkout(user, worked, lastAt)
+        updateMuscleRecoveryAfterWorkout(user, done.keys.map { it.exercise.id }, lastAt)
         updateWorkoutStreak(user, AppTime.toUserLocalDate(lastAt, sharedSupport.resolveTimeZone(userId)))
         checkMilestones(user, session)
-        try {
-            trainerMessageService?.onWorkoutCompleted(user, doneCount, totalVolume, duration, false)
-        } catch (e: Exception) {
-            logger.warn("Trainer feedback (auto close) failed for user {}: {}", userId, e.message)
-        }
-        try {
-            userProgramEnrollmentRepository.findFirstByUserAndStatusOrderByStartDateDesc(user, EnrollmentStatus.ACTIVE)?.let {
-                it.totalCompletedWorkouts += 1
-                it.lastActiveDate = now
-                userProgramEnrollmentRepository.save(it)
+        if (!alreadyCounted) {
+            // 반응은 따로 커밋되므로 닫기가 커밋된 뒤에 — 새 운동 시작이 실패해 되돌아가면 남기지 않는다
+            afterCommit {
+                try {
+                    trainerMessageService?.onWorkoutCompleted(user, doneCount, totalVolume, duration, implausible)
+                } catch (e: Exception) {
+                    logger.warn("Trainer feedback (auto close) failed for user {}: {}", userId, e.message)
+                }
             }
-        } catch (e: Exception) {
-            logger.warn("Program enrollment (auto close) failed for user {}: {}", userId, e.message)
+            try {
+                userProgramEnrollmentRepository.findFirstByUserAndStatusOrderByStartDateDesc(user, EnrollmentStatus.ACTIVE)?.let {
+                    it.totalCompletedWorkouts += 1
+                    it.lastActiveDate = now
+                    userProgramEnrollmentRepository.save(it)
+                }
+            } catch (e: Exception) {
+                logger.warn("Program enrollment (auto close) failed for user {}: {}", userId, e.message)
+            }
         }
         runCatching {
             appEventService?.recordServer(userId, "workout_auto_closed", mapOf("sets" to doneCount, "planned" to planned, "minutes" to duration,
                 "idle_min" to ChronoUnit.MINUTES.between(lastAt, now)))
         }
         reco3Linker?.afterSave(userId, session.id)
-        logger.info("[AutoClose] session {} user {} completed after idle: {} / {} sets, {} min, volume {}", session.id, userId, doneCount, planned, duration, totalVolume)
-        return true
+        logger.info("[AutoClose] session {} user {} completed: {} / {} sets, {} min, volume {}", session.id, userId, doneCount, planned, duration, totalVolume)
+    }
+
+    private fun afterCommit(block: () -> Unit) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) return block()
+        TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
+            override fun afterCommit() = block()
+        })
     }
 
     private fun isAutoClosed(session: WorkoutSession): Boolean =
@@ -832,9 +970,12 @@ class WorkoutSessionService(
     /** 서버가 무활동으로 닫은 세션에 앱이 이어서 기록하면(휴대폰을 오래 두었다 돌아옴) 다시 진행 중으로 — 앱에 오류를 보이지 않는다 */
     private fun reopenIfAutoClosed(session: WorkoutSession) {
         if (!isAutoClosed(session)) return
+        // 그 뒤에 새 운동을 시작했으면 다시 열지 않는다(진행 중이 둘이 되고 옛 운동이 24시간 정리에 ABANDONED 가 된다).
+        // 완료 상태 그대로 기록만 받는다.
+        if (workoutSessionRepository.findFirstByUserAndStatusOrderByStartTimeDesc(session.user, SessionStatus.IN_PROGRESS).isPresent) return
         session.status = SessionStatus.IN_PROGRESS
         session.endTime = null
-        session.closeReason = null
+        session.closeReason = CLOSE_REOPENED
         workoutSessionRepository.save(session)
         logger.info("[AutoClose] session {} reopened by app update", session.id)
     }
@@ -843,7 +984,7 @@ class WorkoutSessionService(
         val session = sharedSupport.findUserSession(userId, sessionId)
         reopenIfAutoClosed(session)
 
-        if (session.status != SessionStatus.IN_PROGRESS) {
+        if (session.status != SessionStatus.IN_PROGRESS && !isAutoClosed(session)) {
             throw IllegalStateException("Workout session is not in progress")
         }
 
@@ -931,7 +1072,7 @@ class WorkoutSessionService(
 
         // 진행 중인 세션만 업데이트 가능 — 서버가 무활동으로 닫은 세션에 앱이 이어서 기록하면 다시 연다
         reopenIfAutoClosed(session)
-        if (session.status != SessionStatus.IN_PROGRESS) {
+        if (session.status != SessionStatus.IN_PROGRESS && !isAutoClosed(session)) {
             throw IllegalStateException("Only sessions in progress can be updated")
         }
 
@@ -1201,6 +1342,7 @@ class WorkoutSessionService(
                     )
                 }
 
+            if (muscleRecovery.lastWorked?.isAfter(now) == true) return@forEach // 늦게 온 옛 운동이 최신 기록을 덮지 않는다
             muscleRecovery.lastWorked = now
             muscleRecovery.recoveryPercentage = 0  // 운동 직후는 0%
             muscleRecovery.soreness = 3  // 기본 근육통 레벨

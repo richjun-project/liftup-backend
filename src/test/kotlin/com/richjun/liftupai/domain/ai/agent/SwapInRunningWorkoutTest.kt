@@ -197,13 +197,12 @@ class SwapInRunningWorkoutTest : ApiTestSupport() {
         @Suppress("UNCHECKED_CAST")
         fun sessions() = tool(user, "get_recent_workouts").result["sessions"] as List<Map<String, Any?>>
         val lost = sessions().single()
-        assertEquals("left unfinished (sets are saved)", lost["status"])
+        assertEquals("finished", lost["status"], "세트를 한 운동은 새로 시작해도 완료로 남는다(12-23)")
         assertEquals(800, lost["total_volume_kg"])
         assertEquals(1, (lost["exercises"] as List<*>).size)
-        assertTrue(tool(user, "get_recent_workouts").result["note"].toString().contains("ARE saved"))
 
         val second = start(day); doSets(second, day, done = day.toSet())
-        assertEquals(listOf("running now", "left unfinished (sets are saved)"), sessions().map { it["status"] })
+        assertEquals(listOf("running now", "finished"), sessions().map { it["status"] })
         assertEquals(mapOf("sets_done" to 4), tool(user, "get_today_workout").result["workout_running_now"])
     }
 
