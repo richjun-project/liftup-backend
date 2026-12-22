@@ -110,6 +110,9 @@ class Reco3Review1215ApiTest : Reco3TestSupport() {
         val s = logSession(user, 0, Entry(bench(), 60.0, 8), status = SessionStatus.IN_PROGRESS, startUtc = AppTime.utcNow().minusMinutes(20))
         linker.link(user.id, s.id)
         assertEquals(s.id, prescriptionRepository.findById(first).orElseThrow().sessionId)
+        // 운동 중에는 연결된 줄을 그대로 답하고(16장), 끝난 뒤의 새 화면에는 다시 내주지 않는다.
+        s.status = SessionStatus.COMPLETED
+        sessionRepository.save(s)
         val again = exerciseIn(ok(dayApi(1)), bench().id).path("prescription_id").asLong()
         assertNotEquals(first, again, "이미 세션에 붙은 처방 줄을 다시 내주지 않는다")
     }
