@@ -211,9 +211,12 @@ internal object Progression {
             // 위쪽에 아직 유효한 천장(힘들었거나 못 채운 무게)이 있으면 그 무게를 넘지 않는다.
             // 가속은 아직 한 번도 확인되지 않은 무게에서만 한다: 이 근처에서 실제로 횟수를 못 채운 적이 있으면 맞는 무게는 멀지 않다.
             // "적당했다"·"힘들었다"가 이 근처에서 두 번 넘게 나왔어도 마찬가지다(한 번은 잘못 누른 것일 수 있어 두 번부터 믿는다).
-            val settled = missedNear(real, base) || confirmedNear(real, base)
+            // 아직 표로 계산한 무게의 75% 아래인데 목표를 다 채웠다(16장 B2): "적당"·"힘듦" 한 번이 천장이 되지 않게.
+            // 그 위 무게에서 실제로 못 든 기록이 있으면 천장은 그대로 둔다.
+            val under = prior > 0 && load < prior * 0.75 && base.hitTarget && r1 >= target
+            val settled = missedNear(real, base) || (!under && confirmedNear(real, base))
             val n = if (!easy) 0 else if (settled) 1 else easySignals(real, base)
-            val cap = ceiling(real, base)
+            val cap = ceiling(real, base)?.takeIf { c -> !under || real.takeLast(4).any { s -> misses(s).any { it <= c + 0.02 && it > base.load + 0.005 } } }
             val twice = n >= 2
             // 아직 표로 계산한 무게(prior)에 한참 못 미친다: 첫 처방은 안전 때문에 prior 보다 가볍게 냈을 뿐이니
             // "쉬웠다" 한 번이면 그 여유를 돌려준다(13장 7-1). 근처에서 못 채웠거나 확인된 무게가 있으면 해당 없음. prior 는 넘지 않는다.

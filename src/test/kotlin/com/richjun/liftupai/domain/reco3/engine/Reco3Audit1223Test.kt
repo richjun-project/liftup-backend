@@ -140,3 +140,33 @@ class Reco3Audit1223Test {
         }
     }
 }
+
+/** 운영 사례(개인정보 없는 합성 이력): 첫 처방은 실제로 든 무게를 넘지 않고, 너무 가볍지도 않다. */
+class Reco3Audit1223CalibrationTest {
+    private val advanced = ProfileSnapshot(sex = Sex.MALE, age = 30, weightKg = 57.0, heightCm = 172.0, level = Level.ADVANCED, goal = Goal.MUSCLE, locale = "ko")
+
+    private val history = Kit.history {
+        session("2026-12-13") {
+            ex("barbell-bench-press", 65.0, 6, rx = Kit.rx(20.0, 8, 8, 10, ReasonCode.COLD_START))
+            ex("barbell-bent-over-row-pronated-grip", 40.0, 8, rx = Kit.rx(20.0, 8, 8, 10, ReasonCode.COLD_START))
+            ex("ez-barbell-curl", 21.0, 13, rx = Kit.rx(10.0, 12, 10, 14, ReasonCode.COLD_START))
+        }
+        session("2026-12-15") { ex("barbell-bench-press", 65.0, 6, rx = Kit.rx(65.0, 8, 8, 10, ReasonCode.RETRY)) }
+    }
+
+    private fun first(slug: String) =
+        Reco3.exercise(Kit.input("2026-12-16", profile = advanced, history = history), Kit.id(slug)).also(Kit::assertFeasible).loadKg!!
+
+    @Test fun `shoulder press and incline bench reflect the proven bench`() {
+        assertTrue(first("dumbbell-seated-shoulder-press") in 8.4..12.0, "${first("dumbbell-seated-shoulder-press")}")
+        assertTrue(first("barbell-incline-bench-press") in (41.3 * 0.8)..41.3, "${first("barbell-incline-bench-press")}")
+    }
+
+    @Test fun `beginner machine cold start stays between the old 5kg and what was lifted`() {
+        val h = Kit.history { session("2026-12-01") { ex("barbell-bench-press", 30.0, 10) } }
+        for (slug in listOf("seated-row-machine", "lat-pull-down-wide-grip")) {
+            val load = Reco3.exercise(Kit.input("2026-12-05", profile = Kit.beginnerMale, history = h), Kit.id(slug)).loadKg!!
+            assertTrue(load in 10.0..20.0, "$slug $load")
+        }
+    }
+}

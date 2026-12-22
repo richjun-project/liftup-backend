@@ -163,7 +163,7 @@ class Reco3ColdStartTest {
         Kit.assertFeasible(proven)
         assertEquals(ReasonCode.COLD_START, proven.reason.code)
         assertEquals(4.0, blind.loadKg)
-        assertEquals(7.0, proven.loadKg) // 본인은 14kg × 10 을 했다 — 여전히 가볍게 시작하고 첫 세트로 확인한다
+        assertEquals(8.0, proven.loadKg) // 16장 B3. 본인은 14kg × 10 을 했다 — 여전히 가볍게 시작하고 첫 세트로 확인한다
         assertTrue(proven.askFirstSet)
         assertTrue(proven.adjust!!.easyKg!! > proven.loadKg!!)
     }
