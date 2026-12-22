@@ -14,6 +14,7 @@ import com.richjun.liftupai.domain.workout.entity.Achievement
 import com.richjun.liftupai.domain.workout.entity.AchievementType
 import com.richjun.liftupai.domain.workout.entity.EnrollmentStatus
 import com.richjun.liftupai.domain.workout.repository.*
+import com.richjun.liftupai.domain.workout.util.SetValueRules
 import com.richjun.liftupai.domain.workout.util.WorkoutAchievementCatalog
 import com.richjun.liftupai.domain.workout.util.WorkoutTargetResolver
 import com.richjun.liftupai.global.exception.ResourceNotFoundException
@@ -583,6 +584,7 @@ class WorkoutSessionService(
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun completeWorkout(userId: Long, sessionId: Long, request: CompleteWorkoutRequestV2): CompleteWorkoutResponseV2 {
         val session = sharedSupport.findUserSessionForUpdate(userId, sessionId)
+        request.exercises.forEach { e -> e.sets.forEach { SetValueRules.check(it.weight, it.reps) } }
         // 서버가 닫은 세션(AUTO_IDLE)에 앱이 늦게 '완료'를 보내면 오류 대신 앱의 기록으로 다시 완료한다
         val reclosingAutoIdle = isAutoClosed(session)
         // 프로그램 진행·트레이너 반응은 이미 센 세션
@@ -692,7 +694,7 @@ class WorkoutSessionService(
                 val secondsLimit = if (v3) reco3Linker?.secondsLimit(exercise.id) else null
                 completedExercise.sets.forEach setLoop@{ setDto ->
                     if (!setDto.completed && !v3) return@setLoop
-                    val safeWeight = if (secondsLimit != null) 0.0 else setDto.weight.coerceIn(0.0, 500.0)
+                    val safeWeight = if (secondsLimit != null) 0.0 else setDto.weight
                     val safeReps = setDto.reps.coerceIn(0, secondsLimit ?: 100)
 
                     val exerciseSet = ExerciseSet(
@@ -721,7 +723,8 @@ class WorkoutSessionService(
                         exercise = exercise
                     )
 
-                    if (!implausible && (previousRecord == null || safeWeight > previousRecord.weight)) {
+                    if (!implausible && !SetValueRules.suspicious(safeWeight, previousRecord?.weight) &&
+                        (previousRecord == null || safeWeight > previousRecord.weight)) {
                         val newRecord = com.richjun.liftupai.domain.workout.entity.PersonalRecord(
                             user = session.user,
                             exercise = exercise,
@@ -863,7 +866,8 @@ class WorkoutSessionService(
         return sorted.mapNotNull { (we, set) ->
             val weight = set.weight.coerceIn(0.0, 500.0)
             val previous = personalRecordRepository.findTopByUserAndExerciseOrderByWeightDesc(user = user, exercise = we.exercise)
-            if (weight <= 0 || (previous != null && weight <= previous.weight)) return@mapNotNull null
+            if (weight <= 0 || (previous != null && weight <= previous.weight) ||
+                SetValueRules.suspicious(weight, previous?.weight)) return@mapNotNull null
             val record = personalRecordRepository.save(com.richjun.liftupai.domain.workout.entity.PersonalRecord(
                 user = user, exercise = we.exercise, weight = weight, reps = set.reps.coerceIn(0, 100), date = set.completedAt ?: fallbackAt,
             ))
@@ -980,8 +984,11 @@ class WorkoutSessionService(
         logger.info("[AutoClose] session {} reopened by app update", session.id)
     }
 
+    // 세션 행 잠금 + READ COMMITTED: 앱이 같은 세트를 다시 보내도 행이 늘지 않게 차례로 처리한다
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     fun updateSet(userId: Long, sessionId: Long, request: UpdateSetRequest): UpdateSetResponse {
-        val session = sharedSupport.findUserSession(userId, sessionId)
+        val session = sharedSupport.findUserSessionForUpdate(userId, sessionId)
+        SetValueRules.check(request.weight, request.reps)
         reopenIfAutoClosed(session)
 
         if (session.status != SessionStatus.IN_PROGRESS && !isAutoClosed(session)) {
@@ -1002,20 +1009,27 @@ class WorkoutSessionService(
                 workoutExerciseRepository.save(it)
             }
 
-        val exerciseSet = ExerciseSet(
-            workoutExercise = workoutExercise,
-            setNumber = request.setNumber,
-            weight = request.weight,
-            reps = request.reps,
-            rpe = request.rpe,  // RPE 추가
-            completed = request.completed,
-            completedAt = if (request.completed) {
-                AppTime.parseClientDateTime(request.completedAt, sharedSupport.resolveTimeZone(userId))
-            } else null
-        )
+        // 운동 행·세트 번호마다 한 행 — 다시 보낸 요청은 그 행을 고친다
+        val same = exerciseSetRepository.findByWorkoutExerciseId(workoutExercise.id).filter { it.setNumber == request.setNumber }
+        val old = same.firstOrNull()
+        val completedAt = if (!request.completed) null
+            else old?.completedAt ?: AppTime.parseClientDateTime(request.completedAt, sharedSupport.resolveTimeZone(userId))
+        val exerciseSet = old?.copy(weight = request.weight, reps = request.reps, rpe = request.rpe ?: old.rpe,
+            completed = request.completed, completedAt = completedAt)
+            ?: ExerciseSet(
+                workoutExercise = workoutExercise,
+                setNumber = request.setNumber,
+                weight = request.weight,
+                reps = request.reps,
+                rpe = request.rpe,  // RPE 추가
+                completed = request.completed,
+                completedAt = completedAt
+            )
+        if (same.size > 1) exerciseSetRepository.deleteAll(same.drop(1))
 
-        workoutExercise.sets.add(exerciseSet)
         val savedSet = exerciseSetRepository.save(exerciseSet)
+        workoutExercise.sets.removeIf { it.setNumber == request.setNumber }
+        workoutExercise.sets.add(savedSet)
 
         // 개인 기록 확인
         val previousRecord = personalRecordRepository.findTopByUserAndExerciseOrderByWeightDesc(
@@ -1026,7 +1040,7 @@ class WorkoutSessionService(
         // 운동 중 세트 기록도 같은 판정 — 시작부터 지금까지 사람이 할 수 없는 속도로 세트가 쌓이면 PR 을 만들지 않는다
         val setsSoFar = workoutExercises.sumOf { we -> we.sets.count { it.completed } } + if (workoutExercises.none { it === workoutExercise }) workoutExercise.sets.count { it.completed } else 0
         val tooFast = com.richjun.liftupai.domain.workout.util.SessionQuality.implausible(session.startTime, AppTime.utcNow(), setsSoFar)
-        val isPersonalRecord = request.completed && !tooFast && (previousRecord == null || request.weight > previousRecord.weight)
+        val isPersonalRecord = request.completed && !tooFast && !SetValueRules.suspicious(request.weight, previousRecord?.weight) && (previousRecord == null || request.weight > previousRecord.weight)
 
         if (isPersonalRecord) {
             val newRecord = com.richjun.liftupai.domain.workout.entity.PersonalRecord(
@@ -1075,6 +1089,8 @@ class WorkoutSessionService(
         if (session.status != SessionStatus.IN_PROGRESS && !isAutoClosed(session)) {
             throw IllegalStateException("Only sessions in progress can be updated")
         }
+
+        request.exercises.forEach { e -> e.sets.forEach { SetValueRules.check(it.weight, it.reps) } }
 
         var totalSets = 0
         var completedSets = 0

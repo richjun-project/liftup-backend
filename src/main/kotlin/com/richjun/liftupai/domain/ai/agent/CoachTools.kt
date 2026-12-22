@@ -763,6 +763,8 @@ class AddExerciseTool(
     private val reco3Switch: com.richjun.liftupai.domain.reco3.facade.Reco3Switch? = null,
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private val reco3Facade: com.richjun.liftupai.domain.reco3.facade.Reco3Facade? = null,
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private val userProfileRepository: com.richjun.liftupai.domain.user.repository.UserProfileRepository? = null,
 ) : CoachTool {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -775,8 +777,8 @@ class AddExerciseTool(
             "Get exercise_id from search_exercises. The server refuses exercises that clash with their injuries, equipment or level.",
         "parameters" to obj(mapOf(
             "exercise_id" to prop("INTEGER", "exercise_id to add"),
-            "sets" to prop("INTEGER", "Only if the user or you already named a number of sets (1-6)."),
-            "reps" to prop("INTEGER", "Only if the user or you already named reps per set (1-60). For left-right exercises pass the number you told the user."),
+            "sets" to prop("INTEGER", "Only if the user or you already named a number of sets (1-5)."),
+            "reps" to prop("INTEGER", "Only if the user or you already named reps per set (1-30). For left-right exercises pass the number you told the user."),
             "also_in_plan" to prop("BOOLEAN", "true only when a workout is running AND the user wants it in their plan from now on."),
         ), listOf("exercise_id")),
     )
@@ -787,7 +789,11 @@ class AddExerciseTool(
             ?: return mapOf("ok" to false, "error" to "unknown_exercise", "detail" to "no such exercise_id; use one from search_exercises")
         val label = localization.displayName(exercise, ctx.locale, localization.translationMap(listOf(exercise), ctx.locale))
         val sets = args.optionalInt("sets", 1..MAX_SETS)
-        val reps = args.optionalInt("reps", 1..MAX_REPS)
+        // 미성년·60세 이상의 복합 종목은 8회 아래로 넣지 않는다(엔진과 같은 규칙)
+        val age = userProfileRepository?.findByUser_Id(ctx.user.id)?.orElse(null)?.age
+        val minReps = if (com.richjun.liftupai.domain.reco3.engine.Rules.isCautiousAge(age) && com.richjun.liftupai.domain.workout.service.new.RecoRules.isCompound(exercise))
+            com.richjun.liftupai.domain.reco3.engine.Progression.COMPOUND_MIN_REPS else 1
+        val reps = args.optionalInt("reps", 1..MAX_REPS)?.coerceAtLeast(minReps)
         userPlanService.additionRefusal(ctx.user.id, exercise)?.let { return mapOf("ok" to false, "error" to "refused", "exercise" to label, "detail" to it) }
 
         val running = workoutSessionService.runningSession(ctx.user.id)
@@ -814,16 +820,28 @@ class AddExerciseTool(
         val timed = rx?.targetSeconds != null
         val n = sets ?: rx?.sets ?: 3
         val r = (if (timed) null else reps) ?: rx?.targetSeconds ?: rx?.targetReps ?: 10
-        workoutSessionService.addCoachExercise(session, exercise, n, r, rx?.loadKg ?: 0.0)
+        val load = loadFor(rx, r)
+        workoutSessionService.addCoachExercise(session, exercise, n, r, load ?: 0.0)
         val inPlan = alsoInPlan && userPlanService.getActivePlan(ctx.user.id)
             ?.let { userPlanService.addExerciseToPlanDay(ctx.user.id, session.planDayNumber ?: it.currentDay, exercise, sets, reps.takeIf { !timed }) } == true
         return buildMap {
             put("ok", true); put("changed", true); put("plan_changed", inPlan)
             put("exercise", label); put("added_to", if (inPlan) "running workout and plan" else "running workout")
             put("sets", n); put(if (timed) "seconds" else "reps", r)
-            rx?.loadKg?.let { put("suggested_kg", kg(it)) }
+            load?.let { put("suggested_kg", kg(it)) }
             put("note", "It shows at the end of the list when they go back to the workout screen. If they change their mind they remove it there; undo_last_coach_change does not cover this.")
         }
+    }
+
+    /**
+     * 엔진 무게는 [rx] 의 목표 횟수용이다. 더 많은 횟수를 넣으면 그만큼 낮춘다(Epley 로 환산해 아래 칸). 적은 횟수는 그대로(가벼운 쪽).
+     * 보조 머신은 무게가 클수록 쉬워 그대로 둔다.
+     */
+    private fun loadFor(rx: com.richjun.liftupai.domain.reco3.engine.ExerciseRx?, reps: Int): Double? {
+        val base = rx?.loadKg ?: return null
+        if (rx.targetSeconds != null || reps <= rx.targetReps || rx.loadUnit == com.richjun.liftupai.domain.reco3.engine.LoadUnit.ASSIST) return base
+        val wanted = base * (30 + rx.targetReps) / (30 + reps)
+        return rx.loadSteps.lastOrNull { it <= wanted + 0.001 } ?: (kotlin.math.floor(wanted * 2) / 2)
     }
 
     private fun addToPlanToday(
@@ -854,8 +872,8 @@ class AddExerciseTool(
     }
 
     companion object {
-        const val MAX_SETS = 6
-        const val MAX_REPS = 60
+        const val MAX_SETS = 5
+        const val MAX_REPS = 30
     }
 }
 
@@ -1378,6 +1396,8 @@ class LogWorkoutTool(
     private val workoutSessionService: com.richjun.liftupai.domain.workout.service.WorkoutSessionService,
     private val workoutSessionRepository: WorkoutSessionRepository,
     private val exerciseRepository: ExerciseRepository,
+    private val userProfileRepository: com.richjun.liftupai.domain.user.repository.UserProfileRepository,
+    private val reco3Catalog: com.richjun.liftupai.domain.reco3.facade.Reco3Catalog,
 ) : CoachTool {
     override val name = "log_completed_workout"
     override val mutating = true
@@ -1389,7 +1409,7 @@ class LogWorkoutTool(
             "exercises" to mapOf("type" to "ARRAY", "description" to "Exercises done, in order.", "items" to obj(mapOf(
                 "exercise_id" to prop("INTEGER", "exercise_id"),
                 "sets" to mapOf("type" to "ARRAY", "description" to "Each set done.", "items" to obj(mapOf(
-                    "weight_kg" to prop("NUMBER", "0 for bodyweight"),
+                    "weight_kg" to prop("NUMBER", "0 for bodyweight. Assisted machine: the assistance weight (required, 0 = no assistance); ask if they did not say."),
                     "reps" to prop("INTEGER", "reps"),
                 ), listOf("reps"))),
             ), listOf("exercise_id", "sets"))),
@@ -1411,22 +1431,57 @@ class LogWorkoutTool(
                 com.richjun.liftupai.domain.workout.dto.ExerciseSetV2(weight = w, reps = reps)
             })
         }
-        val known = exerciseRepository.findAllById(done.map { it.exerciseId }).map { it.id }.toSet()
+        val found = exerciseRepository.findAllById(done.map { it.exerciseId })
+        val known = found.map { it.id }.toSet()
         val unknown = done.map { it.exerciseId }.filter { it !in known }
         if (unknown.isNotEmpty()) throw ToolArgumentException("unknown exercise_id ${unknown.joinToString()} — use search_exercises")
+        assistRefusal(ctx, items, found.filter { isAssisted(it.slug) }.map { it.id }.toSet())?.let { return it }
         if (workoutSessionRepository.findFirstByUserAndStatusOrderByStartTimeDesc(ctx.user, SessionStatus.IN_PROGRESS).isPresent) {
             return mapOf("ok" to false, "error" to "workout_open", "detail" to "They have a workout open in the app. Ask them to finish or close it there first.")
         }
         val started = workoutSessionService.startNewWorkout(ctx.user.id, com.richjun.liftupai.domain.workout.dto.StartWorkoutRequestV2(workoutType = "empty"))
         // 이미 끝난 운동이다 — 시작 시각을 말한 시간만큼 앞으로. 시작·완료가 같은 순간이면 '사람이 할 수 없는 속도'로 표시됐다
+        // 세트 시각도 그 시간에 고르게 편다 — 모두 같은 순간이면 추천 엔진이 '연타'로 보고 근거에서 뺀다(10초 안에 3세트)
+        val setCount = done.sumOf { it.sets.size }
+        val seconds = maxOf(minutes * 60L, setCount * SECONDS_PER_LOGGED_SET)
+        val now = com.richjun.liftupai.global.time.AppTime.utcNow()
+        val start = now.minusSeconds(seconds)
         workoutSessionRepository.findById(started.sessionId).ifPresent {
-            it.startTime = com.richjun.liftupai.global.time.AppTime.utcNow().minusMinutes(minutes.toLong())
+            it.startTime = start
             workoutSessionRepository.save(it)
         }
+        var n = 0
+        val timed = done.map { e ->
+            e.copy(sets = e.sets.map { it.copy(completedAt = com.richjun.liftupai.global.time.AppTime.formatUtcRequired(start.plusSeconds(seconds * ++n / setCount))) })
+        }
         val result = workoutSessionService.completeWorkout(ctx.user.id, started.sessionId,
-            com.richjun.liftupai.domain.workout.dto.CompleteWorkoutRequestV2(exercises = done, duration = minutes, notes = "logged by AI PT chat"))
+            com.richjun.liftupai.domain.workout.dto.CompleteWorkoutRequestV2(exercises = timed, duration = minutes, notes = "logged by AI PT chat"))
         return mapOf("ok" to true, "changed" to true, "session_id" to started.sessionId,
             "total_sets" to result.summary.totalSets, "total_volume_kg" to result.summary.totalVolume.roundToInt(), "exercises" to result.summary.exerciseCount)
+    }
+
+    private fun isAssisted(slug: String): Boolean =
+        reco3Catalog.catalog.explicit(slug)?.let { it.loadUnit == com.richjun.liftupai.domain.reco3.engine.LoadUnit.ASSIST }
+            ?: (slug.contains("assisted") && listOf("pull-up", "chin", "dip").any { it in slug })
+
+    /** 보조 머신의 무게는 '보조량'이다 — 안 말했으면 0(=무보조)으로 저장하지 않는다. 0 ≤ 보조량 < 체중 */
+    private fun assistRefusal(ctx: CoachToolContext, items: JsonNode, assisted: Set<Long>): Map<String, Any?>? {
+        if (assisted.isEmpty()) return null
+        val bodyWeight = userProfileRepository.findByUser_Id(ctx.user.id).orElse(null)?.bodyInfo?.weight
+        items.filter { it.firstPositiveLong("exercise_id") in assisted }.forEach { e ->
+            e.get("sets").forEach { s ->
+                val w = s.get("weight_kg")?.takeIf { !it.isNull }?.asDouble()
+                    ?: return mapOf("ok" to false, "error" to "assist_weight_needed",
+                        "detail" to "Ask how much assistance weight they set on the assisted machine (0 if none), then log it. Nothing was saved.")
+                if (bodyWeight != null && bodyWeight > 0 && w >= bodyWeight) return mapOf("ok" to false, "error" to "assist_weight_invalid",
+                    "detail" to "Assistance must be less than their body weight ($bodyWeight kg). Ask again. Nothing was saved.")
+            }
+        }
+        return null
+    }
+
+    private companion object {
+        const val SECONDS_PER_LOGGED_SET = 20L
     }
 }
 

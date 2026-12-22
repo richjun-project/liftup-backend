@@ -91,6 +91,14 @@ class GlobalExceptionHandler {
             .body(ApiResponse.error("VALID001", ErrorLocalization.message("error.bad_request", locale)))
     }
 
+    @ExceptionHandler(InvalidSetValueException::class)
+    fun handleInvalidSetValue(ex: InvalidSetValueException, request: HttpServletRequest): ResponseEntity<ApiResponse<Nothing>> {
+        val locale = resolveLocale(request)
+        log.warn("InvalidSetValue at {} {}", request.method, request.requestURI)
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            .body(ApiResponse.error("VALID001", ErrorLocalization.message("error.invalid_set_value", locale)))
+    }
+
     @ExceptionHandler(MealAnalysisFailedException::class)
     fun handleMealAnalysisFailed(ex: MealAnalysisFailedException, request: HttpServletRequest): ResponseEntity<ApiResponse<Nothing>> {
         val locale = resolveLocale(request)

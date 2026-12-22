@@ -5,6 +5,7 @@ import com.richjun.liftupai.domain.auth.repository.UserRepository
 import com.richjun.liftupai.domain.user.entity.ExperienceLevel
 import com.richjun.liftupai.domain.user.repository.UserProfileRepository
 import com.richjun.liftupai.domain.user.repository.UserSettingsRepository
+import com.richjun.liftupai.domain.workout.util.SetValueRules
 import com.richjun.liftupai.domain.workout.dto.*
 import com.richjun.liftupai.domain.workout.entity.*
 import com.richjun.liftupai.domain.workout.repository.*
@@ -86,6 +87,7 @@ class WorkoutService(
     @Deprecated("Use WorkoutSessionService.completeWorkout() instead")
     fun endWorkout(userId: Long, sessionId: Long, request: EndWorkoutRequest): WorkoutSummaryResponse {
         val session = findUserSession(userId, sessionId)
+        request.exercises.forEach { e -> e.sets.forEach { SetValueRules.check(it.weight, it.reps) } }
 
         session.endTime = AppTime.utcNow()
         session.duration = request.duration
@@ -132,7 +134,8 @@ class WorkoutService(
                     exercise = exercise
                 )
 
-                if (previousRecord == null || setDto.weight > previousRecord.weight) {
+                if (!SetValueRules.suspicious(setDto.weight, previousRecord?.weight) &&
+                    (previousRecord == null || setDto.weight > previousRecord.weight)) {
                     val newRecord = com.richjun.liftupai.domain.workout.entity.PersonalRecord(
                         user = session.user,
                         exercise = exercise,
@@ -374,45 +377,53 @@ class WorkoutService(
         request.duration?.let { session.duration = it }
         request.notes?.let { session.notes = it }
 
+        // 구버전 앱의 수정(PUT): 있던 행을 고친다 — 지우고 다시 만들면 완료 표시·피드백·처방 연결이 사라졌다.
         request.exercises?.let { exercises ->
-            // 기존 운동 세트 삭제
-            val existingExercises = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(session.id)
-            existingExercises.forEach { workoutExercise ->
-                exerciseSetRepository.deleteAll(workoutExercise.sets)
-                workoutExerciseRepository.delete(workoutExercise)
-            }
+            exercises.forEach { e -> e.sets.forEach { SetValueRules.check(it.weight, it.reps) } }
+            val remaining = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(session.id)
+                .groupBy { it.exercise.id }.mapValues { ArrayDeque(it.value) }
+            // 요청에 완료 표시가 없다 — 끝난 운동에 새로 더한 세트는 한 세트다
+            val addedCompleted = session.status == SessionStatus.COMPLETED
 
-            // 새로운 운동 세트 추가
             var totalVolume = 0.0
             exercises.forEachIndexed { exerciseIndex, completedExercise ->
                 val exercise = exerciseRepository.findById(completedExercise.exerciseId)
                     .orElseThrow { ResourceNotFoundException("Exercise not found: ${completedExercise.exerciseId}") }
 
-                val workoutExercise = WorkoutExercise(
-                    session = session,
-                    exercise = exercise,
-                    orderInSession = exerciseIndex
-                )
-                workoutExerciseRepository.save(workoutExercise)
+                val workoutExercise = remaining[completedExercise.exerciseId]?.removeFirstOrNull()
+                    ?.also { it.orderInSession = exerciseIndex }
+                    ?: workoutExerciseRepository.save(WorkoutExercise(session = session, exercise = exercise, orderInSession = exerciseIndex))
 
-                var exerciseVolume = 0.0
-                completedExercise.sets.forEachIndexed { index, setDto ->
-                    val exerciseSet = ExerciseSet(
-                        workoutExercise = workoutExercise,
-                        setNumber = index + 1,
-                        weight = setDto.weight,
-                        reps = setDto.reps,
-                        rpe = setDto.rpe,
-                        restTime = setDto.restTime
+                val existing = exerciseSetRepository.findByWorkoutExerciseId(workoutExercise.id).sortedBy { it.setNumber }
+                val saved = completedExercise.sets.mapIndexed { index, setDto ->
+                    val old = existing.getOrNull(index)
+                    exerciseSetRepository.save(
+                        old?.copy(weight = setDto.weight, reps = setDto.reps, rpe = setDto.rpe ?: old.rpe, restTime = setDto.restTime ?: old.restTime)
+                            ?: ExerciseSet(
+                                workoutExercise = workoutExercise,
+                                setNumber = (existing.lastOrNull()?.setNumber ?: 0) + index - existing.size + 1,
+                                weight = setDto.weight,
+                                reps = setDto.reps,
+                                rpe = setDto.rpe,
+                                restTime = setDto.restTime,
+                                completed = addedCompleted,
+                                completedAt = if (addedCompleted) session.endTime else null,
+                            )
                     )
-                    exerciseVolume += setDto.weight * setDto.reps
-                    workoutExercise.sets.add(exerciseSet)
-                    exerciseSetRepository.save(exerciseSet)
                 }
+                val dropped = existing.drop(completedExercise.sets.size)
+                if (dropped.isNotEmpty()) exerciseSetRepository.deleteAll(dropped)
+                workoutExercise.sets.clear()
+                workoutExercise.sets.addAll(saved)
 
+                val exerciseVolume = workoutExercise.recordedSets().sumOf { it.weight * it.reps }
                 workoutExercise.totalVolume = exerciseVolume
                 totalVolume += exerciseVolume
             }
+
+            val removed = remaining.values.flatten()
+            removed.forEach { exerciseSetRepository.deleteAll(exerciseSetRepository.findByWorkoutExerciseId(it.id)) }
+            workoutExerciseRepository.deleteAll(removed)
 
             session.totalVolume = totalVolume
         }
@@ -451,6 +462,7 @@ class WorkoutService(
                 workoutExerciseRepository.save(it)
             }
 
+        request.sets.forEach { SetValueRules.check(it.weight, it.reps) }
         var totalVolume = workoutExercise.totalVolume ?: 0.0
         var isPersonalRecord = false
 
@@ -470,7 +482,8 @@ class WorkoutService(
 
             // 개인 기록 확인
             val previousRecord = personalRecordRepository.findTopByUserAndExerciseOrderByWeightDesc(user, exercise)
-            if (previousRecord == null || setDto.weight > previousRecord.weight) {
+            if (!SetValueRules.suspicious(setDto.weight, previousRecord?.weight) &&
+                (previousRecord == null || setDto.weight > previousRecord.weight)) {
                 isPersonalRecord = true
                 val newRecord = com.richjun.liftupai.domain.workout.entity.PersonalRecord(
                     user = user,
