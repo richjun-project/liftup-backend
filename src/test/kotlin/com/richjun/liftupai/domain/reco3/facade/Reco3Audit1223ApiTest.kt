@@ -84,4 +84,16 @@ class Reco3Audit1223ApiTest : Reco3TestSupport() {
         startSession(user, squat(), minutesAgo = 5)
         assertEquals(before, facade.exercise(user.id, bench().id)!!.rx.loadKg!!)
     }
+
+    @Test
+    fun `a completed session dated in the future does not cancel the day the user picked`() {
+        val user = athlete("a1223-future")
+        switch.override("v3")
+        val plan = upperLowerPlan(user)
+        logSession(user, 0, Entry(bench(), 60.0, 8), startUtc = AppTime.utcNow().plusDays(3))
+        plan.currentDay = 2
+        plan.currentDaySetAt = AppTime.utcNow()
+        planRepository.save(plan)
+        assertEquals(2, facade.effectiveDay(facade.load(user.id, "ko", emptyList())))
+    }
 }

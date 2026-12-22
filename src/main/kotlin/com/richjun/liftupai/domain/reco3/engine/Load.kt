@@ -102,10 +102,10 @@ object Load {
      * 쉰 뒤 낮춘 무게를 칸에 맞춘다(DESIGN 4.4). 원래 무게(base)보다 가벼운 칸 중에서 고른다.
      * - 목표(target) ± 원래 무게의 5% 안에 칸이 있으면 그중 목표에 가장 가까운 칸(같으면 가벼운 쪽).
      * - 없으면 목표에 가장 가까운 칸. 칸이 커서 그 칸이 원래 무게보다도 목표에서 멀면(머신 20kg → 15kg) 원래 무게를 지킨다.
-     * 평소 무게보다 올라가지 않고, 큰 칸 때문에 한 번에 25% 넘게 내리지 않는다(4.6).
+     * 평소 무게보다 올라가지 않고, 큰 칸 때문에 한 번에 [maxDrop](기본 25%, 4.6) 넘게 내리지 않는다. 1년 넘는 공백은 감량표 비율까지.
      */
-    fun snapReturn(ladder: Ladder, target: Double, base: Double): Double {
-        val below = ladder.steps.filter { it < base - 0.005 && it >= base * (1 - Progression.MAX_DROP) - EPS }
+    fun snapReturn(ladder: Ladder, target: Double, base: Double, maxDrop: Double = Progression.MAX_DROP): Double {
+        val below = ladder.steps.filter { it < base - 0.005 && it >= base * (1 - maxDrop) - EPS }
         val near = compareBy<Double>({ abs(ln(it / target)) }, { it })
         below.filter { abs(it - target) <= 0.05 * base + EPS }.minWithOrNull(near)?.let { return it }
         val best = below.minWithOrNull(near) ?: return base

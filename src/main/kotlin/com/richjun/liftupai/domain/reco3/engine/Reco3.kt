@@ -237,7 +237,8 @@ internal class Prescriber(private val input: EngineInput) {
                 if (step.userSet) params["userSet"] = "true"
             } else {
                 // 쉬고 돌아옴(또는 이 종목만 오랜만). 지난번에 증명된 무게에서 달력 기준으로 조금만 낮춘다.
-                load = if (pct > 0) Load.snapReturn(ladder, l0 * (1 - pct), l0) else l0
+                // 1년 넘게 쉬었으면 한 번에 25% 한도를 넘어 감량표(−30·−35%)대로 내린다 — 이유 문장의 비율과 실제 무게가 같아야 한다.
+                load = if (pct > 0) Load.snapReturn(ladder, l0 * (1 - pct), l0, max(Progression.MAX_DROP, pct)) else l0
                 // 224일 넘게 쉰 초보는 표 기본값 아래로 내리지 않는다(DESIGN 4.4 표). 원래 무게보다 무겁게는 하지 않는다.
                 if (pct >= Break.LONGEST_PCT && profile.level == Level.BEGINNER) {
                     ladder.snap(prior)?.takeIf { it > load + 0.005 && it <= l0 + 0.005 }?.let { load = it }
@@ -278,12 +279,21 @@ internal class Prescriber(private val input: EngineInput) {
         }
 
         // 마지막 기록 뒤에 해 봤지만 하나도 못 들었으면(복귀 첫날 0회·"힘들었어요") 그때 처방보다 올리지 않는다.
+        // 범위 시작 횟수에도 못 미쳤으면(0회 등) 그 무게도 무겁다 — '힘들었어요'처럼 한 칸 내린다(25% 한도, 아래 칸이 없으면 그 무게).
         if (last != null) ev.failedAttempt(id, last.date)?.let { failed ->
-            val issued = space.toEff(failed.rx!!.loadKg!!)
-            if (issued > 0 && load > issued + 0.005) {
-                load = onLadder(ladder, issued)
-                target = failed.rx.targetReps.coerceIn(minReps, Progression.MAX_TARGET)
-                code = ReasonCode.HARD_HOLD
+            val failedRx = failed.rx!!
+            val issued = space.toEff(failedRx.loadKg!!)
+            if (issued <= 0) return@let
+            val onRung = onLadder(ladder, issued)
+            val best = input.history.filter { it.sessionId == failed.sessionId && it.exerciseId == id }.maxOfOrNull { it.reps } ?: 0
+            val cap = if (best < failedRx.repLo) Progression.lowerWithin(ladder, onRung, onRung * 0.90) ?: onRung else onRung
+            if (load > cap + 0.005) {
+                load = cap
+                target = failedRx.targetReps.coerceIn(minReps, Progression.MAX_TARGET)
+                code = if (cap < onRung - 0.005) ReasonCode.TOO_HEAVY_DOWN else ReasonCode.HARD_HOLD
+                // 앞 단계의 변형(between·coarse 등)이 이 문장에 붙지 않게
+                params.remove("variant")
+                params["load"] = kg(load)
                 baseLoad = base?.let { Progression.effectiveBase(it) }?.takeIf { it > load + 0.005 }
                 finding = false
             }
@@ -330,7 +340,7 @@ internal class Prescriber(private val input: EngineInput) {
                 ?.takeIf { it <= load * FIRST_SET_MAX_RATIO + EPS }
         }?.let { if (gentle) Progression.capGentle(ladder, load, it) else it }
             // 큰 칸 하나가 두 배(1 → 2kg)인데 표로도 설명이 안 되면 첫 세트에서 올리지 않는다(횟수로 간다).
-            ?.takeIf { p.ladder !in SMALL_STEP_LADDERS || it <= load * FIRST_SET_MAX_RATIO + EPS || it <= prior * 1.10 + EPS }
+            ?.takeIf { p.ladder !in SMALL_STEP_LADDERS || load > SMALL_LOAD_KG || it <= load * FIRST_SET_MAX_RATIO + EPS || it <= prior * 1.10 + EPS }
         // "힘들었어요"는 10% 아래 칸, 한 번에 25% 한도(13장 5-2). 아래 칸이 25% 넘게 가벼우면(5kg 핀의 10 → 5kg) null — 무게는 지킨다.
         // (최소 한 칸으로 바꿔 보았으나 4,200명 시뮬레이터에서 3회차 수렴 G2 가 71.1% → 69.8% 로 떨어져 되돌렸다, 12-16.)
         val hard = Progression.lowerWithin(ladder, load, load * 0.90)
@@ -503,15 +513,13 @@ internal class Prescriber(private val input: EngineInput) {
         /** 이 기간 안에 이미 낸 감량 처방보다 더 낮추지 않는다(쉰 것으로 치지 않는 13일과 같다). */
         const val REISSUE_DAYS = 14L
         const val BELOW_LADDER_RATIO = 0.85
-        /** 첫 처방은 이미 계산값보다 36% 가볍게 낸 값이라, 가장 가벼운 칸이 무겁다는 판정은 조금 더 너그럽게 한다(계산값의 약 51% 미만). */
         /** 근력을 증명한 사람의 복합 계열 첫 처방 할인(16장 B3). */
-    private const val COMPOUND_PROVEN_DISCOUNT = 0.10
-
-    /** 고립 운동은 '쉬워요' 증량 상한을 표 무게의 25% 위까지 둔다(16장 B2). */
-    private const val ISOLATION_CATCHUP = 1.25
-
-    /** 계열과 상관없이 그 종목 자체의 공백으로 감량하는 기준(일) */
+        private const val COMPOUND_PROVEN_DISCOUNT = 0.10
+        /** 고립 운동은 '쉬워요' 증량 상한을 표 무게의 25% 위까지 둔다(16장 B2). */
+        private const val ISOLATION_CATCHUP = 1.25
+        /** 계열과 상관없이 그 종목 자체의 공백으로 감량하는 기준(일) */
         const val OWN_GAP_DAYS = 168L
+        /** 첫 처방은 이미 계산값보다 36% 가볍게 낸 값이라, 가장 가벼운 칸이 무겁다는 판정은 조금 더 너그럽게 한다(계산값의 약 51% 미만). */
         const val COLD_BELOW_LADDER_RATIO = 0.80
         /** 근거 없는 첫 처방을 계산값에서 더 낮추는 비율(13장 5-2). */
         const val BLIND_DISCOUNT = 0.36
@@ -528,6 +536,8 @@ internal class Prescriber(private val input: EngineInput) {
         const val FIRST_SET_MAX_RATIO = 1.5
         /** 손에 드는 무게: 한 칸이 두 배일 수 있어(1 → 2kg) 첫 세트 칩을 제한한다. */
         private val SMALL_STEP_LADDERS = setOf(LadderKind.DUMBBELL, LadderKind.KETTLEBELL)
+        /** 한 칸이 1.5배를 넘는 것은 이 무게 이하다(1 → 2kg). */
+        private const val SMALL_LOAD_KG = 2.0
         private val EXPLAINED_DROPS = setOf(ReasonCode.RETURN_AFTER_BREAK, ReasonCode.TOO_HEAVY_DOWN, ReasonCode.STALL_RESET, ReasonCode.USER_SET)
     }
 }

@@ -102,7 +102,24 @@ class Reco3Audit1223SafetyTest {
             }
             val r = on(h)
             assertTrue(r.loadKg!! <= 90.0, "$failed -> ${r.loadKg} ${r.reason.code}")
+            // 범위 시작(8회)에도 못 미친 0회는 그 무게도 무거웠다 — 한 칸 내린다. 8회를 적고 '힘들었어요'만 누른 것은 그 무게에 머문다.
+            if (failed.second == 0) {
+                assertTrue(r.loadKg!! < 90.0 - 0.005, "$failed -> ${r.loadKg}")
+                assertTrue(r.loadKg!! >= 90.0 * 0.75 - 0.005, "$failed -> ${r.loadKg}")
+                assertEquals(ReasonCode.TOO_HEAVY_DOWN, r.reason.code, "$failed")
+                assertTrue(r.reason.text.contains(r.loadKg!!.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() }), r.reason.text)
+            } else {
+                assertEquals(90.0, r.loadKg!!, 0.005, "$failed")
+            }
         }
+    }
+
+    @Test fun `A17 two and three year breaks lower more than one year`() {
+        fun after(date: String) = on(Kit.history { session(date) { ex(bench, 100.0, 8, rx = Kit.rx(100.0, 8, 8, 10), effort = Effort.OK) } }).loadKg!!
+        val oneYear = after("2025-12-01")   // 약 380일
+        val twoYears = after("2024-12-01")  // 약 745일
+        assertTrue(oneYear <= 70.0 + 0.005, "1년: $oneYear")
+        assertTrue(twoYears <= 65.0 + 0.005 && twoYears < oneYear + 0.005, "2년: $twoYears")
     }
 
     @Test fun `A13 a lighter second block of the same exercise does not replace the working weight`() {
