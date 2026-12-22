@@ -15,6 +15,7 @@ class Reco3Audit1223ApiTest : Reco3TestSupport() {
     @Autowired private lateinit var linker: Reco3LinkWriter
     @Autowired private lateinit var facade: Reco3Facade
     @Autowired private lateinit var aiAnalysisService: AIAnalysisService
+    @Autowired private lateinit var jdbc: org.springframework.jdbc.core.JdbcTemplate
 
     @Test
     fun `a refetch during a running session answers the linked prescription`() {
@@ -24,6 +25,9 @@ class Reco3Audit1223ApiTest : Reco3TestSupport() {
         benchHistory(user, 4)
         val first = exerciseIn(ok(dayApi(1)), bench().id)
         val s = logSession(user, 0, Entry(bench(), 90.0, 8), status = SessionStatus.IN_PROGRESS, startUtc = AppTime.utcNow().minusMinutes(20))
+        // 세트를 하기 전에 받은 처방이어야 연결된다(#12) — 발행 시각을 세션 시작 앞으로
+        jdbc.update("update reco_prescriptions set issued_at = ? where id = ?",
+            java.sql.Timestamp.valueOf(s.startTime.minusMinutes(1)), first.path("prescription_id").asLong())
         linker.link(user.id, s.id)
         // 그 사이 다른 기록이 생겨 새 계산값이 달라져도
         logSession(user, 1, Entry(bench(), 80.0, 8), startUtc = AppTime.utcNow().minusDays(1))
