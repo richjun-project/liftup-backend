@@ -226,17 +226,19 @@ class AIAnalysisService(
 
         // 직전 대화를 함께 넘긴다. 이 경로가 실제 앱이 쓰는 채팅 엔드포인트이므로
         // 여기에 히스토리가 없으면 AI가 자기 직전 답변조차 못 봐서 후속 질문에 되묻는다.
-        val history = try {
+        // 대화 시각도 같이 — 프롬프트가 '지금'과 지난 대화 사이를 안다(2026-12-22 524: 전날 저녁 프로틴 대화를 이튿날 아침의 말로 읽음)
+        val historyRows = try {
             chatMessageRepository
                 .findByUserOrderByTimestampDesc(user, org.springframework.data.domain.PageRequest.of(0, 10))
                 .content
                 .filter { it.messageType != MessageType.SYSTEM }
                 .reversed()
-                .map { (it.userMessage ?: "") to (it.aiResponse ?: "") }
         } catch (e: Exception) {
             println("[AIAnalysisService] failed to load chat history for user $userId: ${e.message}")
             emptyList()
         }
+        val history = historyRows.map { (it.userMessage ?: "") to (it.aiResponse ?: "") }
+        val historyAtUtc = historyRows.map { it.timestamp }
 
         // 트레이너가 오늘 플랜·최근 운동을 알고 말하게 한다(실패해도 채팅은 계속).
         val trainer = try {
@@ -251,11 +253,11 @@ class AIAnalysisService(
         var tools: List<com.richjun.liftupai.domain.ai.agent.CoachAgentService.ToolUse> = emptyList()
         val reply = try {
             if (coachAgentService.enabledFor(user.id)) {
-                val agent = coachAgentService.reply(user, enhancedMessage, history, trainer?.block, request.images.orEmpty())
+                val agent = coachAgentService.reply(user, enhancedMessage, history, trainer?.block, request.images.orEmpty(), historyAtUtc)
                 tools = agent.tools
                 GeminiAIService.ChatReply(agent.text, agent.actions)
             } else {
-                geminiAIService.generateReply(enhancedMessage, user, history, trainer?.block, request.images.orEmpty())
+                geminiAIService.generateReply(enhancedMessage, user, history, trainer?.block, request.images.orEmpty(), historyAtUtc)
             }
         } catch (e: Exception) {
             // 에러 발생 시 실패 메시지 저장

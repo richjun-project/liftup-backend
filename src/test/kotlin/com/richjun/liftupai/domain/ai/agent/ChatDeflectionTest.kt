@@ -103,7 +103,7 @@ class ChatDeflectionTest {
     @BeforeEach
     fun setUp() {
         every { memories.findByUserIdOrderByUpdatedAtDesc(any()) } returns emptyList()
-        every { gemini.prepareChat(any(), any(), any(), any()) } returns GeminiAIService.PreparedChat(
+        every { gemini.prepareChat(any(), any(), any(), any(), any()) } returns GeminiAIService.PreparedChat(
             locale = "ja", ptStyle = PTStyle.SPARTAN, userProfile = null, nutritionContext = null,
             risk = ChatSafetyService.RiskProfile(locale = "ja"), facts = ChatComputedFacts.Facts(emptyList()),
             images = emptyList(), imageNote = "", timeZone = "Asia/Tokyo",
@@ -112,7 +112,7 @@ class ChatDeflectionTest {
         every { gemini.chatSafety } returns safety
         every { gemini.maskNickname(any(), any()) } answers { firstArg() }
         every { gemini.safeActions(any(), any(), any()) } answers { firstArg() }
-        every { gemini.generateReply(any(), any(), any(), any(), any()) } returns GeminiAIService.ChatReply("legacy answer")
+        every { gemini.generateReply(any(), any(), any(), any(), any(), any()) } returns GeminiAIService.ChatReply("legacy answer")
     }
 
     private fun service(model: AgentModel) =

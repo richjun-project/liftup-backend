@@ -113,15 +113,17 @@ class CoachAgentService(
         history: List<Pair<String, String>>,
         trainerContext: String?,
         imageUrls: List<String> = emptyList(),
+        /** [history] 와 같은 순서의 저장 시각(UTC) — 프롬프트에 지금·대화 시각을 넣는다(2026-12-22) */
+        historyAtUtc: List<java.time.LocalDateTime?> = emptyList(),
     ): AgentReply {
         val started = clock()
         fun elapsed() = clock() - started
-        val prep = gemini.prepareChat(message, user, history, imageUrls)
+        val prep = gemini.prepareChat(message, user, history, imageUrls, historyAtUtc)
         // 응급 증상·섭식장애 신호·임신은 도구가 필요 없고, 검증을 가장 많이 받은 단발 경로가 답한다(안전 우선)
         if (prep.risk.redFlagSymptoms || prep.risk.eatingDisorderCues || prep.risk.pregnancy) {
             log.info("[AI-AGENT] high-risk message → single-shot path user={} redFlag={} eating={} pregnancy={}",
                 user.id, prep.risk.redFlagSymptoms, prep.risk.eatingDisorderCues, prep.risk.pregnancy)
-            val legacy = gemini.generateReply(message, user, history, trainerContext, imageUrls)
+            val legacy = gemini.generateReply(message, user, history, trainerContext, imageUrls, historyAtUtc)
             return AgentReply(legacy.text, legacy.actions, emptyList(), "legacy")
         }
         val ctx = CoachToolContext(user, prep.locale, AppTime.resolveZoneId(prep.timeZone), prep.risk,
@@ -133,6 +135,7 @@ class CoachAgentService(
         val prompt = gemini.buildChatPrompt(
             message, user.nickname, prep.ptStyle, prep.locale, prep.userProfile, prep.nutritionContext, history,
             prep.risk, prep.facts, trainerContext = trainerContext, agentSection = agentSection(user.nickname, memories, challenge, reco3 = reco3Switch?.isV3(user.id) == true),
+            timeline = prep.timeline,
         ) + prep.imageNote
 
         val contents = objectMapper.createArrayNode()
@@ -223,12 +226,12 @@ class CoachAgentService(
             }
         }
         if (first.failure == "model_failed") {
-            return fallback(user, message, history, trainerContext, imageUrls, prep, trace, elapsed(), "model_failed")
+            return fallback(user, message, history, trainerContext, imageUrls, prep, trace, elapsed(), "model_failed", historyAtUtc)
         }
         val text = first.text
         if (text == null) {
             log.warn("[AI-AGENT] empty answer user={} rounds={} tools={}", user.id, rounds, trace.map { it.name })
-            return fallback(user, message, history, trainerContext, imageUrls, prep, trace, elapsed(), "empty_answer")
+            return fallback(user, message, history, trainerContext, imageUrls, prep, trace, elapsed(), "empty_answer", historyAtUtc)
         }
 
         var parsed = ChatActionParser.extract(text)
@@ -324,13 +327,14 @@ class CoachAgentService(
         trace: List<ToolUse>,
         elapsedMs: Long,
         reason: String,
+        historyAtUtc: List<java.time.LocalDateTime?> = emptyList(),
     ): AgentReply {
         // 남은 시간이 단발 호출 한 번(보통 4~8초)에 모자라면 안전 문구로 끝낸다
         if (elapsedMs > budgetMs - 7_000) {
             log.error("[AI-AGENT] {} with no time left user={} ms={} — safe fallback", reason, user.id, elapsedMs)
             return AgentReply(gemini.getFallbackResponse(message, user, prep.locale), emptyList(), trace, "fallback")
         }
-        val legacy = gemini.generateReply(message, user, history, trainerContext, imageUrls)
+        val legacy = gemini.generateReply(message, user, history, trainerContext, imageUrls, historyAtUtc)
         // 변경 도구가 이미 성공했는데 단발 답이 그걸 모르면 안 된다 — 바뀐 것은 기록에 남긴다
         return AgentReply(legacy.text, legacy.actions, trace, "legacy")
     }

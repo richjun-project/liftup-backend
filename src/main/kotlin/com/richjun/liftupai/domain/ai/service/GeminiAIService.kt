@@ -112,6 +112,8 @@ class GeminiAIService(
         val images: List<InlineData>,
         val imageNote: String,
         val timeZone: String?,
+        /** 지금·지난 대화의 현지 시각(2026-12-22) */
+        val timeline: ChatTimeline? = null,
     )
 
     internal fun prepareChat(
@@ -119,6 +121,8 @@ class GeminiAIService(
         user: User,
         history: List<Pair<String, String>>,
         imageUrls: List<String> = emptyList(),
+        /** [history] 와 같은 순서의 저장 시각(UTC). 모르면 비움 — '지금' 줄만 들어간다 */
+        historyAtUtc: List<java.time.LocalDateTime?> = emptyList(),
     ): PreparedChat {
         // 저장된 설정보다 "사용자가 실제로 쓴 언어"를 우선한다.
         //
@@ -160,7 +164,12 @@ class GeminiAIService(
         // 첨부 사진: 허용 호스트(우리 S3·API)에서만 내려받아 요청에 함께 넣는다. 못 불러오면 본 척하지 않게 알린다.
         val images = loadChatImages(imageUrls)
         val imageNote = chatImageNote(requested = imageUrls.size.coerceAtMost(MAX_CHAT_IMAGES), loaded = images.size)
-        return PreparedChat(locale, ptStyle, userProfile, nutritionContext, risk, facts, images, imageNote, settings?.timeZone)
+        // 지금 시각·대화 시각 — 실패해도 채팅은 그대로 간다(예전처럼 시각 없이)
+        val timeline = runCatching {
+            ChatTimeline.of(com.richjun.liftupai.global.time.AppTime.utcNow(), historyAtUtc.takeIf { it.size == history.size }.orEmpty(),
+                com.richjun.liftupai.global.time.AppTime.resolveZoneId(settings?.timeZone))
+        }.getOrNull()
+        return PreparedChat(locale, ptStyle, userProfile, nutritionContext, risk, facts, images, imageNote, settings?.timeZone, timeline)
     }
 
     fun generateReply(
@@ -169,9 +178,10 @@ class GeminiAIService(
         history: List<Pair<String, String>>,
         trainerContext: String? = null,
         imageUrls: List<String> = emptyList(),
+        historyAtUtc: List<java.time.LocalDateTime?> = emptyList(),
     ): ChatReply {
         return try {
-            val prep = prepareChat(message, user, history, imageUrls)
+            val prep = prepareChat(message, user, history, imageUrls, historyAtUtc)
             val locale = prep.locale
             val userProfile = prep.userProfile
             val ptStyle = prep.ptStyle
@@ -180,7 +190,7 @@ class GeminiAIService(
             val facts = prep.facts
             val images = prep.images
             val imageNote = prep.imageNote
-            val prompt = buildChatPrompt(message, user.nickname, ptStyle, locale, userProfile, nutritionContext, history, risk, facts, trainerContext = trainerContext) + imageNote
+            val prompt = buildChatPrompt(message, user.nickname, ptStyle, locale, userProfile, nutritionContext, history, risk, facts, trainerContext = trainerContext, timeline = prep.timeline) + imageNote
             // 버튼 태그는 사용자에게 보이면 안 되고 언어 검사도 흐리므로 먼저 떼고 검사한다.
             val first = callChatModel(prompt, user.id, images)?.let(ChatActionParser::extract)
             // 닉네임은 어떤 문자든 올 수 있다(한글 닉네임의 일본어 사용자). 언어 검사에서 뺀다.
@@ -196,6 +206,7 @@ class GeminiAIService(
                 message, user.nickname, ptStyle, locale, userProfile, nutritionContext, history, risk, facts,
                 rejection = chatSafety.rejectionBlock(firstViolations, risk),
                 trainerContext = trainerContext,
+                timeline = prep.timeline,
             ) + imageNote
             val second = callChatModel(retryPrompt, user.id, images)?.let(ChatActionParser::extract)
             val secondViolations = chatSafety.validate(maskNickname(second?.text, user.nickname), risk)
@@ -427,6 +438,7 @@ class GeminiAIService(
         rejection: String? = null,
         trainerContext: String? = null,
         agentSection: String? = null,
+        timeline: ChatTimeline? = null,
     ): String {
         val responseLanguage = AILocalization.responseLanguage(locale)
         val hardRules = chatSafety.hardRulesBlock(risk)
@@ -440,7 +452,15 @@ class GeminiAIService(
         """.trimIndent()
         // 취약 사용자(미성년·저체중·섭식장애 신호)에게는 목표·섭취 칼로리 숫자를 빼고 먹은 음식만 준다(모델이 숫자를 그대로 인용한다)
         val nutritionSection = nutritionContext?.let { buildNutritionContextSection(it, withNumbers = !risk.noIntakeNumbers) } ?: ""
-        val historySection = ChatHistoryCondenser.promptBlock(ChatHistoryCondenser.condense(history))
+        val historySection = ChatHistoryCondenser.promptBlock(ChatHistoryCondenser.condense(history, timeline = timeline), timeline)
+        // 2026-12-22 524: 아침 06:50 에 "今夜はしっかり寝て" — 모델은 지금이 몇 시인지 몰랐다
+        val nowSection = timeline?.let {
+            """
+            ## Now
+            User's local time now: ${it.nowLabel()}.
+            Talk for this moment of their day (no "tonight" or "sleep well" in the morning). A report of eating, drinking or training is about now unless they say otherwise.
+            """.trimIndent()
+        } ?: ""
         val personaSection = """
             ## Character & Speaking Style
             Fully embody this persona in every reply — word choice, sentence endings, attitude.
@@ -460,6 +480,8 @@ class GeminiAIService(
             You are a personal fitness coach chatbot in the LIFTUP AI app.
             The user's name is $nickname.
             Respond ONLY in $responseLanguage.
+
+            $nowSection
 
             $hardRules
 

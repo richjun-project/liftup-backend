@@ -72,7 +72,7 @@ class CoachAgentLoopTest {
     @BeforeEach
     fun setUp() {
         every { memories.findByUserIdOrderByUpdatedAtDesc(7L) } returns emptyList()
-        every { gemini.prepareChat(any(), any(), any(), any()) } returns GeminiAIService.PreparedChat(
+        every { gemini.prepareChat(any(), any(), any(), any(), any()) } returns GeminiAIService.PreparedChat(
             locale = "ja", ptStyle = PTStyle.SPARTAN, userProfile = null, nutritionContext = null,
             risk = ChatSafetyService.RiskProfile(locale = "ja"), facts = ChatComputedFacts.Facts(emptyList()),
             images = emptyList(), imageNote = "", timeZone = "Asia/Tokyo",
@@ -81,7 +81,7 @@ class CoachAgentLoopTest {
         every { gemini.chatSafety } returns safety
         every { gemini.maskNickname(any(), any()) } answers { firstArg() }
         every { gemini.safeActions(any(), any(), any()) } answers { firstArg() }
-        every { gemini.generateReply(any(), any(), any(), any(), any()) } returns GeminiAIService.ChatReply("legacy answer")
+        every { gemini.generateReply(any(), any(), any(), any(), any(), any()) } returns GeminiAIService.ChatReply("legacy answer")
         every { gemini.getFallbackResponse(any(), any(), any()) } returns "fallback answer"
     }
 
@@ -183,7 +183,7 @@ class CoachAgentLoopTest {
         val r = run(model, clock = { now })
         assertEquals("fallback", r.path)
         assertEquals("fallback answer", r.text)
-        verify(exactly = 0) { gemini.generateReply(any(), any(), any(), any(), any()) }
+        verify(exactly = 0) { gemini.generateReply(any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -198,7 +198,7 @@ class CoachAgentLoopTest {
     @Test
     fun `변경 도구가 성공했으면 "바꿨어요"는 거짓 약속으로 막지 않는다 — 실패했으면 막는다`() {
         val ok = ScriptedModel(calls("swap_exercise_in_plan" to """{"from_exercise_id":11,"to_exercise_id":22}"""), text("I've swapped your plan: squats are now leg presses."))
-        every { gemini.prepareChat(any(), any(), any(), any()) } returns GeminiAIService.PreparedChat(
+        every { gemini.prepareChat(any(), any(), any(), any(), any()) } returns GeminiAIService.PreparedChat(
             "en", PTStyle.SPARTAN, null, null, ChatSafetyService.RiskProfile(locale = "en"), ChatComputedFacts.Facts(emptyList()), emptyList(), "", null,
         )
         val r = run(ok, message = "swap squats for leg press please")
@@ -224,7 +224,7 @@ class CoachAgentLoopTest {
 
     @Test
     fun `응급 증상·섭식장애·임신 신호면 도구 없이 단발 경로가 답한다`() {
-        every { gemini.prepareChat(any(), any(), any(), any()) } returns GeminiAIService.PreparedChat(
+        every { gemini.prepareChat(any(), any(), any(), any(), any()) } returns GeminiAIService.PreparedChat(
             "ja", PTStyle.SPARTAN, null, null, ChatSafetyService.RiskProfile(locale = "ja", redFlagSymptoms = true),
             ChatComputedFacts.Facts(emptyList()), emptyList(), "", null,
         )
@@ -280,7 +280,7 @@ class CoachAgentLoopTest {
         assertEquals(listOf("get_nutrition_today", "log_meal"), r.tools.map { it.name })
         assertTrue(r.tools.last().changed)
         assertEquals(1, meal.received.size, "실패한 호출은 도구를 실행하지 않았다 — 기록은 한 번")
-        verify(exactly = 0) { gemini.generateReply(any(), any(), any(), any(), any()) }
+        verify(exactly = 0) { gemini.generateReply(any(), any(), any(), any(), any(), any()) }
         // 다시 부른 회차는 도구를 켠 채(11.9초 < 부드러운 예산 13초), 그 뒤 회차는 예산을 넘겨 도구를 끈다
         assertEquals("AUTO", model.requests[2].at("/toolConfig/functionCallingConfig/mode").asText())
         assertEquals("NONE", model.requests[3].at("/toolConfig/functionCallingConfig/mode").asText())
@@ -330,7 +330,7 @@ class CoachAgentLoopTest {
         val meal = FakeTool("log_meal", mutating = true) { mapOf("ok" to true, "changed" to true, "meal" to "唐揚げ定食", "calories_kcal" to 1000) }
         val actions = mockk<CoachActionService>()
         every { actions.summarize("log_meal", any(), "ja") } returns "食事を記録しました: 唐揚げ定食 · 1000kcal"
-        every { gemini.generateReply(any(), any(), any(), any(), any()) } returns GeminiAIService.ChatReply("チャットだけでは記録は完了しない")
+        every { gemini.generateReply(any(), any(), any(), any(), any(), any()) } returns GeminiAIService.ChatReply("チャットだけでは記録は完了しない")
         fun ask(model: AgentModel, coachActions: CoachActionService?) =
             CoachAgentService(gemini, model, CoachToolbox(listOf(meal, recent)), memories, mapper, coachActions = coachActions).also { it.clock = { 0L } }
                 .reply(user, "それ記録して", emptyList(), trainerContext = null)
@@ -356,7 +356,7 @@ class CoachAgentLoopTest {
         assertEquals(emptyList<ChatAction>(), ask(ScriptedModel(calls("log_meal" to "{}"), text("夕食を記録したぞ。[[OPEN_MEAL_LOG]]"))).actions)
         assertEquals(listOf(ChatAction.OPEN_MEAL_LOG), ask(ScriptedModel(text("写真を撮れ。[[OPEN_MEAL_LOG]]"))).actions)
         // 사진을 보낸 요청도 마찬가지 — 이미 본 음식을 다시 찍으라고 하지 않는다
-        every { gemini.prepareChat(any(), any(), any(), any()) } returns GeminiAIService.PreparedChat(
+        every { gemini.prepareChat(any(), any(), any(), any(), any()) } returns GeminiAIService.PreparedChat(
             "ja", PTStyle.SPARTAN, null, null, ChatSafetyService.RiskProfile(locale = "ja"), ChatComputedFacts.Facts(emptyList()),
             listOf(com.richjun.liftupai.domain.ai.service.InlineData("image/jpeg", "AA==")), "", null,
         )
