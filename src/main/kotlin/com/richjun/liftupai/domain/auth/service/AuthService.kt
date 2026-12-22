@@ -8,6 +8,7 @@ import com.richjun.liftupai.domain.user.dto.SubscriptionDto
 import com.richjun.liftupai.global.exception.DuplicateResourceException
 import com.richjun.liftupai.global.exception.InvalidCredentialsException
 import com.richjun.liftupai.global.exception.ResourceNotFoundException
+import com.richjun.liftupai.global.exception.UnsupportedDeviceIdException
 import com.richjun.liftupai.domain.auth.repository.UserRepository
 import com.richjun.liftupai.domain.auth.repository.DeviceSessionRepository
 import com.richjun.liftupai.domain.user.repository.UserProfileRepository
@@ -68,6 +69,7 @@ class AuthService(
             if (!validationUtil.isValidDeviceId(deviceId)) {
                 throw InvalidCredentialsException(ErrorLocalization.message("error.invalid_device_id", locale))
             }
+            rejectSharedDeviceId(deviceId, locale)
         }
 
         // 이메일 중복 확인
@@ -208,6 +210,10 @@ class AuthService(
                 throw InvalidCredentialsException(ErrorLocalization.message("error.refresh_token_mismatch", locale))
             }
 
+        if (!user.isActive || user.deletedAt != null) {
+            throw InvalidCredentialsException(ErrorLocalization.message("error.invalid_refresh_token", locale))
+        }
+
         val accessToken = jwtTokenProvider.generateAccessToken(user.id, user.email ?: user.deviceId ?: user.id.toString())
         val newRefreshToken = jwtTokenProvider.generateRefreshToken(user.id, user.email ?: user.deviceId ?: user.id.toString())
 
@@ -250,6 +256,8 @@ class AuthService(
         if (!validationUtil.isValidDeviceId(request.deviceId)) {
             throw IllegalArgumentException(ErrorLocalization.message("error.invalid_device_id", locale))
         }
+
+        rejectSharedDeviceId(request.deviceId, locale)
 
         // 디바이스 ID로 기존 사용자 확인
         if (userRepository.existsByDeviceId(request.deviceId)) {
@@ -382,6 +390,8 @@ class AuthService(
     fun loginDevice(request: DeviceLoginRequest): DeviceAuthResponse {
         val locale = resolveLocale()
 
+        rejectSharedDeviceId(request.deviceId, locale)
+
         // 디바이스 ID로 사용자 조회
         val user = userRepository.findByDeviceIdWithProfile(request.deviceId)
             .orElseThrow { ResourceNotFoundException(ErrorLocalization.message("error.device_not_registered", locale)) }
@@ -416,6 +426,12 @@ class AuthService(
             accessToken = accessToken,
             refreshToken = refreshToken
         )
+    }
+
+    private fun rejectSharedDeviceId(deviceId: String?, locale: String) {
+        if (validationUtil.isAndroidBuildId(deviceId)) {
+            throw UnsupportedDeviceIdException(ErrorLocalization.message("error.invalid_device_id", locale))
+        }
     }
 
     private fun updateDeviceSession(user: User, deviceInfo: Any?) {

@@ -75,6 +75,14 @@ class GlobalExceptionHandler {
             .body(ApiResponse.error("AUTH001", ErrorLocalization.message("error.authentication_failed", locale)))
     }
 
+    @ExceptionHandler(UnsupportedDeviceIdException::class)
+    fun handleUnsupportedDeviceId(ex: UnsupportedDeviceIdException, request: HttpServletRequest): ResponseEntity<ApiResponse<Nothing>> {
+        val locale = resolveLocale(request)
+        log.warn("UnsupportedDeviceIdException at {} {}", request.method, request.requestURI)
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            .body(ApiResponse.error("AUTH004", ErrorLocalization.message("error.invalid_device_id", locale)))
+    }
+
     @ExceptionHandler(UnauthorizedException::class)
     fun handleUnauthorizedException(ex: UnauthorizedException, request: HttpServletRequest): ResponseEntity<ApiResponse<Nothing>> {
         val locale = resolveLocale(request)
