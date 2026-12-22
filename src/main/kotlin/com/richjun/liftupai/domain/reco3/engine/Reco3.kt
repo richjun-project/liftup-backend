@@ -237,7 +237,8 @@ internal class Prescriber(private val input: EngineInput) {
                 if (step.userSet) params["userSet"] = "true"
             } else {
                 // 쉬고 돌아옴(또는 이 종목만 오랜만). 지난번에 증명된 무게에서 달력 기준으로 조금만 낮춘다.
-                load = if (pct > 0) Load.snapReturn(ladder, l0 * (1 - pct), l0) else l0
+                // 1년 넘게 쉬었으면 한 번에 25% 한도를 넘어 감량표(−30·−35%)대로 내린다 — 이유 문장의 비율과 실제 무게가 같아야 한다.
+                load = if (pct > 0) Load.snapReturn(ladder, l0 * (1 - pct), l0, max(Progression.MAX_DROP, pct)) else l0
                 // 224일 넘게 쉰 초보는 표 기본값 아래로 내리지 않는다(DESIGN 4.4 표). 원래 무게보다 무겁게는 하지 않는다.
                 if (pct >= Break.LONGEST_PCT && profile.level == Level.BEGINNER) {
                     ladder.snap(prior)?.takeIf { it > load + 0.005 && it <= l0 + 0.005 }?.let { load = it }
@@ -278,12 +279,21 @@ internal class Prescriber(private val input: EngineInput) {
         }
 
         // 마지막 기록 뒤에 해 봤지만 하나도 못 들었으면(복귀 첫날 0회·"힘들었어요") 그때 처방보다 올리지 않는다.
+        // 범위 시작 횟수에도 못 미쳤으면(0회 등) 그 무게도 무겁다 — '힘들었어요'처럼 한 칸 내린다(25% 한도, 아래 칸이 없으면 그 무게).
         if (last != null) ev.failedAttempt(id, last.date)?.let { failed ->
-            val issued = space.toEff(failed.rx!!.loadKg!!)
-            if (issued > 0 && load > issued + 0.005) {
-                load = onLadder(ladder, issued)
-                target = failed.rx.targetReps.coerceIn(minReps, Progression.MAX_TARGET)
-                code = ReasonCode.HARD_HOLD
+            val failedRx = failed.rx!!
+            val issued = space.toEff(failedRx.loadKg!!)
+            if (issued <= 0) return@let
+            val onRung = onLadder(ladder, issued)
+            val best = input.history.filter { it.sessionId == failed.sessionId && it.exerciseId == id }.maxOfOrNull { it.reps } ?: 0
+            val cap = if (best < failedRx.repLo) Progression.lowerWithin(ladder, onRung, onRung * 0.90) ?: onRung else onRung
+            if (load > cap + 0.005) {
+                load = cap
+                target = failedRx.targetReps.coerceIn(minReps, Progression.MAX_TARGET)
+                code = if (cap < onRung - 0.005) ReasonCode.TOO_HEAVY_DOWN else ReasonCode.HARD_HOLD
+                // 앞 단계의 변형(between·coarse 등)이 이 문장에 붙지 않게
+                params.remove("variant")
+                params["load"] = kg(load)
                 baseLoad = base?.let { Progression.effectiveBase(it) }?.takeIf { it > load + 0.005 }
                 finding = false
             }

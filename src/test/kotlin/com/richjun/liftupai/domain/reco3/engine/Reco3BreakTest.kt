@@ -18,7 +18,7 @@ class Reco3BreakTest {
 
     @Test
     fun `감량표의 경계값`() {
-        val expected = mapOf(0L to 0.0, 13L to 0.0, 14L to 0.05, 27L to 0.05, 28L to 0.10, 55L to 0.10, 56L to 0.15, 111L to 0.15, 112L to 0.20, 223L to 0.20, 224L to 0.25, 1000L to 0.25)
+        val expected = mapOf(0L to 0.0, 13L to 0.0, 14L to 0.05, 27L to 0.05, 28L to 0.10, 55L to 0.10, 56L to 0.15, 111L to 0.15, 112L to 0.20, 223L to 0.20, 224L to 0.25, 364L to 0.25, 365L to 0.30, 729L to 0.30, 730L to 0.35, 1000L to 0.35)
         for ((days, pct) in expected) assertEquals(pct, Break.pct(days), "days=$days")
         assertEquals(0.0, Break.pct(null))
     }
