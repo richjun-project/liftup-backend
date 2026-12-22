@@ -37,6 +37,9 @@ class RevenueCatRepresentativeSubscriptionTest {
         subscriptionRepository = subscriptionRepository,
         paymentHistoryRepository = paymentHistoryRepository,
         appEventRepository = mockk(relaxed = true),
+        eventLogRepository = mockk(relaxed = true) {
+            every { save(any<com.richjun.liftupai.domain.subscription.entity.RevenueCatEventLog>()) } answers { firstArg() }
+        },
         webhookSecret = "s",
     ).also {
         every { userRepository.findById(36L) } returns Optional.of(user)
@@ -152,10 +155,10 @@ class RevenueCatRepresentativeSubscriptionTest {
     }
 
     @Test
-    fun `유료 구독만 있을 때 결제 문제 - PENDING`() {
+    fun `유료 구독만 있을 때 결제 문제 - 만료까지는 ACTIVE 로 남는다`() {
         paid()
         send("BILLING_ISSUE", "PLAY_STORE", T0 + 31 * DAY)
-        assertEquals(SubscriptionStatus.PENDING, sub().status)
+        assertEquals(SubscriptionStatus.ACTIVE, sub().status)
     }
 
     @Test

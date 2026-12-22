@@ -78,6 +78,18 @@ class UserServiceAccountDeletionFkCoverageTest {
         )
     }
 
+    @Test
+    fun `userId 일반 컬럼(FK 없음)을 가진 테이블도 deleteAllUserData에서 삭제된다`() {
+        val tables = entityManagerFactory.metamodel.entities
+            .filter { entityType -> entityType.javaType.declaredFields.any { it.name == "userId" } }
+            .map { it.javaType.getAnnotation(Table::class.java)?.name ?: it.name }
+        assertTrue(tables.isNotEmpty())
+
+        val body = extractDeleteAllUserDataBody(userServiceSourceFile.readText())
+        val uncovered = tables.filterNot { Regex("DELETE FROM $it\\b").containsMatchIn(body) }
+        assertTrue(uncovered.isEmpty(), "탈퇴해도 남는 테이블: $uncovered")
+    }
+
     private fun extractDeleteAllUserDataBody(source: String): String {
         val startMarker = "fun deleteAllUserData(userId: Long)"
         val startIdx = source.indexOf(startMarker)

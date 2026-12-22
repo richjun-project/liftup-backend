@@ -9,6 +9,7 @@ import com.richjun.liftupai.domain.subscription.dto.RevenueCatEvent
 import com.richjun.liftupai.domain.subscription.dto.RevenueCatWebhookEvent
 import com.richjun.liftupai.domain.subscription.entity.*
 import com.richjun.liftupai.domain.subscription.repository.PaymentHistoryRepository
+import com.richjun.liftupai.domain.subscription.repository.RevenueCatEventLogRepository
 import com.richjun.liftupai.domain.subscription.repository.SubscriptionRepository
 import com.richjun.liftupai.global.time.AppTime
 import org.slf4j.LoggerFactory
@@ -27,6 +28,7 @@ class RevenueCatWebhookService(
     private val subscriptionRepository: SubscriptionRepository,
     private val paymentHistoryRepository: PaymentHistoryRepository,
     private val appEventRepository: AppEventRepository,
+    private val eventLogRepository: RevenueCatEventLogRepository,
     @Value("\${revenuecat.webhook-secret:}")
     private val webhookSecret: String
 ) {
@@ -48,6 +50,15 @@ class RevenueCatWebhookService(
 
         log.info("[RevenueCat] Webhook event: type=${event.type}, appUserId=${event.appUserId}, product=${event.productId}")
 
+        if (event.id != null && eventLogRepository.existsByEventId(event.id)) {
+            log.info("[RevenueCat] Event ${event.id} already handled — skipping")
+            return
+        }
+        if (event.type in GRANT_TYPES && isStaleGrant(event)) {
+            log.warn("[RevenueCat] Ignoring ${event.type} for user ${event.appUserId} — access was revoked after this event was created")
+            return
+        }
+
         when (event.type) {
             "INITIAL_PURCHASE", "NON_RENEWING_PURCHASE" -> handlePurchase(event)
             "RENEWAL" -> handleRenewal(event)
@@ -60,8 +71,48 @@ class RevenueCatWebhookService(
             "TEST" -> log.info("[RevenueCat] ✅ TEST webhook received — appUserId=${event.appUserId}, product=${event.productId}")
             else -> log.info("[RevenueCat] Unhandled event type: ${event.type}")
         }
+        recordEvent(event)
         recordAdAttribution(event)
     }
+
+    /** 이 구매/갱신이 만들어진 뒤에 환불·만료(같은 결제분)나 양도(그 사용자 전부)가 있었나 */
+    private fun isStaleGrant(event: RevenueCatEvent): Boolean {
+        val userId = event.appUserId?.toLongOrNull() ?: return false
+        val createdAt = event.eventTimestampMs ?: return false
+        return eventLogRepository.findByUserIdAndTypeInAndEventAtMsGreaterThan(userId, REVOKE_TYPES, createdAt)
+            .any { it.type == TRANSFER_OUT || it.purchaseKey == purchaseKey(event) }
+    }
+
+    private fun purchaseKey(event: RevenueCatEvent): String? =
+        (event.transactionId ?: event.originalTransactionId ?: event.productId)?.take(255)
+
+    private fun recordEvent(event: RevenueCatEvent) {
+        val eventId = event.id?.take(100) ?: return
+        val rows = if (event.type == "TRANSFER") {
+            val from = userIds(event.transferredFrom)
+            from.map { it to TRANSFER_OUT } + (userIds(event.transferredTo) - from.toSet()).map { it to "TRANSFER" }
+        } else {
+            listOfNotNull(event.appUserId?.toLongOrNull()?.let { it to if (isRefund(event)) REFUND else event.type.take(40) })
+        }
+        rows.forEach { (userId, type) ->
+            eventLogRepository.save(
+                RevenueCatEventLog(
+                    eventId = eventId,
+                    userId = userId,
+                    type = type,
+                    purchaseKey = purchaseKey(event),
+                    eventAtMs = event.eventTimestampMs ?: System.currentTimeMillis(),
+                )
+            )
+        }
+    }
+
+    private fun userIds(appUserIds: List<String>?): List<Long> =
+        appUserIds.orEmpty().mapNotNull { it.toLongOrNull() }.distinct()
+
+    /** RevenueCat에는 REFUND 이벤트 타입이 없다. 환불은 CANCELLATION + cancel_reason=CUSTOMER_SUPPORT로 온다. */
+    private fun isRefund(event: RevenueCatEvent): Boolean =
+        event.type == "CANCELLATION" && event.cancelReason?.uppercase() in setOf("CUSTOMER_SUPPORT", "REFUND")
 
     /**
      * 광고 귀속(2026-11-07): 앱 1.1.38 부터 RevenueCat 이 AdServices 토큰으로 Apple Search Ads 귀속을 받아
@@ -84,7 +135,7 @@ class RevenueCatWebhookService(
         val attrs = event.subscriberAttributes ?: return null
         fun attr(key: String) = attrs[key]?.value?.trim()?.takeIf { it.isNotEmpty() }?.take(ATTR_MAX)
         val media = attr("\$mediaSource") ?: return null
-        val userId = event.appUserId.toLongOrNull() ?: return null
+        val userId = event.appUserId?.toLongOrNull() ?: return null
         val params = linkedMapOf(
             "media_source" to media,
             "campaign" to attr("\$campaign"),
@@ -127,6 +178,7 @@ class RevenueCatWebhookService(
             subscription.expiryDate = if (isLifetime(event)) null else msToLocalDateTime(event.expirationAtMs)
             subscription.store = storeLabel(event) ?: subscription.store
             subscription.autoRenew = !isNonRenewing(event) && !isPrepaid(event)
+            subscription.graceExpiresAt = null
         }
         subscription.updatedAt = AppTime.utcNow()
 
@@ -138,32 +190,35 @@ class RevenueCatWebhookService(
     private fun handleRenewal(event: RevenueCatEvent) {
         val userId = parseUserId(event.appUserId) ?: return
 
-        subscriptionRepository.findByUser_Id(userId).ifPresent { subscription ->
-            // handlePurchase 와 같은 대표 구독 규칙
-            val takesOver = takesOverAccess(subscription, event)
-            subscription.plan = SubscriptionPlan.PRO
-            subscription.status = SubscriptionStatus.ACTIVE
-            if (takesOver) {
-                subscription.expiryDate = msToLocalDateTime(event.expirationAtMs) ?: subscription.expiryDate
-                subscription.store = storeLabel(event) ?: subscription.store
-                subscription.autoRenew = !isPrepaid(event)
-            }
-            subscription.updatedAt = AppTime.utcNow()
-            subscriptionRepository.save(subscription)
+        // 양도(TRANSFER)로 받은 사용자처럼 행이 아직 없어도 갱신 결제는 권한을 연다
+        val subscription = subscriptionRepository.findByUser_Id(userId).orElse(null)
+            ?: findUser(userId)?.let { findOrCreateSubscription(it) }
+            ?: return
 
-            findUser(userId)?.let { user ->
-                savePaymentHistory(user, subscription, event, PaymentStatus.SUCCESS)
-            }
-            log.info("[RevenueCat] Renewal for user $userId, newExpiry=${subscription.expiryDate}")
+        // handlePurchase 와 같은 대표 구독 규칙
+        val takesOver = takesOverAccess(subscription, event)
+        subscription.plan = SubscriptionPlan.PRO
+        subscription.status = SubscriptionStatus.ACTIVE
+        if (takesOver) {
+            subscription.expiryDate = msToLocalDateTime(event.expirationAtMs) ?: subscription.expiryDate
+            subscription.store = storeLabel(event) ?: subscription.store
+            subscription.autoRenew = !isPrepaid(event)
+            subscription.graceExpiresAt = null
         }
+        subscription.updatedAt = AppTime.utcNow()
+        subscriptionRepository.save(subscription)
+
+        findUser(userId)?.let { user ->
+            savePaymentHistory(user, subscription, event, PaymentStatus.SUCCESS)
+        }
+        log.info("[RevenueCat] Renewal for user $userId, newExpiry=${subscription.expiryDate}")
     }
 
     private fun handleCancellation(event: RevenueCatEvent) {
         val userId = parseUserId(event.appUserId) ?: return
 
-        // RevenueCat에는 REFUND 이벤트 타입이 없다. 환불은 CANCELLATION + cancel_reason=CUSTOMER_SUPPORT로 온다.
-        // 이를 구분하지 않으면 환불된 사용자가 원래 만료일까지 PRO를 그대로 쓰게 된다.
-        val isRefund = event.cancelReason?.uppercase() in setOf("CUSTOMER_SUPPORT", "REFUND")
+        // 환불을 구분하지 않으면 환불된 사용자가 원래 만료일까지 PRO를 그대로 쓰게 된다.
+        val isRefund = isRefund(event)
 
         subscriptionRepository.findByUser_Id(userId).ifPresent { subscription ->
             // 해지·환불 이벤트는 개별 구독 단위로 온다. 더 긴 다른 구독(예: promotional 평생 이용권)이
@@ -182,6 +237,7 @@ class RevenueCatWebhookService(
                 subscription.status = SubscriptionStatus.EXPIRED
                 subscription.plan = SubscriptionPlan.FREE
                 subscription.expiryDate = AppTime.utcNow()
+                subscription.graceExpiresAt = null
             }
             subscriptionRepository.save(subscription)
             if (isRefund) {
@@ -230,6 +286,7 @@ class RevenueCatWebhookService(
             subscription.status = SubscriptionStatus.EXPIRED
             subscription.plan = SubscriptionPlan.FREE
             subscription.autoRenew = false
+            subscription.graceExpiresAt = null
             subscription.updatedAt = AppTime.utcNow()
             subscriptionRepository.save(subscription)
             log.info("[RevenueCat] Expiration for user $userId, downgraded to FREE")
@@ -245,10 +302,17 @@ class RevenueCatWebhookService(
                 log.info("[RevenueCat] Billing issue for user $userId ignored — a longer subscription remains (store=${subscription.store})")
                 return@ifPresent
             }
-            subscription.status = SubscriptionStatus.PENDING
+            // 상태는 바꾸지 않는다 — 유예 끝(없으면 만료일)까지는 Pro 고, 그 뒤는 만료일 확인과 EXPIRATION 이 닫는다
+            val grace = msToLocalDateTime(event.gracePeriodExpirationAtMs)
+            if (grace != null && grace.isAfter(AppTime.utcNow()) && subscription.status != SubscriptionStatus.CANCELLED) {
+                subscription.graceExpiresAt = grace
+                subscription.expiryDate = subscription.expiryDate ?: msToLocalDateTime(event.expirationAtMs) ?: grace
+                subscription.status = SubscriptionStatus.ACTIVE // 만료일이 지나 상태 조회가 먼저 내렸을 수 있다
+                subscription.plan = SubscriptionPlan.PRO
+            }
             subscription.updatedAt = AppTime.utcNow()
             subscriptionRepository.save(subscription)
-            log.warn("[RevenueCat] Billing issue for user $userId — status set to PENDING (grace period)")
+            log.warn("[RevenueCat] Billing issue for user $userId — access until ${subscription.accessEndsAt()}")
         }
     }
 
@@ -256,23 +320,51 @@ class RevenueCatWebhookService(
         handlePurchase(event)
     }
 
+    /**
+     * TRANSFER 에는 app_user_id·상품·만료일이 없고 양쪽 사용자 목록만 온다 — 보내는 쪽에 저장된 권한을 옮긴다.
+     * promotional 부여는 양도되지 않으므로 남긴다.
+     */
     private fun handleTransfer(event: RevenueCatEvent) {
-        log.info("[RevenueCat] Transfer event: from=${event.originalAppUserId} to=${event.appUserId}")
+        val from = userIds(event.transferredFrom)
+        val to = userIds(event.transferredTo) - from.toSet()
+        log.info("[RevenueCat] Transfer event: from=$from to=$to")
 
-        // 이전 사용자 구독 만료 (originalAppUserId가 없어도 새 사용자 활성화는 진행)
-        event.originalAppUserId?.let { originalId ->
-            parseUserId(originalId)?.let { oldUserId ->
-                subscriptionRepository.findByUser_Id(oldUserId).ifPresent { subscription ->
-                    subscription.status = SubscriptionStatus.EXPIRED
-                    subscription.plan = SubscriptionPlan.FREE
-                    subscription.updatedAt = AppTime.utcNow()
-                    subscriptionRepository.save(subscription)
+        val sources = from.mapNotNull { subscriptionRepository.findByUser_Id(it).orElse(null) }
+            .filter { it.store?.uppercase() != "PROMOTIONAL" }
+        val moved = sources.filter { it.hasPaidAccess() }
+            .maxByOrNull { it.accessEndsAt() ?: LocalDateTime.MAX }
+
+        if (moved == null) {
+            // 익명 사용자에게서 온 경우 등 — 옮길 정보가 없다. 다음 RENEWAL 이 열어 준다
+            log.warn("[RevenueCat] Transfer without a known source entitlement: from=${event.transferredFrom} to=${event.transferredTo}")
+        } else {
+            to.mapNotNull { findUser(it) }.forEach { user ->
+                val target = findOrCreateSubscription(user)
+                val ends = moved.expiryDate
+                val current = target.expiryDate
+                if (!target.hasPaidAccess() || (current != null && (ends == null || !ends.isBefore(current)))) {
+                    target.plan = moved.plan
+                    target.status = SubscriptionStatus.ACTIVE
+                    target.startDate = moved.startDate
+                    target.expiryDate = ends
+                    target.graceExpiresAt = moved.graceExpiresAt
+                    target.store = moved.store
+                    target.autoRenew = moved.autoRenew
+                    target.cancelledAt = moved.cancelledAt
+                    target.updatedAt = AppTime.utcNow()
+                    subscriptionRepository.save(target)
                 }
             }
         }
 
-        // 새 사용자 활성화
-        handlePurchase(event)
+        sources.forEach { subscription ->
+            subscription.status = SubscriptionStatus.EXPIRED
+            subscription.plan = SubscriptionPlan.FREE
+            subscription.autoRenew = false
+            subscription.graceExpiresAt = null
+            subscription.updatedAt = AppTime.utcNow()
+            subscriptionRepository.save(subscription)
+        }
     }
 
     // === 대표 구독 판정 ===
@@ -386,7 +478,8 @@ class RevenueCatWebhookService(
         }
     }
 
-    private fun parseUserId(appUserId: String): Long? {
+    private fun parseUserId(appUserId: String?): Long? {
+        if (appUserId == null) return null
         return try {
             appUserId.toLong()
         } catch (e: NumberFormatException) {
@@ -401,6 +494,12 @@ class RevenueCatWebhookService(
     }
 
     companion object {
+        private const val REFUND = "REFUND"
+        private const val TRANSFER_OUT = "TRANSFER_OUT"
+        private val REVOKE_TYPES = listOf(REFUND, "EXPIRATION", TRANSFER_OUT)
+        private val GRANT_TYPES = setOf(
+            "INITIAL_PURCHASE", "NON_RENEWING_PURCHASE", "RENEWAL", "UNCANCELLATION", "PRODUCT_CHANGE", "BILLING_ISSUE"
+        )
         const val AD_ATTRIBUTION_EVENT = "store_ad_attribution"
         /** 값 하나 상한 — 9개 × 80자여도 params 컬럼(2000자) 안에 든다 */
         private const val ATTR_MAX = 80

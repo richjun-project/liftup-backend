@@ -18,8 +18,19 @@ data class RevenueCatEvent(
     /** 웹훅 이벤트 고유 id — 재전송이면 같은 값 */
     val id: String? = null,
 
+    /** TRANSFER 에는 없다 — [transferredFrom]·[transferredTo] 로 온다 */
     @JsonProperty("app_user_id")
-    val appUserId: String,
+    val appUserId: String? = null,
+
+    @JsonProperty("transferred_from")
+    val transferredFrom: List<String>? = null,
+
+    @JsonProperty("transferred_to")
+    val transferredTo: List<String>? = null,
+
+    /** BILLING_ISSUE 의 결제 유예 끝. 유예가 없으면 null */
+    @JsonProperty("grace_period_expiration_at_ms")
+    val gracePeriodExpirationAtMs: Long? = null,
 
     @JsonProperty("original_app_user_id")
     val originalAppUserId: String? = null,

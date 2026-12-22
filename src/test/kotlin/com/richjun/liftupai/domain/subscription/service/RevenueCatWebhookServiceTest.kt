@@ -41,6 +41,9 @@ class RevenueCatWebhookServiceTest {
         subscriptionRepository = subscriptionRepository,
         paymentHistoryRepository = paymentHistoryRepository,
         appEventRepository = mockk(relaxed = true),
+        eventLogRepository = mockk(relaxed = true) {
+            every { save(any<com.richjun.liftupai.domain.subscription.entity.RevenueCatEventLog>()) } answers { firstArg() }
+        },
         webhookSecret = secret
     )
 

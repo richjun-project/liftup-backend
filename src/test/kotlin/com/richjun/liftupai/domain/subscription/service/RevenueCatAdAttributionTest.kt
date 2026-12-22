@@ -42,6 +42,9 @@ class RevenueCatAdAttributionTest {
         subscriptionRepository = subscriptionRepository,
         paymentHistoryRepository = paymentHistoryRepository,
         appEventRepository = appEventRepository,
+        eventLogRepository = mockk(relaxed = true) {
+            every { save(any<com.richjun.liftupai.domain.subscription.entity.RevenueCatEventLog>()) } answers { firstArg() }
+        },
         webhookSecret = "s",
     ).also {
         every { userRepository.findById(301L) } returns Optional.of(user)
