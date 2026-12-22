@@ -63,26 +63,31 @@ class AuthService(
         // 디바이스 계정 여부 확인
         val isDeviceAccount = validationUtil.isDeviceAccount(request.email)
 
+        var email = request.email
+
         // 디바이스 계정인 경우 디바이스 ID 검증
         if (isDeviceAccount) {
             val deviceId = validationUtil.extractDeviceIdFromEmail(request.email)
             if (!validationUtil.isValidDeviceId(deviceId)) {
                 throw InvalidCredentialsException(ErrorLocalization.message("error.invalid_device_id", locale))
             }
-            rejectSharedDeviceId(deviceId, locale)
+            // Build.ID 로 만든 이메일은 여러 폰이 같고 비밀번호도 짐작된다 — 계정마다 고유한 값으로 바꾼다
+            if (validationUtil.isAndroidBuildId(deviceId)) {
+                email = validationUtil.createDeviceEmail(uniqueDeviceId(deviceId!!))
+            }
         }
 
         // 이메일 중복 확인
-        if (userRepository.existsByEmail(request.email)) {
+        if (userRepository.existsByEmail(email)) {
             throw DuplicateResourceException(ErrorLocalization.message("error.email_already_in_use", locale))
         }
 
         // 새 사용자 생성 — 닉네임이 없으면 소셜 가입과 같이 이메일 앞부분을 임시로 쓰고, 온보딩에서 바뀐다
         val nickname = request.nickname?.trim()?.takeIf { it.isNotEmpty() }
-            ?: request.email.substringBefore("@").take(20).takeIf { it.isNotBlank() }
+            ?: email.substringBefore("@").take(20).takeIf { it.isNotBlank() }
             ?: ErrorLocalization.message("user.default_nickname", locale)
         val user = User(
-            email = request.email,
+            email = email,
             password = passwordEncoder.encode(request.password),
             nickname = nickname,
             isDeviceAccount = isDeviceAccount,
@@ -91,7 +96,7 @@ class AuthService(
 
         // 디바이스 계정인 경우 디바이스 정보 저장
         if (isDeviceAccount) {
-            val deviceId = validationUtil.extractDeviceIdFromEmail(request.email)
+            val deviceId = validationUtil.extractDeviceIdFromEmail(email)
             user.deviceId = deviceId
             if (request.deviceInfo != null) {
                 user.deviceInfo = objectMapper.writeValueAsString(request.deviceInfo)
@@ -257,10 +262,11 @@ class AuthService(
             throw IllegalArgumentException(ErrorLocalization.message("error.invalid_device_id", locale))
         }
 
-        rejectSharedDeviceId(request.deviceId, locale)
+        // 옛 안드로이드 앱은 Build.ID 를 보낸다 — 가입은 받되 계정마다 고유한 id 를 지어 저장한다(앱은 응답의 값을 쓰지 않는다)
+        val deviceId = if (validationUtil.isAndroidBuildId(request.deviceId)) uniqueDeviceId(request.deviceId) else request.deviceId
 
         // 디바이스 ID로 기존 사용자 확인
-        if (userRepository.existsByDeviceId(request.deviceId)) {
+        if (userRepository.existsByDeviceId(deviceId)) {
             throw DuplicateResourceException(ErrorLocalization.message("error.device_already_registered", locale))
         }
 
@@ -269,7 +275,7 @@ class AuthService(
             email = null,
             password = null,
             nickname = request.nickname,
-            deviceId = request.deviceId,
+            deviceId = deviceId,
             deviceInfo = request.deviceInfo?.let { objectMapper.writeValueAsString(it) },
             isDeviceAccount = true,
             emailVerified = true // 디바이스 계정은 자동 인증
@@ -359,7 +365,7 @@ class AuthService(
         // 디바이스 세션 생성
         val deviceSession = DeviceSession(
             user = savedUser,
-            deviceId = request.deviceId,
+            deviceId = deviceId,
             deviceInfo = request.deviceInfo?.let { objectMapper.writeValueAsString(it) }
         )
         deviceSessionRepository.save(deviceSession)
@@ -426,6 +432,11 @@ class AuthService(
             accessToken = accessToken,
             refreshToken = refreshToken
         )
+    }
+
+    private fun uniqueDeviceId(shared: String): String {
+        log.info("[AUTH] shared Android build id replaced build={}", shared)
+        return "legacy-android-${java.util.UUID.randomUUID()}"
     }
 
     private fun rejectSharedDeviceId(deviceId: String?, locale: String) {

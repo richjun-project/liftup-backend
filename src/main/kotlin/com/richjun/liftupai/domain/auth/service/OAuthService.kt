@@ -25,16 +25,17 @@ class OAuthService(
 ) {
     private val log = org.slf4j.LoggerFactory.getLogger(OAuthService::class.java)
 
-    @Value("\${oauth.google.client-id:NOT_SET}")
-    private lateinit var googleClientId: String
+    @Value("\${oauth.google.client-ids}")
+    private lateinit var googleClientIds: String
 
     @Value("\${oauth.kakao.rest-api-key:NOT_SET}")
     private lateinit var kakaoRestApiKey: String
 
-    @Value("\${oauth.kakao.app-id:NOT_SET}")
-    private var kakaoAppId: String = "NOT_SET"
+    @Value("\${oauth.kakao.app-ids:}")
+    private var kakaoAppIds: String = ""
 
-    private val kakaoAppIdWarned = java.util.concurrent.atomic.AtomicBoolean()
+    @Value("\${oauth.audience-enforce:false}")
+    private var enforceAudience: Boolean = false
 
     /** 테스트에서 외부 응답을 흉내 낸다 */
     internal var restTemplate: RestTemplate = RestTemplate()
@@ -65,8 +66,7 @@ class OAuthService(
             )
         } ?: throw InvalidCredentialsException("Failed to verify Google token")
 
-        val aud = response["aud"] as? String
-        if (aud != googleClientId && googleClientId != "NOT_SET") {
+        if (!OAuthAudience.allows("google", response["aud"] as? String, OAuthAudience.parse(googleClientIds), enforceAudience)) {
             throw InvalidCredentialsException("Invalid Google token audience")
         }
 
@@ -120,14 +120,17 @@ class OAuthService(
 
     /** 다른 앱이 받은 카카오 토큰으로는 로그인할 수 없다 — 안 그러면 아무 카카오 앱이나 자기 사용자의 토큰으로 여기 들어온다 */
     private fun verifyKakaoApp(accessToken: String) {
-        if (kakaoAppId.isBlank() || kakaoAppId == "NOT_SET") {
-            if (kakaoAppIdWarned.compareAndSet(false, true)) {
-                log.warn("[OAuth] oauth.kakao.app-id(OAUTH_KAKAO_APP_ID) is not set — Kakao token app check is skipped")
-            }
+        val allowed = OAuthAudience.parse(kakaoAppIds)
+        // app id 를 아직 모르면 거절할 근거가 없다 — 받은 값만 로그로 남겨 설정할 값을 찾는다
+        val enforce = enforceAudience && allowed.isNotEmpty()
+        val appId = try {
+            kakaoGet("https://kapi.kakao.com/v1/user/access_token_info", accessToken)["app_id"]?.toString()
+        } catch (e: Exception) {
+            if (enforce) throw e
+            log.warn("[AUTH-AUD] provider=kakao token info unavailable: {}", e.javaClass.simpleName)
             return
         }
-        val info = kakaoGet("https://kapi.kakao.com/v1/user/access_token_info", accessToken)
-        if (info["app_id"]?.toString() != kakaoAppId.trim()) {
+        if (!OAuthAudience.allows("kakao", appId, allowed, enforce)) {
             throw InvalidCredentialsException("Kakao token was issued to another app")
         }
     }

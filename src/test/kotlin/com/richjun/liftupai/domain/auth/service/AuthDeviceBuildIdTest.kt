@@ -13,8 +13,9 @@ import com.richjun.liftupai.global.security.JwtTokenProvider
 import com.richjun.liftupai.global.util.ValidationUtil
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import java.util.Optional
@@ -43,16 +44,24 @@ class AuthDeviceBuildIdTest {
     }
 
     @Test
-    fun `Build ID 로는 기기 가입도 이메일형 기기 가입도 할 수 없다`() {
-        buildIds.forEach { id ->
-            assertThrows(UnsupportedDeviceIdException::class.java, {
-                service.registerDevice(DeviceRegisterRequest(deviceId = id, nickname = "n", experienceLevel = "beginner", goals = emptyList(), ptStyle = "GAME_MASTER"))
-            }, id)
-            assertThrows(UnsupportedDeviceIdException::class.java, {
-                service.register(RegisterRequest(email = "$id@device.liftup.ai", password = "Device_$id"))
-            }, id)
-        }
-        verify(exactly = 0) { users.save(any()) }
+    fun `옛 앱의 Build ID 가입은 받되 계정마다 고유한 id 를 저장한다`() {
+        val saved = mutableListOf<User>()
+        every { users.existsByDeviceId(any()) } returns false
+        every { users.existsByEmail(any()) } returns false
+        every { users.save(any()) } answers { firstArg<User>().also { saved.add(it) } }
+        val id = "UP1A.231005.007"
+        val request = DeviceRegisterRequest(deviceId = id, nickname = "nn", experienceLevel = "beginner", goals = emptyList(), ptStyle = "GAME_MASTER")
+
+        val first = service.registerDevice(request).user.deviceId
+        val second = service.registerDevice(request).user.deviceId
+        assertTrue(first.startsWith("legacy-android-") && second.startsWith("legacy-android-"), "$first $second")
+        assertNotEquals(first, second)
+
+        saved.clear()
+        service.register(RegisterRequest(email = "$id@device.liftup.ai", password = "Device_$id"))
+        val account = saved.first()
+        assertTrue(account.deviceId!!.startsWith("legacy-android-"))
+        assertEquals("${account.deviceId}@device.liftup.ai", account.email)
     }
 
     @Test

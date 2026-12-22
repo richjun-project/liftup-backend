@@ -30,14 +30,14 @@ class OAuthServiceLinkingTest {
         every { generateRefreshToken(any(), any()) } returns "new-refresh"
     }
 
-    private fun service(kakaoAppId: String = "111") = OAuthService(users, jwt, apple).also { s ->
+    private fun service(kakaoAppId: String = "111", enforce: Boolean = true) = OAuthService(users, jwt, apple).also { s ->
         s.restTemplate = http
-        fun set(name: String, value: String) = runCatching {
+        fun set(name: String, value: Any) =
             OAuthService::class.java.getDeclaredField(name).apply { isAccessible = true }.set(s, value)
-        }
-        set("googleClientId", "google-client")
+        set("googleClientIds", "web-client, google-client")
         set("kakaoRestApiKey", "rest-key")
-        set("kakaoAppId", kakaoAppId)
+        set("kakaoAppIds", kakaoAppId)
+        set("enforceAudience", enforce)
     }
 
     /** 이메일·비밀번호로 먼저 만든 계정(남이 피해자 이메일로 만들어 둔 것일 수 있다) */
@@ -76,10 +76,21 @@ class OAuthServiceLinkingTest {
     }
 
     @Test
-    fun `앱 id 가 설정 안 됐으면 검사를 건너뛴다`() {
+    fun `앱 id 를 모르면 enforce 여도 거절하지 않는다`() {
         stubUsers(null)
         kakao(appId = 222, verified = true)
-        assertTrue(service(kakaoAppId = "NOT_SET").loginWithKakao(KakaoLoginRequest("t")).isNewUser)
+        assertTrue(service(kakaoAppId = "").loginWithKakao(KakaoLoginRequest("t")).isNewUser)
+    }
+
+    @Test
+    fun `enforce 를 켜기 전에는 대상이 달라도 로그인된다`() {
+        stubUsers(null)
+        kakao(appId = 222, verified = true)
+        assertTrue(service(enforce = false).loginWithKakao(KakaoLoginRequest("t")).isNewUser)
+        every { http.getForObject(any<String>(), Map::class.java) } returns
+            mapOf("aud" to "someone-else", "sub" to "g-1", "email" to "a@b.com", "email_verified" to "true")
+        assertTrue(service(enforce = false).loginWithGoogle(GoogleLoginRequest("id")).isNewUser)
+        assertThrows(InvalidCredentialsException::class.java) { service().loginWithGoogle(GoogleLoginRequest("id")) }
     }
 
     @Test
