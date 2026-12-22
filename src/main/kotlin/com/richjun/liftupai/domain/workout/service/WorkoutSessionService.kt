@@ -64,6 +64,7 @@ class WorkoutSessionService(
     private val appEventService: com.richjun.liftupai.domain.analytics.AppEventService? = null,
     /** 추천 v3: 저장 뒤 처방 연결·수정 판별(v3 사용자만, 커밋 뒤 따로). 없으면 하지 않는다 — 단위 테스트 */
     private val reco3Linker: com.richjun.liftupai.domain.reco3.facade.Reco3SessionLinker? = null,
+    private val prescriptionRepository: com.richjun.liftupai.domain.reco3.facade.RecoPrescriptionRepository? = null,
 ) {
     private val logger = LoggerFactory.getLogger(this::class.java)
 
@@ -379,6 +380,19 @@ class WorkoutSessionService(
         }
     }
 
+    /**
+     * 앱이 보낸 처방 번호를 종목 행에 적는다 — 같은 사용자·종목의 처방이고 다른 세션에 붙지 않았을 때만.
+     * 아니면 그대로 두고 [reco3Linker] 가 시간으로 고른다. linker 는 적힌 번호를 바꾸지 않는다.
+     */
+    private fun linkPrescription(row: WorkoutExercise, prescriptionId: Long?) {
+        if (prescriptionId == null) return
+        val rx = prescriptionRepository?.findForFeedback(prescriptionId, row.session.user.id, row.exercise.id) ?: return
+        if (rx.sessionId != null && rx.sessionId != row.session.id) return
+        rx.sessionId = row.session.id
+        row.prescriptionId = rx.id
+        workoutExerciseRepository.save(row)
+    }
+
     private fun setsOf(session: WorkoutSession): Map<WorkoutExercise, List<ExerciseSet>> =
         workoutExerciseRepository.findBySessionIdOrderByOrderInSession(session.id)
             .associateWith { exerciseSetRepository.findByWorkoutExerciseId(it.id) }
@@ -680,6 +694,7 @@ class WorkoutSessionService(
                     WorkoutExercise(session = session, exercise = exercise, orderInSession = index)
                 )
                 if (v3) workoutExercise.orderInSession = index
+                linkPrescription(workoutExercise, completedExercise.prescriptionId)
                 val existing = exerciseSetRepository.findByWorkoutExerciseId(workoutExercise.id)
                 if (existing.isNotEmpty()) exerciseSetRepository.deleteAll(existing)
                 workoutExercise.sets.clear()
@@ -1009,6 +1024,8 @@ class WorkoutSessionService(
                 workoutExerciseRepository.save(it)
             }
 
+        linkPrescription(workoutExercise, request.prescriptionId)
+
         // 운동 행·세트 번호마다 한 행 — 다시 보낸 요청은 그 행을 고친다
         val same = exerciseSetRepository.findByWorkoutExerciseId(workoutExercise.id).filter { it.setNumber == request.setNumber }
         val old = same.firstOrNull()
@@ -1102,6 +1119,7 @@ class WorkoutSessionService(
         } ?: AppTime.utcNow()
 
         val matched = matchExercises(sessionId, request.exercises.map { it.exerciseId })
+        val listed = HashSet<Long>()
         request.exercises.forEachIndexed { index, exerciseData ->
             // 운동 존재 확인
             val exercise = exerciseRepository.findById(exerciseData.exerciseId)
@@ -1122,6 +1140,9 @@ class WorkoutSessionService(
                 // 앱(1.1.28+)은 운동 중 순서를 바꿀 수 있다 — 보낸 순서를 그대로 따른다
                 existingWorkoutExercise.also { it.orderInSession = exerciseData.orderIndex }
             }
+
+            listed.add(workoutExercise.id)
+            linkPrescription(workoutExercise, exerciseData.prescriptionId)
 
             // 기존 세트 삭제
             val existingSets = exerciseSetRepository.findByWorkoutExerciseId(workoutExercise.id)
@@ -1161,6 +1182,8 @@ class WorkoutSessionService(
             updatedExercises++
         }
 
+        if (request.finalList == true) removeUnlisted(sessionId, listed, request.seenCoachAddedIds.orEmpty().toSet())
+
         // 세션의 마지막 업데이트 시간 갱신
         session.totalVolume = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(sessionId)
             .sumOf { it.totalVolume ?: 0.0 }
@@ -1176,6 +1199,16 @@ class WorkoutSessionService(
             totalSets = totalSets,
             completedSets = completedSets
         )
+    }
+
+    /** 앱이 뺀 종목 행을 지운다. 한 세트라도 한 행과, 앱이 아직 받지 못한 코치 종목은 남긴다 */
+    private fun removeUnlisted(sessionId: Long, listed: Set<Long>, seenCoachIds: Set<Long>) {
+        workoutExerciseRepository.findBySessionIdOrderByOrderInSession(sessionId)
+            .filter { it.id !in listed && (it.addedBy != WorkoutExercise.ADDED_BY_COACH || it.id in seenCoachIds) && untouched(it) }
+            .forEach {
+                exerciseSetRepository.deleteAll(exerciseSetRepository.findByWorkoutExerciseId(it.id))
+                workoutExerciseRepository.delete(it)
+            }
     }
 
     private fun normalizeDuration(clientDuration: Int, serverDuration: Int): Int {

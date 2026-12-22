@@ -8,7 +8,15 @@ data class UpdateSessionRequest(
     val exercises: List<UpdateExerciseData>,
 
     @JsonProperty("last_updated")
-    val lastUpdated: String? = null
+    val lastUpdated: String? = null,
+
+    /** 이 목록이 화면의 전부다 — 목록에 없는 종목 행을 지운다(완료 세트가 있으면 남긴다). 옛 앱은 안 보낸다 */
+    @JsonProperty("final_list")
+    val finalList: Boolean? = null,
+
+    /** 앱이 이미 받아 합친 coach_added_id. 코치가 넣은 행은 여기 있어야 지운다(아직 못 받은 종목은 남긴다) */
+    @JsonProperty("seen_coach_added_ids")
+    val seenCoachAddedIds: List<Long>? = null
 )
 
 data class UpdateExerciseData(
@@ -19,7 +27,10 @@ data class UpdateExerciseData(
     val orderIndex: Int,
 
     @JsonProperty("sets")
-    val sets: List<UpdateSetData> = emptyList()
+    val sets: List<UpdateSetData> = emptyList(),
+
+    @JsonProperty("prescription_id")
+    val prescriptionId: Long? = null
 )
 
 data class UpdateSetData(
