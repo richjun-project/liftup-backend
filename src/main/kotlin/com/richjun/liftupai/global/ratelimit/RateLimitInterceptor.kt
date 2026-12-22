@@ -1,6 +1,7 @@
 package com.richjun.liftupai.global.ratelimit
 
 import com.richjun.liftupai.global.security.CustomUserDetails
+import jakarta.servlet.DispatcherType
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.slf4j.LoggerFactory
@@ -27,7 +28,8 @@ class RateLimitInterceptor(
 
     private val log = LoggerFactory.getLogger(javaClass)
 
-    private val buckets = ConcurrentHashMap<Long, UserBucket>()
+    /** (사용자, 종류)별 — 식단·플랜은 채팅 한도를 깎지 않고 채팅도 그 한도를 깎지 않는다 */
+    private val buckets = ConcurrentHashMap<Pair<Long, String>, UserBucket>()
 
     override fun preHandle(
         request: HttpServletRequest,
@@ -35,9 +37,16 @@ class RateLimitInterceptor(
         handler: Any
     ): Boolean {
         if (request.method == "OPTIONS") return true
+        // 비동기 응답(SSE)의 재디스패치는 같은 요청이다
+        if (request.dispatcherType == DispatcherType.ASYNC) return true
 
         val userId = getCurrentUserId() ?: return true
-        val bucket = buckets.computeIfAbsent(userId) { UserBucket() }
+        val (kind, limit) = when {
+            request.requestURI.endsWith("/api/nutrition/analyze-meal") -> "meal" to rateLimitProperties.meal
+            request.requestURI.contains("/api/v2/plans/generate-ai") -> "plan" to rateLimitProperties.plan
+            else -> "chat" to rateLimitProperties.chat
+        }
+        val bucket = buckets.computeIfAbsent(userId to kind) { UserBucket() }
 
         return bucket.lock.withLock {
             val now = System.currentTimeMillis()
@@ -57,15 +66,15 @@ class RateLimitInterceptor(
             val countLastDay = timestamps.size
 
             val retryAfterSeconds = when {
-                countLastMinute >= rateLimitProperties.chat.perMinute -> {
+                countLastMinute >= limit.perMinute -> {
                     val oldest = timestamps.first { it >= oneMinuteAgo }
                     ((oldest + 60_000L - now) / 1000).coerceAtLeast(1)
                 }
-                countLastHour >= rateLimitProperties.chat.perHour -> {
+                countLastHour >= limit.perHour -> {
                     val oldest = timestamps.first { it >= oneHourAgo }
                     ((oldest + 3_600_000L - now) / 1000).coerceAtLeast(1)
                 }
-                countLastDay >= rateLimitProperties.chat.perDay -> {
+                countLastDay >= limit.perDay -> {
                     val oldest = timestamps.peekFirst()!!
                     ((oldest + 86_400_000L - now) / 1000).coerceAtLeast(1)
                 }
@@ -90,9 +99,9 @@ class RateLimitInterceptor(
             timestamps.addLast(now)
 
             val remaining = minOf(
-                rateLimitProperties.chat.perMinute - countLastMinute - 1,
-                rateLimitProperties.chat.perHour - countLastHour - 1,
-                rateLimitProperties.chat.perDay - countLastDay - 1
+                limit.perMinute - countLastMinute - 1,
+                limit.perHour - countLastHour - 1,
+                limit.perDay - countLastDay - 1
             ).coerceAtLeast(0)
             response.setHeader("X-RateLimit-Remaining", remaining.toString())
 

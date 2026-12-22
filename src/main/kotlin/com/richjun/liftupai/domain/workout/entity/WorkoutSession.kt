@@ -16,7 +16,7 @@ data class WorkoutSession(
     val user: User,
 
     @Column(nullable = false)
-    val startTime: LocalDateTime = LocalDateTime.now(),
+    var startTime: LocalDateTime = LocalDateTime.now(),
 
     @Column
     var endTime: LocalDateTime? = null,
@@ -64,7 +64,7 @@ data class WorkoutSession(
     @Column(name = "plan_day_number")
     var planDayNumber: Int? = null,
 
-    /** USER_FINISH(앱의 완료) / AUTO_IDLE(끝내기를 안 눌러 서버가 3시간 뒤 완료로 닫음, IdleSessionPolicy 12-07) / EMPTY */
+    /** USER_FINISH(앱의 완료) / AUTO_IDLE(끝내기를 안 눌러 서버가 완료로 닫음, IdleSessionPolicy 12-07) / REOPENED(자동 종료 뒤 앱이 다시 연 상태) / EMPTY */
     @Column(name = "close_reason", length = 20)
     var closeReason: String? = null,
 )

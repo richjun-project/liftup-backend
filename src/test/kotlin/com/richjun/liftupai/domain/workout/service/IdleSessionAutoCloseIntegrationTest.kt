@@ -157,7 +157,7 @@ class IdleSessionAutoCloseIntegrationTest {
         val s = reload(f.session.id)
         assertEquals(SessionStatus.IN_PROGRESS, s.status)
         assertNull(s.endTime)
-        assertNull(s.closeReason)
+        assertEquals("REOPENED", s.closeReason, "이미 센 세션 표시")
     }
 
     @Test
