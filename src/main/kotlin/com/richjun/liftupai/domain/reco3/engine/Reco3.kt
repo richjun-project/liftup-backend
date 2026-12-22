@@ -110,7 +110,7 @@ internal class Prescriber(private val input: EngineInput) {
         val lo = Rules.repLo(p.role, profile)
         val sessions = ev.accepted(id)
         val last = sessions.lastOrNull()
-        val famLast = ev.familyLastEvidence(p.family)
+        val famLast = ev.familyLastEvidence(p.family, weightedOnly = true)
         val est = strength.estimate(id, p)
         val conf = strength.confidence(id)
         val cautious = Rules.isCautiousAge(profile.age)
@@ -142,6 +142,8 @@ internal class Prescriber(private val input: EngineInput) {
             val famGap = famLast?.let { daysBetween(it, today) }
             rir = 2.0 + (if (famEvidence) 1 else 2) + (if (famEvidence && famGap != null && famGap > 21) 1 else 0) + (if (cautious) 1 else 0)
             rir = min(5.0, rir)
+            // 다른 계열에서 수준을 증명한 복합 계열의 첫 처방은 여유를 최대 한 번 덜 둔다(16장 B3) — 할인과 여유를 둘 다 다 쌓으면 이중 안전선이다.
+            if (!famEvidence && p.family.compound) rir -= strength.partProof(p.family)
             // 처음 하는 종목: 표 기본값으로 계산한 여유 2회 무게의 1.3배 이하
             val cap = 1.3 * strength.table(p.family) * ratio / (1 + (lo + 2) / 30.0)
             val pct = if (famEvidence) Break.pct(famGap) else 0.0
@@ -160,7 +162,7 @@ internal class Prescriber(private val input: EngineInput) {
             // 운영 근거: 첫 실결제자(상급)가 상체를 상급표의 92%(중앙값)만큼 든 이틀 뒤, 덤벨 숄더프레스가 계산값 11kg 인데 4kg 로 나갔다(본인은 14kg × 10).
             // 시뮬레이터 4,200명 × 씨앗 3: 대상 처방의 중앙값 진짜 10RM 의 28 → 44%, 그중 10% 초과 0.17~0.35%, 전체 안전 지표는 0.01%p 안에서 같다.
             val proof = strength.partProof(p.family)
-            val unseen = (1 - proof) * blind + proof * min(blind, PROVEN_DISCOUNT)
+            val unseen = (1 - proof) * blind + proof * min(blind, if (p.family.compound) COMPOUND_PROVEN_DISCOUNT else PROVEN_DISCOUNT)
             val discount = if (famEvidence) w * TRANSFER_DISCOUNT + (1 - w) * max(unseen, TRANSFER_DISCOUNT) else unseen
             val raw = planned * (1 - discount)
             finding = true
@@ -189,10 +191,11 @@ internal class Prescriber(private val input: EngineInput) {
                 else -> famLast
             }
             val gap = daysBetween(refDate, today)
-            val pct = Break.pct(gap)
             val exGap = daysBetween(last.date, today)
+            // 같은 계열을 다른 종목으로 했어도 그 종목을 24주 넘게 안 했으면 감량한다.
+            val pct = if (exGap > OWN_GAP_DAYS) max(Break.pct(gap), Break.pct(exGap)) else Break.pct(gap)
             // 지난 기록에서 나오는 한 걸음. 오래됐어도 계산은 해 둔다 — 쉬고 돌아올 때 기준 무게를 바로잡는 데 쓴다.
-            val raw = Progression.step(base, sessions, lo, ladder, gentle, prior, minReps)
+            val raw = Progression.step(base, sessions, lo, ladder, gentle, prior * (if (p.role == Role.ISOLATION) ISOLATION_CATCHUP else 1.0), minReps)
             // 지난번이 너무 무거웠다(못 채움·정체). 28일 안이면 아래 [A] 가 그 걸음(낮춘 무게)을 그대로 쓴다.
             val down = raw.code == ReasonCode.TOO_HEAVY_DOWN || raw.code == ReasonCode.STALL_RESET
             // 쉬고 돌아올 때의 기준(원래 무게). '내 무게'로 1~2회 최대 무게를 알려 줬으면 그 무게가 아니라 범위 시작 횟수로 바꾼 무게다
@@ -481,6 +484,14 @@ internal class Prescriber(private val input: EngineInput) {
         const val REISSUE_DAYS = 14L
         const val BELOW_LADDER_RATIO = 0.85
         /** 첫 처방은 이미 계산값보다 36% 가볍게 낸 값이라, 가장 가벼운 칸이 무겁다는 판정은 조금 더 너그럽게 한다(계산값의 약 51% 미만). */
+        /** 근력을 증명한 사람의 복합 계열 첫 처방 할인(16장 B3). */
+    private const val COMPOUND_PROVEN_DISCOUNT = 0.10
+
+    /** 고립 운동은 '쉬워요' 증량 상한을 표 무게의 25% 위까지 둔다(16장 B2). */
+    private const val ISOLATION_CATCHUP = 1.25
+
+    /** 계열과 상관없이 그 종목 자체의 공백으로 감량하는 기준(일) */
+        const val OWN_GAP_DAYS = 168L
         const val COLD_BELOW_LADDER_RATIO = 0.80
         /** 근거 없는 첫 처방을 계산값에서 더 낮추는 비율(13장 5-2). */
         const val BLIND_DISCOUNT = 0.36

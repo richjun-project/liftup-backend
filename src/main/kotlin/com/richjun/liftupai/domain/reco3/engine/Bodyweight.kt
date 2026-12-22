@@ -67,6 +67,8 @@ internal object Bodyweight {
             return BwStep(ReasonCode.RETURN_AFTER_BREAK, (min(r, target) - 2).coerceIn(lo, hi), variant = "bw", weeks = Break.weeks(gapDays))
         }
         // 범위 시작의 2회 아래도 못 채움 → 템포를 풀거나 이전 단계로
+        // 무게를 얹고 한 적은 횟수는 동작이 어려운 것이 아니다 — 더 쉬운 동작을 권하지 않는다.
+        if (r < lo - 2 && last.addedKg > 0) return BwStep(ReasonCode.RETRY, max(3, r), tempo, variant = "bw", prevReps = r)
         if (r < lo - 2) {
             return when {
                 tempo -> BwStep(ReasonCode.TOO_HEAVY_DOWN, lo, variant = "bw_tempo_off", prevReps = r)

@@ -63,6 +63,13 @@ class Reco3PrescriptionLog(
         private const val DAY_SETS = "daySets"
         private val mapper = ObjectMapper()
 
+        /** 저장해 둔 이유 문장 변수. 못 읽으면 빈 값. */
+        internal fun paramsOf(p: RecoPrescription): Map<String, String> = try {
+            p.reasonParams?.let { json -> mapper.readTree(json).fields().asSequence().associate { it.key to it.value.asText() } }.orEmpty()
+        } catch (_: JsonProcessingException) {
+            emptyMap()
+        }
+
         internal fun daySetsOf(p: RecoPrescription): Int? {
             val json = p.reasonParams?.takeIf { DAY_SETS in it } ?: return null
             return try {

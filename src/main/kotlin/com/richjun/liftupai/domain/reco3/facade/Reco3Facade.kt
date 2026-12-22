@@ -1,8 +1,11 @@
 package com.richjun.liftupai.domain.reco3.facade
 
+import com.richjun.liftupai.domain.reco3.engine.Adjust
 import com.richjun.liftupai.domain.reco3.engine.DayChoice
 import com.richjun.liftupai.domain.reco3.engine.ExerciseRx
 import com.richjun.liftupai.domain.reco3.engine.LadderKind
+import com.richjun.liftupai.domain.reco3.engine.ReasonCode
+import com.richjun.liftupai.domain.reco3.engine.ReasonText
 import com.richjun.liftupai.domain.reco3.engine.Reco3
 import com.richjun.liftupai.domain.reco3.engine.SessionRx
 import com.richjun.liftupai.domain.reco3.engine.StrengthView
@@ -50,7 +53,8 @@ class Reco3Facade(
 
     fun sessionOf(loaded: Reco3Loaded, dayNumber: Int?, record: Boolean = false, shadow: Boolean = false): Reco3SessionResult {
         val (l, raw) = swapBelowLadder(loaded, Reco3.session(loaded.input, dayNumber))
-        val (session, trimmed) = applyFirstSession(l, raw)
+        val (cut, trimmed) = applyFirstSession(l, raw)
+        val session = cut.copy(exercises = cut.exercises.map { linked(l, it) })
         val ids = if (record && session.exercises.isNotEmpty()) safeRecord(l, session.dayNumber, session.exercises, shadow) else emptyMap()
         return Reco3SessionResult(l, session, ids, trimmed)
     }
@@ -112,9 +116,31 @@ class Reco3Facade(
 
     fun exerciseOf(loaded: Reco3Loaded, exerciseId: Long, record: Boolean = false): Reco3ExerciseResult? {
         if (exerciseId !in loaded.input.exercises) return null
-        val rx = Reco3.exercise(loaded.input, exerciseId)
+        val rx = linked(loaded, Reco3.exercise(loaded.input, exerciseId))
         val id = if (record) safeRecord(loaded, null, listOf(rx), shadow = false)[exerciseId] else null
         return Reco3ExerciseResult(loaded, rx, id)
+    }
+
+    /**
+     * 진행 중 세션에 이미 연결된 처방이 있으면 그 값을 답한다. 운동 중 Day 를 다시 읽으면 새 계산값이 화면의 처방을 덮었다
+     * (운영 12-16: 12kg 로 하고 있는데 첫 처방 4kg 이 새로 나감).
+     */
+    private fun linked(loaded: Reco3Loaded, rx: ExerciseRx): ExerciseRx {
+        val p = loaded.runningRx[rx.exerciseId]?.takeIf { it.loadUnit == rx.loadUnit.name } ?: return rx
+        val code = ReasonCode.values().firstOrNull { it.name == p.reasonCode } ?: return rx
+        val load = p.loadKg
+        val steps = if (load == null) rx.loadSteps else (rx.loadSteps + load).distinct().sorted()
+        return rx.copy(
+            sets = p.sets, targetReps = p.targetReps, repLo = p.repLo, repHi = p.repHi, targetSeconds = p.targetSeconds,
+            loadKg = load, loadSteps = steps,
+            stepDownKg = load?.let { l -> steps.lastOrNull { it < l - 0.005 } },
+            stepUpKg = load?.let { l -> steps.firstOrNull { it > l + 0.005 } },
+            restSeconds = p.restSeconds, warmups = rx.warmups.filter { load == null || it.loadKg < load - 0.005 },
+            reason = ReasonText.build(code, Reco3PrescriptionLog.paramsOf(p), loaded.locale),
+            adjust = Adjust(p.adjustEasyKg, p.adjustHardKg), askFirstSet = p.askFirstSet,
+            confidence = p.confidence ?: rx.confidence, catchUp = p.catchUp, baseLoadKg = p.baseLoadKg,
+            estE1rm = p.estE1rm, rirTarget = p.rirTarget, tempo = p.tempo,
+        )
     }
 
     fun strength(userId: Long, locale: String? = null): Reco3StrengthResult {
@@ -138,14 +164,20 @@ class Reco3Facade(
     }
 
     /** 처방을 남긴다(같은 날 같은 값이면 재사용). 실패해도 처방은 그대로 내보낸다. */
-    fun record(loaded: Reco3Loaded, dayNumber: Int?, list: List<ExerciseRx>, shadow: Boolean): Map<Long, Long> =
-        safeRecord(loaded, dayNumber, list, shadow)
+    fun record(
+        loaded: Reco3Loaded, dayNumber: Int?, list: List<ExerciseRx>, shadow: Boolean,
+        daySets: Int? = dayNumber?.let { list.sumOf { rx -> rx.sets } },
+    ): Map<Long, Long> = safeRecord(loaded, dayNumber, list, shadow, daySets)
 
     private fun safeRecord(
         loaded: Reco3Loaded, dayNumber: Int?, list: List<ExerciseRx>, shadow: Boolean,
         daySets: Int? = dayNumber?.let { list.sumOf { rx -> rx.sets } },
     ): Map<Long, Long> = try {
-        prescriptionLog.record(loaded.userId, loaded.plan?.id, dayNumber, loaded.input.today, list, shadow, daySets)
+        // 진행 중 세션에 연결된 처방은 그 id 그대로 — 새 줄을 쓰지 않는다.
+        val held = list.mapNotNull { rx -> loaded.runningRx[rx.exerciseId]?.let { rx.exerciseId to it.id } }.toMap()
+        held + prescriptionLog.record(
+            loaded.userId, loaded.plan?.id, dayNumber, loaded.input.today, list.filter { it.exerciseId !in held }, shadow, daySets,
+        )
     } catch (e: Exception) {
         log.warn("[RECO3] prescription record failed user={} shadow={}: {}", loaded.userId, shadow, e.toString())
         emptyMap()

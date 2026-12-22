@@ -22,6 +22,10 @@ enum class Family(val lower: Boolean, val strength: Boolean) {
     BICEPS(false, true), TRICEPS(false, true), KNEE_EXT(true, true), KNEE_FLEX(true, true),
     CALF(true, true), CORE(false, true),
     CONDITIONING(false, false), MOBILITY(false, false),
+    ;
+
+    /** 밀기·당기기·스쿼트·힌지(여러 관절 운동 계열) */
+    val compound: Boolean get() = ordinal <= HINGE.ordinal
 }
 
 /** 맨몸 단계 계열(DESIGN 4.8). */

@@ -540,11 +540,28 @@ class AIAnalysisService(
             val ids = rec.exercises.mapNotNull { it.exerciseId.toLongOrNull() }
             if (ids.isEmpty()) return rec
             val loaded = facade.load(userId, locale, ids)
-            val rxs = ids.distinct().mapNotNull { id -> facade.exerciseOf(loaded, id)?.rx }.associateBy { it.exerciseId }
-            facade.record(loaded, null, rxs.values.toList(), shadow = false)
+            // 오늘 Day 에 있는 종목은 하루 화면과 같은 처방(보충 2세트·빈 봉 교체 포함), 나머지는 종목 하나 처방.
+            val today = facade.effectiveDay(loaded)?.let { facade.sessionOf(loaded, it) }
+            val dayRx = today?.session?.exercises.orEmpty()
+            val picked = ids.distinct().mapNotNull { id ->
+                val rx = dayRx.firstOrNull { it.exerciseId == id }
+                    ?: dayRx.firstOrNull { it.swappedFromExerciseId == id }
+                    ?: facade.exerciseOf(loaded, id)?.rx
+                rx?.let { id to it }
+            }.toMap()
+            val (inDay, others) = picked.values.distinctBy { it.exerciseId }.partition { rx -> dayRx.any { it.exerciseId == rx.exerciseId } }
+            if (today != null && inDay.isNotEmpty()) {
+                facade.record(today.loaded, today.session.dayNumber, inDay, shadow = false, daySets = dayRx.sumOf { it.sets })
+            }
+            facade.record(loaded, null, others, shadow = false)
             rec.copy(exercises = rec.exercises.map { e ->
-                val rx = e.exerciseId.toLongOrNull()?.let { rxs[it] } ?: return@map e
+                val id = e.exerciseId.toLongOrNull() ?: return@map e
+                val rx = picked[id] ?: return@map e
+                // 빈 봉도 무거워 바꾼 종목은 이름까지 하루 화면을 따른다.
+                val swapped = rx.exerciseId != id
                 e.copy(
+                    exerciseId = rx.exerciseId.toString(),
+                    name = if (swapped) today!!.loaded.name(rx.exerciseId) else e.name,
                     sets = rx.sets, reps = rx.targetReps.toString(), rest = rx.restSeconds,
                     suggestedWeight = com.richjun.liftupai.domain.reco3.facade.Reco3DayAssembler.suggestedWeight(rx),
                 )
