@@ -141,11 +141,14 @@ class Reco3InputLoader(
         // "피드백만 남긴 날도 그 계열을 했다"·"이미 낮춘 처방을 냈다"(13장 6-6)에만 쓴다. 예전에는 여기서 걸러져 세 규칙이 운영에서 돌지 않았다.
         val fromUtc = AppTime.toUtc(today.minusDays(HISTORY_DAYS + 1).atStartOfDay(), zone)
         val historyRows = historyRows(userId, fromUtc)
-        val activeSessionId = activeSessionId(userId)?.takeIf { id -> isRunning(historyRows.filter { it.sessionId == id }) }
+        // 진행 중인 세션이 둘 이상이면 모두 근거에서 뺀다(가장 최근 것만 빼면 앞의 것이 학습됐다).
+        val running = activeSessionIds(userId).filter { id -> isRunning(historyRows.filter { it.sessionId == id }) }
+        val activeSessionId = running.firstOrNull()
+        val otherRunning = running.drop(1).toSet()
         val rxIds = historyRows.mapNotNull { it.prescriptionId }.toSet()
         val issued = if (rxIds.isEmpty()) emptyMap() else prescriptionRepository.findIssuedByIds(rxIds).associateBy { it.id }
         val daySets = mutableMapOf<Long, Int>()
-        val history = historyRows.map { r ->
+        val history = historyRows.filter { it.sessionId !in otherRunning }.map { r ->
             val rx = issued[r.prescriptionId]?.takeIf {
                 it.userId == userId && it.exerciseId == r.exerciseId && (it.sessionId == null || it.sessionId == r.sessionId)
             }
@@ -157,7 +160,7 @@ class Reco3InputLoader(
             r.toPerformedSet(zone, rx)
         }
         // '운동한 세션'은 완료 세트가 있는 세션이다(열기만 한 세션은 홈에서 고른 Day 를 바꾸지 않는다)
-        val lastSessionStart = historyRows.filter { it.completed && it.sessionId != activeSessionId }.maxOfOrNull { it.sessionStart }
+        val lastSessionStart = historyRows.filter { it.completed && it.sessionId !in running }.maxOfOrNull { it.sessionStart }
 
         val workingWeights = workingWeightRepository.findByUserIdAndSetDateGreaterThanEqual(userId, today.minusDays(HISTORY_DAYS))
             .map { WorkingWeight(it.exerciseId, it.loadKg, it.reps, it.setDate, savedAtEpochSec = it.createdAt.toEpochSecond(ZoneOffset.UTC)) }
@@ -302,7 +305,7 @@ class Reco3InputLoader(
     ).setParameter("uid", userId).setParameter("from", fromUtc).resultList.map { r ->
         HistoryRow(
             sessionId = (r[0] as Number).toLong(), exerciseId = (r[1] as Number).toLong(), setNumber = (r[2] as Number).toInt(),
-            weight = (r[3] as Number).toDouble(), reps = (r[4] as Number).toInt(), completedAt = r[5] as LocalDateTime?,
+            weight = (r[3] as Number?)?.toDouble() ?: Double.NaN, reps = (r[4] as Number).toInt(), completedAt = r[5] as LocalDateTime?,
             sessionStart = r[6] as LocalDateTime, notes = r[7] as String?, prescriptionId = (r[8] as Number?)?.toLong(),
             effort = (r[9] as Number?)?.toInt(), firstSetEffort = (r[10] as Number?)?.toInt(), planDayNumber = (r[11] as Number?)?.toInt(),
             completed = r[12] as Boolean? ?: false, planId = (r[13] as Number?)?.toLong(),
@@ -328,10 +331,10 @@ class Reco3InputLoader(
         }.toMap()
     }
 
-    private fun activeSessionId(userId: Long): Long? = em.createQuery(
+    private fun activeSessionIds(userId: Long): List<Long> = em.createQuery(
         "select s.id from WorkoutSession s where s.user.id = :uid and s.status = :st order by s.startTime desc, s.id desc",
         java.lang.Long::class.java,
-    ).setParameter("uid", userId).setParameter("st", SessionStatus.IN_PROGRESS).setMaxResults(1).resultList.firstOrNull()?.toLong()
+    ).setParameter("uid", userId).setParameter("st", SessionStatus.IN_PROGRESS).resultList.map { it.toLong() }
 
     /**
      * 진행 중으로 남은 세션이 지금도 운동 중인가. 시작한 지 24시간이 넘었거나(runningSession 과 같은 기준) 마지막 완료 세트 뒤
