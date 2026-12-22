@@ -72,4 +72,16 @@ class Reco3Audit1223ApiTest : Reco3TestSupport() {
         assertEquals(extra.path("sets").asInt(), applied.sets)
         assertEquals(extra.path("suggested_weight").asDouble(), applied.suggestedWeight)
     }
+
+    @Test
+    fun `no open running session is used as evidence while another is open`() {
+        val user = athlete("a1223-two")
+        switch.override("v3")
+        upperLowerPlan(user)
+        benchHistory(user, 10)
+        val before = facade.exercise(user.id, bench().id)!!.rx.loadKg!!
+        logSession(user, 0, Entry(bench(), 100.0, 8), status = SessionStatus.IN_PROGRESS, startUtc = AppTime.utcNow().minusMinutes(90))
+        startSession(user, squat(), minutesAgo = 5)
+        assertEquals(before, facade.exercise(user.id, bench().id)!!.rx.loadKg!!)
+    }
 }

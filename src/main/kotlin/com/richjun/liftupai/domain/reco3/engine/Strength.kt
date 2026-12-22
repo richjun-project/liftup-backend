@@ -27,8 +27,8 @@ internal class Strength(private val ev: Evidence) {
 
     /** 계열 계산에 넣는 종목 값 — 한 손 기준인지 물어볼 기록(양손 합계 의심)은 빼고 계산한다(DESIGN 4.6 '계열 계산에서 빼고'). */
     private val familyMembers: List<Ex> = exercises.values.mapNotNull { x ->
-        if (ev.unitSuspects.none { it.exerciseId == x.id }) return@mapNotNull x
-        val ss = ev.accepted(x.id).filter { it !in ev.unitSuspects }
+        if (ev.unitSuspects.none { it.exerciseId == x.id } && ev.accepted(x.id).none { ev.isTour(it.sessionId) }) return@mapNotNull x
+        val ss = ev.accepted(x.id).filter { it !in ev.unitSuspects && !ev.isTour(it.sessionId) }
         val e = exerciseE1rm(ss, today) ?: return@mapNotNull null
         Ex(x.id, x.p, e, evidenceCount(ss, today))
     }

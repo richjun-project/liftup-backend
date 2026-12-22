@@ -44,6 +44,8 @@ internal object Progression {
     const val FINDING_RATIO = 1.35
     /** 초보의 스쿼트·데드리프트 첫 4회는 이 비율까지만. */
     const val GENTLE_RATIO = 1.15
+    /** 못 든 무게가 기준의 이 배수를 넘으면 사이 값 탐색을 하지 않는다(첫 세트가 쉬웠던 경우 제외). */
+    const val WILD_FAIL_RATIO = 1.5
     /** 표로 계산한 무게에 못 미치는 동안 "쉬웠다"가 이어지면 이 비율까지 올린다. */
     const val TOWARD_PRIOR_RATIO = 1.60
     /** 처방이 prior 의 이 비율보다 가벼우면 아직 찾는 중: "쉬웠다" 한 번으로 prior 쪽으로 간다(13장 7-1). */
@@ -147,8 +149,11 @@ internal object Progression {
         // 같은 세션에서 된 무게와 안 된 무게가 둘 다 있다(첫 세트가 쉬워 올렸다가 못 채웠다): 맞는 무게는 그 사이다(13장 6-2).
         // 이때 종목 끝의 "힘들었다"는 올린 무게에 대한 말이다.
         val failed = base.failedAbove
-        if (failed != null && base.hitTarget && r1 >= target && base.firstSetEffort != Effort.HARD) {
-            val mid = ladder.steps.lastOrNull { it > load + 0.005 && it < failed - 0.005 && it <= (load + failed) / 2 + 0.005 }
+        // 못 든 무게가 한참 위(1.5배)면 첫 세트가 쉬워 올린 경우에만 사이를 본다 — 40kg 를 하다 100kg 한 번 실패로 70kg 가 되던 것.
+        if (failed != null && base.hitTarget && r1 >= target && base.firstSetEffort != Effort.HARD &&
+            (failed <= load * WILD_FAIL_RATIO + EPS || base.firstSetEffort == Effort.EASY)) {
+            val midCap = min((load + failed) / 2, max(load * FINDING_RATIO, next ?: load))
+            val mid = ladder.steps.lastOrNull { it > load + 0.005 && it < failed - 0.005 && it <= midCap + 0.005 }
                 ?: ladder.steps.firstOrNull { it > load + 0.005 && it < failed - 0.005 }
             if (mid != null && reducedBase == null) return out(ReasonCode.EASY_UP, mid, lo, variant = "between")
             if (r < hi) return out(ReasonCode.PROGRESS_REPS, load, (max(target, r) + 1).coerceIn(floorTarget, max(floorTarget, hi)), reducedBase)
@@ -228,6 +233,10 @@ internal object Progression {
             if (!twice && !bigStepOk && repsUp == null && next > load * COARSE_RATIO + EPS && r < hi) {
                 val t = min(hi, max(target, r) + max(1, (hi - lo) / 2))
                 return out(ReasonCode.PROGRESS_REPS, load, t, reducedBase, variant = "coarse")
+            }
+            // 최근에 못 든 큰 칸으로는 어느 신호로도 바로 돌아가지 않는다 — 횟수를 범위 끝 위까지 채운 뒤에(10kg 4회 → 5kg 18회 "쉬웠다" → 다시 10kg 이던 것).
+            if (next > load * COARSE_RATIO + EPS && r < hi + MISSED_EXTRA_REPS && missedAt(real, load, next)) {
+                return out(ReasonCode.PROGRESS_REPS, load, min(MAX_TARGET, r + 1), reducedBase)
             }
             var up = next
             if (easy) {
@@ -350,7 +359,12 @@ internal object Progression {
 
     /** 최근 90일 안에, 크게 올리면 닿는 범위(1.6배) 이하의 무게에서 횟수를 못 채운 적이 있는가. */
     fun missedNear(real: List<SessionEv>, base: SessionEv): Boolean =
-        real.any { s -> daysBetween(s.date, base.date) in 0..90 && misses(s).any { it <= base.load * TOWARD_PRIOR_RATIO + EPS } }
+        real.withIndex().any { (i, s) ->
+            daysBetween(s.date, base.date) in 0..90 && misses(s).any { m ->
+                // 그 뒤에 그 무게 이상을 다 채우고 쉬웠다고 했으면 이미 넘어선 실패다.
+                m <= base.load * TOWARD_PRIOR_RATIO + EPS && real.drop(i + 1).none { it.load >= m - 0.005 && it.effort == Effort.EASY && it.hitTarget }
+            }
+        }
 
     /** 바로 앞 세션(28일 안)도 같은 무게였고 첫 세트부터 목표에 모자랐는가. */
     private fun previousShort(real: List<SessionEv>, base: SessionEv): Boolean {
