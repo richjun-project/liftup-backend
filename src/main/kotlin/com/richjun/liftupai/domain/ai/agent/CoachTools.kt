@@ -1418,6 +1418,11 @@ class LogWorkoutTool(
             return mapOf("ok" to false, "error" to "workout_open", "detail" to "They have a workout open in the app. Ask them to finish or close it there first.")
         }
         val started = workoutSessionService.startNewWorkout(ctx.user.id, com.richjun.liftupai.domain.workout.dto.StartWorkoutRequestV2(workoutType = "empty"))
+        // 이미 끝난 운동이다 — 시작 시각을 말한 시간만큼 앞으로. 시작·완료가 같은 순간이면 '사람이 할 수 없는 속도'로 표시됐다
+        workoutSessionRepository.findById(started.sessionId).ifPresent {
+            it.startTime = com.richjun.liftupai.global.time.AppTime.utcNow().minusMinutes(minutes.toLong())
+            workoutSessionRepository.save(it)
+        }
         val result = workoutSessionService.completeWorkout(ctx.user.id, started.sessionId,
             com.richjun.liftupai.domain.workout.dto.CompleteWorkoutRequestV2(exercises = done, duration = minutes, notes = "logged by AI PT chat"))
         return mapOf("ok" to true, "changed" to true, "session_id" to started.sessionId,
