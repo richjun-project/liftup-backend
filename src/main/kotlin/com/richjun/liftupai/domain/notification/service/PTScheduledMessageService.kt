@@ -266,7 +266,11 @@ class PTScheduledMessageService(
         val zone = AppTime.resolveZoneId(userSettingsRepository.findByUser_Id(user.id).orElse(null)?.timeZone)
         val sessions = workoutSessionRepository.findByUserAndStartTimeAfter(user, now.minusHours(38))
         when {
-            sessions.any { it.status == SessionStatus.IN_PROGRESS && it.startTime.isAfter(now.minusHours(TRAINING_NOW_HOURS)) && workoutSessionRepository.hasCompletedSet(it.id) } -> WorkoutToday.TRAINING_NOW
+            // 방금 시작한 세션은 세트 전이어도 운동 중이다(2026-12-22 524 — 시작 47초 뒤 "지금 시작할까?"). 세트 없이 15분이 지나면 나간 것으로 본다
+            sessions.any {
+                it.status == SessionStatus.IN_PROGRESS && it.startTime.isAfter(now.minusHours(TRAINING_NOW_HOURS)) &&
+                    (it.startTime.isAfter(now.minusMinutes(JUST_STARTED_MINUTES)) || workoutSessionRepository.hasCompletedSet(it.id))
+            } -> WorkoutToday.TRAINING_NOW
             com.richjun.liftupai.domain.ai.service.TrainedToday.finishedToday(sessions, zone).any { it.dataQuality == null } -> WorkoutToday.DONE
             else -> WorkoutToday.NOT_YET
         }
@@ -443,6 +447,8 @@ class PTScheduledMessageService(
 
         /** 시작한 지 이만큼 안 된 진행 중 세션만 '지금 운동 중'으로 본다(끝내기를 잊은 세션은 서버가 3시간 무활동 뒤 닫는다) */
         private const val TRAINING_NOW_HOURS = 4L
+        /** 세트 전이어도 '운동 중'으로 보는 시작 뒤 시간(몸 풀기·첫 종목 준비) */
+        private const val JUST_STARTED_MINUTES = 15L
     }
 
     private fun getAllDays(): Set<DayOfWeek> {

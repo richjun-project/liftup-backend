@@ -81,6 +81,16 @@ class PTWorkoutTodaySkipTest {
         assertThat(send(listOf(session(SessionStatus.IN_PROGRESS, 33)))).isNull()
     }
 
+    /**
+     * 2026-12-22 18:29:31 JST 524 가 운동을 시작하고 첫 세트(18:33) 전인 47초 뒤 "ホーム画面から再開して今すぐ取り掛かれるか？"
+     * — 세트가 하나라도 있어야 '운동 중'으로 봐서, 시작하고 몸 푸는 몇 분은 막지 못했다.
+     */
+    @Test
+    fun `방금 시작해 첫 세트 전이면 보내지 않는다`() {
+        assertThat(send(listOf(session(SessionStatus.IN_PROGRESS, 1)), hasSet = false, pro = true)).isNull()
+        assertThat(send(listOf(session(SessionStatus.IN_PROGRESS, 10)), hasSet = false)).isNull()
+    }
+
     @Test
     fun `세트를 하나도 안 누르고 나간 세션·오래된 진행 중 세션은 알림을 막지 않는다`() {
         assertThat(send(listOf(session(SessionStatus.IN_PROGRESS, 22)), hasSet = false)).isNotNull()
