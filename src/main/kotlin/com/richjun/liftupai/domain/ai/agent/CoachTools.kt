@@ -865,7 +865,15 @@ class AddExerciseTool(
  * '플랜 설정에서 바꾸라'고만 했다 — 순서는 사용자가 정하는 것이고, 말하면 바뀌어야 한다.
  */
 @Component
-class SetTodayWorkoutDayTool(private val userPlanService: UserPlanService) : CoachTool {
+class SetTodayWorkoutDayTool(
+    private val userPlanService: UserPlanService,
+    /**
+     * 추천 v3 사용자는 앱 홈의 오늘 Day 가 저장된 current_day 와 다를 수 있다(회전 순서·48시간 회복). 2026-12-23 524:
+     * 홈은 Day 5, 저장값은 이미 4 → "DAY4にしましょう" 에 도구가 '이미 오늘'이라며 아무것도 안 바꿨고, 코치는 홈에서 직접 누르라고 했다.
+     */
+    private val reco3Switch: com.richjun.liftupai.domain.reco3.facade.Reco3Switch? = null,
+    private val reco3Facade: com.richjun.liftupai.domain.reco3.facade.Reco3Facade? = null,
+) : CoachTool {
     override val name = "set_today_workout_day"
     override val mutating = true
     override fun declaration() = mapOf(
@@ -883,8 +891,11 @@ class SetTodayWorkoutDayTool(private val userPlanService: UserPlanService) : Coa
             ?: return mapOf("ok" to false, "error" to "no_active_plan", "detail" to "suggest choosing a plan (OPEN_PLAN)")
         val day = args.intArg("day", 0, 0..plan.totalDays.coerceAtLeast(1) + 1)
         if (day !in 1..plan.totalDays) throw ToolArgumentException("day must be between 1 and ${plan.totalDays}")
-        val previous = plan.currentDay
-        if (day != previous) {
+        val stored = plan.currentDay
+        // 비교 기준은 사용자가 지금 앱에서 보는 오늘 Day. 저장값과 같아도 보이는 Day 가 다르면 앱의 Day 고르기와 똑같이 저장한다
+        // (고른 시각이 남아야 v3 가 그 Day 를 오늘로 본다)
+        val previous = shownToday(ctx, stored)
+        if (day != previous || day != stored) {
             userPlanService.setCurrentDay(ctx.user.id, com.richjun.liftupai.domain.workout.dto.request.SetCurrentDayRequest(day))
         }
         val today = userPlanService.getDayWorkout(ctx.user.id, day, locale = ctx.locale)
@@ -898,6 +909,13 @@ class SetTodayWorkoutDayTool(private val userPlanService: UserPlanService) : Coa
             put("exercises", today.exercises.map { it.exerciseName })
             if (day == previous) put("note", "that day was already today's workout")
         }
+    }
+
+    /** 앱 홈이 보여 주는 오늘 Day — v3 면 엔진의 오늘 Day, 아니거나 실패하면 저장값 */
+    private fun shownToday(ctx: CoachToolContext, stored: Int): Int {
+        val facade = reco3Facade ?: return stored
+        if (reco3Switch?.isV3(ctx.user.id) != true) return stored
+        return runCatching { facade.effectiveDay(facade.load(ctx.user.id, ctx.locale)) }.getOrNull() ?: stored
     }
 }
 

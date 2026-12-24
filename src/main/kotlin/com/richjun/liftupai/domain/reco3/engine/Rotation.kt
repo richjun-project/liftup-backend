@@ -49,11 +49,11 @@ internal object Rotation {
         .filter { it.family.strength && it.family != Family.CORE && (it.role == Role.MAIN || it.role == Role.ACCESSORY) }
         .map { it.family }.toSet()
 
-    /** 그 Day 주력 계열의 절반 이상을 48시간 안(어제·오늘)에 했는가. */
-    private fun worked48h(day: PlanDay, ev: Evidence): Boolean {
+    /** 그 Day 주력 계열의 절반 이상을 [asOf] 기준 48시간 안(그 전날·그날)에 했는가. */
+    private fun worked48h(day: PlanDay, ev: Evidence, asOf: LocalDate): Boolean {
         val fams = mainFamilies(day, ev)
         if (fams.isEmpty()) return false
-        val recent = fams.count { f -> ev.familyLastTrained(f)?.let { daysBetween(it, ev.today) <= 1 } == true }
+        val recent = fams.count { f -> ev.familyLastTrained(f)?.let { daysBetween(it, asOf) <= 1 } == true }
         return recent * 2 >= fams.size
     }
 
@@ -66,9 +66,12 @@ internal object Rotation {
         val idx = all.indexOfFirst { it.dayNumber == last.dayNumber }
         val lastDay = all[idx]
         val queued = all[(idx + 1) % all.size]
-        if (all.size >= 3 && worked48h(queued, ev)) {
+        // 오늘 운동을 이미 했으면 다음 Day 는 빨라야 내일 한다 → 회복은 내일 기준으로 본다(12-23 524: 어제 등·이두를 해
+        // 오늘 저녁 홈이 Day 4 를 건너뛰고 Day 5 를 보였다 — 완료 메시지는 "다음은 Day 4", 내일이면 이미 48시간이 지난다)
+        val asOf = if (!last.date.isBefore(ev.today)) ev.today.plusDays(1) else ev.today
+        if (all.size >= 3 && worked48h(queued, ev, asOf)) {
             val after = all[(idx + 2) % all.size]
-            if (after.dayNumber != queued.dayNumber && !worked48h(after, ev)) {
+            if (after.dayNumber != queued.dayNumber && !worked48h(after, ev, asOf)) {
                 return DayChoice(
                     after.dayNumber, ReasonText.day(DayReasonCode.RECOVERY_48H, locale, day = after.name, other = queued.name),
                     alternativeDayNumber = queued.dayNumber, lastDoneDayNumber = last.dayNumber, lastDoneDate = last.date,

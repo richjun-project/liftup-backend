@@ -59,7 +59,11 @@ class CoachActionService(
         val restSeconds: Int, val compound: Boolean, val rpe: Double, val notes: String?,
     )
 
-    data class PlanState(val planId: Long, val currentDay: Int, val rows: List<Row>, val dayMinutes: Map<Long, Int> = emptyMap()) {
+    data class PlanState(
+        val planId: Long, val currentDay: Int, val rows: List<Row>, val dayMinutes: Map<Long, Int> = emptyMap(),
+        /** 사용자가 Day 를 고른 시각(추천 v3 의 오늘 Day 판단) — 오늘 Day 되돌리기 때 같이 되돌린다. 옛 기록엔 없다(null) */
+        val currentDaySetAt: java.time.LocalDateTime? = null,
+    ) {
         /** 종목 행 지문 — 그 뒤 플랜이 바뀌었는지 본다(현재 Day 는 운동을 마치면 넘어가므로 넣지 않는다) */
         fun fingerprint(): String = sha256(rows.sortedWith(compareBy({ it.dayId }, { it.orderInDay }))
             .joinToString(";") { "${it.dayId}:${it.orderInDay}:${it.exerciseId}:${it.sets}:${it.minReps}:${it.maxReps}:${it.restSeconds}" })
@@ -89,7 +93,7 @@ class CoachActionService(
                 Row(d.id, e.orderInDay, e.exercise.id, e.sets, e.minReps, e.maxReps, e.restSeconds, e.isCompound, e.targetRPE, e.notes)
             }
         }
-        return PlanState(plan.id, plan.currentDay, rows, days.associate { it.id to it.estimatedDurationMinutes })
+        return PlanState(plan.id, plan.currentDay, rows, days.associate { it.id to it.estimatedDurationMinutes }, plan.currentDaySetAt)
     }
 
     /** 바꾼 뒤 상태를 잡아 기록한다. 기록 실패가 도구 결과(이미 바뀐 것)를 되돌리지 않게 따로 커밋한다. */
@@ -137,6 +141,8 @@ class CoachActionService(
             "set_today_workout_day" -> before.plan?.let { p ->
                 val plan = planRepository.findById(p.planId).orElse(null) ?: return refuse("changed_since")
                 plan.currentDay = p.currentDay
+                // 고른 시각도 되돌린다 — 안 그러면 v3 가 되돌린 Day 를 '사용자가 고른 오늘'로 계속 본다(12-24)
+                plan.currentDaySetAt = p.currentDaySetAt
                 planRepository.save(plan)
             }
             "set_available_equipment" -> {

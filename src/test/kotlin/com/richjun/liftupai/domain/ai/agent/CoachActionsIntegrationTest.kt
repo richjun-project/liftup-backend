@@ -14,6 +14,8 @@ import com.richjun.liftupai.domain.workout.entity.PlanStatus
 import com.richjun.liftupai.domain.workout.repository.UserWorkoutPlanRepository
 import com.richjun.liftupai.domain.workout.service.UserPlanService
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -100,11 +102,15 @@ class CoachActionsIntegrationTest : ApiTestSupport() {
     fun `오늘 Day 바꾸기를 되돌리면 원래 Day 로 돌아온다`() {
         userPlanService.applyTemplate(user, "advanced_pplul", null, "ko")
         assertEquals(1, userPlanService.getActivePlan(user.id)!!.currentDay)
+        assertNull(userPlanService.getActivePlan(user.id)!!.currentDaySetAt, "준비: 아직 고른 적 없음")
         assertTrue(toolbox.execute("set_today_workout_day", args("""{"day":3}"""), ctx).changed)
         assertEquals(3, userPlanService.getActivePlan(user.id)!!.currentDay)
+        assertNotNull(userPlanService.getActivePlan(user.id)!!.currentDaySetAt)
         val id = actions.list(user.id).first().action.id
         assertTrue(actions.undo(user.id, id, "ko")!!.ok)
         assertEquals(1, userPlanService.getActivePlan(user.id)!!.currentDay)
+        // 고른 시각도 되돌린다 — 남아 있으면 추천 v3 가 되돌린 Day 1 을 '사용자가 고른 오늘'로 계속 본다(12-24)
+        assertNull(userPlanService.getActivePlan(user.id)!!.currentDaySetAt)
     }
 
     @Test

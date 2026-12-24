@@ -119,6 +119,39 @@ class Reco3RotationTest {
         assertTrue(c.reason.text.contains("밀기") && c.reason.text.contains("당기기"), c.reason.text)
     }
 
+    /** 2026-12-23 524 의 5일 플랜 모양: 상체(밀기+당기기) · 하체 · 밀기 · 당기기 · 하체 */
+    private val five = Kit.plan(
+        Kit.day(1, "上半身", "UPPER", "barbell-bench-press", "cable-seated-row", "cable-pulldown", "ez-barbell-curl"),
+        Kit.day(2, "下半身", "LOWER", "barbell-full-squat", "barbell-romanian-deadlift", "leg-extension-machine"),
+        Kit.day(3, "プッシュ", "PUSH", "dumbbell-incline-bench-press", "dumbbell-seated-shoulder-press", "cable-pushdown"),
+        Kit.day(4, "プル", "PULL", "cable-pulldown", "cable-seated-row", "ez-barbell-curl"),
+        Kit.day(5, "レッグ", "LEGS", "barbell-deadlift", "leg-press-machine-normal-stance", "lying-leg-curl-machine"),
+    )
+
+    @Test
+    fun `오늘 운동을 이미 했으면 회복은 내일 기준 — 어제 쓴 등은 내일이면 48시간이 지나 Day 4 를 건너뛰지 않는다(12-23 524)`() {
+        // 12-03 하체 · 12-04 상체(로우·풀다운·컬 포함) · 오늘 12-05 밀기를 끝냄 → 다음은 내일 이후라 Day 4(당기기)
+        val h = Kit.history { did("2026-12-03", five, 2); did("2026-12-04", five, 1); did(today, five, 3) }
+        val c = Reco3.nextDay(Kit.input(today, plan = five, history = h))
+        assertEquals(4, c.dayNumber, c.reason.text)
+        assertEquals(DayReasonCode.NEXT_IN_ROTATION, c.reason.code)
+        assertNull(c.alternativeDayNumber)
+        // 이튿날 아침에 열어도 같은 Day(완료 메시지 "다음은 Day 4"와 홈이 어긋나지 않는다)
+        assertEquals(4, Reco3.nextDay(Kit.input("2026-12-06", plan = five, history = h)).dayNumber)
+    }
+
+    @Test
+    fun `오늘 운동에서 다음 Day 의 근육을 썼으면 내일 기준으로도 48시간 안 — 그다음 Day 를 먼저`() {
+        val h = Kit.history {
+            did("2026-12-03", five, 2)
+            did(today, five, 3, extra = listOf("cable-pulldown", "cable-seated-row"))
+        }
+        val c = Reco3.nextDay(Kit.input(today, plan = five, history = h))
+        assertEquals(5, c.dayNumber, c.reason.text)
+        assertEquals(DayReasonCode.RECOVERY_48H, c.reason.code)
+        assertEquals(4, c.alternativeDayNumber)
+    }
+
     @Test
     fun `이틀이 지났으면 원래 순서대로`() {
         val h = Kit.history { did("2026-12-03", ppl, 3, extra = listOf("barbell-bench-press", "dumbbell-seated-shoulder-press")) }
