@@ -61,7 +61,6 @@ class ChatService(
             val history = chatMessageRepository
                 .findByUserOrderByTimestampDesc(user, PageRequest.of(0, 10))
                 .content
-                .filter { it.messageType != MessageType.SYSTEM }
                 .reversed()
                 .map { (it.userMessage ?: "") to (it.aiResponse ?: "") }
             val aiResponse = geminiAIService.generateResponse(request.message, user, history)

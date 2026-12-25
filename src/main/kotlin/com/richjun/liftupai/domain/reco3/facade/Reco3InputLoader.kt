@@ -1,5 +1,6 @@
 package com.richjun.liftupai.domain.reco3.facade
 
+import com.richjun.liftupai.domain.workout.util.IdleSessionPolicy
 import com.richjun.liftupai.domain.reco3.engine.CatchUpDismissal
 import com.richjun.liftupai.domain.reco3.engine.Effort
 import com.richjun.liftupai.domain.reco3.engine.EngineInput
@@ -86,6 +87,8 @@ class Reco3Loaded(
     val lastSessionStart: LocalDateTime?,
     /** 종목 id → 그 종목이 부담을 주는 부상 부위 코드. 저장된 종목은 그대로 두고 화면에 주의 표시만 한다. */
     val injuryCautions: Map<Long, List<String>> = emptyMap(),
+    /** 진행 중 세션의 종목에 이미 연결된 처방(종목 id → 처방). 운동 중 다시 조회해도 그 값을 답한다. */
+    val runningRx: Map<Long, RecoPrescription> = emptyMap(),
 ) {
     fun day(dayNumber: Int): Reco3DayInfo? = days.firstOrNull { it.dayNumber == dayNumber }
     fun name(exerciseId: Long): String = names[exerciseId] ?: exercises[exerciseId]?.name ?: exerciseId.toString()
@@ -138,11 +141,14 @@ class Reco3InputLoader(
         // "피드백만 남긴 날도 그 계열을 했다"·"이미 낮춘 처방을 냈다"(13장 6-6)에만 쓴다. 예전에는 여기서 걸러져 세 규칙이 운영에서 돌지 않았다.
         val fromUtc = AppTime.toUtc(today.minusDays(HISTORY_DAYS + 1).atStartOfDay(), zone)
         val historyRows = historyRows(userId, fromUtc)
-        val activeSessionId = activeSessionId(userId)
+        // 진행 중인 세션이 둘 이상이면 모두 근거에서 뺀다(가장 최근 것만 빼면 앞의 것이 학습됐다).
+        val running = activeSessionIds(userId).filter { id -> isRunning(historyRows.filter { it.sessionId == id }) }
+        val activeSessionId = running.firstOrNull()
+        val otherRunning = running.drop(1).toSet()
         val rxIds = historyRows.mapNotNull { it.prescriptionId }.toSet()
         val issued = if (rxIds.isEmpty()) emptyMap() else prescriptionRepository.findIssuedByIds(rxIds).associateBy { it.id }
         val daySets = mutableMapOf<Long, Int>()
-        val history = historyRows.map { r ->
+        val history = historyRows.filter { it.sessionId !in otherRunning }.map { r ->
             val rx = issued[r.prescriptionId]?.takeIf {
                 it.userId == userId && it.exerciseId == r.exerciseId && (it.sessionId == null || it.sessionId == r.sessionId)
             }
@@ -154,7 +160,10 @@ class Reco3InputLoader(
             r.toPerformedSet(zone, rx)
         }
         // '운동한 세션'은 완료 세트가 있는 세션이다(열기만 한 세션은 홈에서 고른 Day 를 바꾸지 않는다)
-        val lastSessionStart = historyRows.filter { it.completed && it.sessionId != activeSessionId }.maxOfOrNull { it.sessionStart }
+        // 시작 시각이 미래인 기록(기기 시계가 틀린 저장)은 세지 않는다 — 홈에서 고른 Day 를 계속 무효로 만든다.
+        val latestAllowed = AppTime.utcNow().plusHours(FUTURE_SKEW_HOURS)
+        val lastSessionStart = historyRows.filter { it.completed && it.sessionId !in running && !it.sessionStart.isAfter(latestAllowed) }
+            .maxOfOrNull { it.sessionStart }
 
         val workingWeights = workingWeightRepository.findByUserIdAndSetDateGreaterThanEqual(userId, today.minusDays(HISTORY_DAYS))
             .map { WorkingWeight(it.exerciseId, it.loadKg, it.reps, it.setDate, savedAtEpochSec = it.createdAt.toEpochSecond(ZoneOffset.UTC)) }
@@ -226,10 +235,17 @@ class Reco3InputLoader(
             blockedExerciseIds = blockedBy(ctx, exercises.values),
             prescribedDaySets = daySets,
         )
+        val runningRx = historyRows.filter { it.sessionId == activeSessionId }.mapNotNull { r ->
+            issued[r.prescriptionId]?.takeIf { it.userId == userId && it.exerciseId == r.exerciseId && (it.sessionId == null || it.sessionId == r.sessionId) }
+        }.associateBy { it.exerciseId }
+            // 처방이 나간 뒤 '내 무게'를 고쳤으면 새로 계산한다.
+            .filterNot { (id, rx) -> workingWeights.any { it.exerciseId == id && (it.savedAtEpochSec ?: 0L) >= rx.issuedAt.toEpochSecond(ZoneOffset.UTC) } }
+
         return Reco3Loaded(
             userId = userId, input = input, zone = zone, locale = locale, ctx = ctx, plan = plan, days = days,
             exercises = exercises, names = names, completedSessionCount = completedSessions, lastSessionStart = lastSessionStart,
             injuryCautions = injuryCautions(ctx.injuries, exercises.values),
+            runningRx = runningRx,
         )
     }
 
@@ -292,7 +308,7 @@ class Reco3InputLoader(
     ).setParameter("uid", userId).setParameter("from", fromUtc).resultList.map { r ->
         HistoryRow(
             sessionId = (r[0] as Number).toLong(), exerciseId = (r[1] as Number).toLong(), setNumber = (r[2] as Number).toInt(),
-            weight = (r[3] as Number).toDouble(), reps = (r[4] as Number).toInt(), completedAt = r[5] as LocalDateTime?,
+            weight = (r[3] as Number?)?.toDouble() ?: Double.NaN, reps = (r[4] as Number).toInt(), completedAt = r[5] as LocalDateTime?,
             sessionStart = r[6] as LocalDateTime, notes = r[7] as String?, prescriptionId = (r[8] as Number?)?.toLong(),
             effort = (r[9] as Number?)?.toInt(), firstSetEffort = (r[10] as Number?)?.toInt(), planDayNumber = (r[11] as Number?)?.toInt(),
             completed = r[12] as Boolean? ?: false, planId = (r[13] as Number?)?.toLong(),
@@ -318,10 +334,23 @@ class Reco3InputLoader(
         }.toMap()
     }
 
-    private fun activeSessionId(userId: Long): Long? = em.createQuery(
+    private fun activeSessionIds(userId: Long): List<Long> = em.createQuery(
         "select s.id from WorkoutSession s where s.user.id = :uid and s.status = :st order by s.startTime desc, s.id desc",
         java.lang.Long::class.java,
-    ).setParameter("uid", userId).setParameter("st", SessionStatus.IN_PROGRESS).setMaxResults(1).resultList.firstOrNull()?.toLong()
+    ).setParameter("uid", userId).setParameter("st", SessionStatus.IN_PROGRESS).resultList.map { it.toLong() }
+
+    /**
+     * 진행 중으로 남은 세션이 지금도 운동 중인가. 시작한 지 24시간이 넘었거나(runningSession 과 같은 기준) 마지막 완료 세트 뒤
+     * [IdleSessionPolicy.IDLE_HOURS] 시간이 지났으면 끝난 것으로 보고 완료 세트를 근거로 센다 — '운동 완료'를 안 누른 어제 운동이
+     * 정리될 때까지 오늘 처방에 안 보이던 것.
+     */
+    private fun isRunning(rows: List<HistoryRow>): Boolean {
+        val first = rows.firstOrNull() ?: return true // 세트가 없으면 근거도 없다
+        val now = AppTime.utcNow()
+        if (!first.sessionStart.isAfter(now.minusHours(RUNNING_HOURS))) return false
+        val lastDone = rows.filter { it.completed }.mapNotNull { it.completedAt }.maxOrNull() ?: return true
+        return lastDone.isAfter(now.minusHours(IdleSessionPolicy.IDLE_HOURS))
+    }
 
     private fun translatedNames(exercises: Collection<Exercise>, locale: String): Map<Long, String> {
         if (locale == "en" || exercises.isEmpty()) return emptyMap()
@@ -332,6 +361,10 @@ class Reco3InputLoader(
     companion object {
         /** 엔진이 읽는 기간과 같다(쉰 기간 감량표 224일 이상 구간까지). */
         const val HISTORY_DAYS = Evidence.HISTORY_DAYS
+        /** 진행 중 세션으로 보는 최대 시간(WorkoutSessionService.runningSession 과 같다) */
+        const val RUNNING_HOURS = 24L
+        /** 서버·기기 시계 차이로 봐주는 미래 시각 */
+        const val FUTURE_SKEW_HOURS = 1L
         /** 보충 빼기는 4주 안의 것만 본다(엔진의 차단 규칙 창) */
         const val DISMISSAL_DAYS = 28L
         /** 채팅으로 적어 넣은 세션의 표시(CoachTools.LogWorkoutTool) */

@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.Table
+import jakarta.persistence.UniqueConstraint
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -50,7 +51,7 @@ class RecoPrescription(
 
 /** "내 무게" — 사용자가 직접 알려 준 무게(앱 화면·채팅). 사용자·종목·날짜마다 한 줄(같은 날 다시 고치면 덮어쓴다). */
 @Entity
-@Table(name = "reco_working_weights")
+@Table(name = "reco_working_weights", uniqueConstraints = [UniqueConstraint(name = "uk_reco_ww_user_ex_date", columnNames = ["user_id", "exercise_id", "set_date"])])
 class RecoWorkingWeight(
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     val id: Long = 0,
@@ -64,7 +65,7 @@ class RecoWorkingWeight(
 
 /** 건너뛴 Day 보충 종목을 뺀 기록(사용자 시간대 날짜, 하루 한 줄). */
 @Entity
-@Table(name = "reco_catch_up_dismissals")
+@Table(name = "reco_catch_up_dismissals", uniqueConstraints = [UniqueConstraint(name = "uk_reco_dismiss_user_ex_date", columnNames = ["user_id", "exercise_id", "dismissed_date"])])
 class RecoCatchUpDismissal(
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     val id: Long = 0,

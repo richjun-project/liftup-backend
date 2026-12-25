@@ -11,6 +11,7 @@ import com.richjun.liftupai.domain.chat.entity.ChatMessage
 import com.richjun.liftupai.domain.chat.entity.MessageType
 import com.richjun.liftupai.domain.chat.entity.MessageStatus
 import com.richjun.liftupai.domain.chat.repository.ChatMessageRepository
+import com.richjun.liftupai.global.exception.MealAnalysisFailedException
 import com.richjun.liftupai.global.exception.ResourceNotFoundException
 import com.richjun.liftupai.global.time.AppTime
 import com.richjun.liftupai.domain.upload.service.FileUploadService
@@ -125,9 +126,12 @@ class NutritionService(
         // (b) 트랜잭션 밖: Gemini AI를 사용한 이미지 기반 식단 분석 (블로킹 외부 호출 — DB 커넥션 점유 없음)
         val aiResponse = geminiAIService.analyzeMealImage(request.imageUrl, user)
 
-        // (c) 짧은 트랜잭션: AI 응답 파싱 + 결과 저장
+        // 이미지를 못 읽었거나 AI 가 실패하면 0kcal 를 기록하지 않고 오류로 — 앱은 '분석 실패'를 보이고 횟수도 안 깎는다
+        val analyzed = parseMealAnalysisResponse(aiResponse, locale, userId) ?: throw MealAnalysisFailedException()
+
+        // (c) 짧은 트랜잭션: 결과 저장
         return transactionTemplate.execute {
-            val parsedResponse = parseMealAnalysisResponse(aiResponse, locale, userId)
+            val parsedResponse = analyzed
 
             // 분석 결과를 DB에 저장
             val mealType = determineMealType(userId)
@@ -183,9 +187,9 @@ class NutritionService(
     fun logMealFromText(userId: Long, description: String, mealType: String?): LoggedMeal? {
         val user = userRepository.findById(userId).orElseThrow { ResourceNotFoundException("User not found") }
         val locale = resolveLocale(userId)
-        val parsed = parseMealAnalysisResponse(geminiAIService.analyzeMealText(description, user), locale, userId)
+        val parsed = parseMealAnalysisResponse(geminiAIService.analyzeMealText(description, user), locale, userId) ?: return null
         val m = parsed.macros
-        if (parsed.calories <= 0 || (m.protein + m.carbs + m.fat) <= 0.0) return null
+        if (m.protein + m.carbs + m.fat <= 0.0) return null
         val type = mealType?.trim()?.uppercase()?.let { t -> MealType.values().firstOrNull { it.name == t } } ?: determineMealType(userId)
         val items = parsed.mealInfo.ingredients.map { it.trim() }.filter { it.isNotEmpty() }
         val saved = mealLogRepository.save(MealLog(
@@ -392,7 +396,7 @@ class NutritionService(
         """.trimIndent()
     }
 
-    private fun parseMealAnalysisResponse(aiResponse: String, locale: String, userId: Long): MealAnalysisResponse {
+    private fun parseMealAnalysisResponse(aiResponse: String, locale: String, userId: Long): MealAnalysisResponse? {
         return try {
             // JSON 응답 파싱
             val cleanedResponse = aiResponse
@@ -409,7 +413,7 @@ class NutritionService(
             val mealName = jsonResponse["meal_name"] as? String ?: AILocalization.message("nutrition.default.meal_name", locale)
             val ingredients = (jsonResponse["ingredients"] as? List<String>) ?: emptyList()
             val portion = jsonResponse["portion"] as? String ?: AILocalization.message("nutrition.default.portion", locale)
-            val calories = parseNumber(jsonResponse["calories"])?.toInt() ?: 0
+            val calories = parseNumber(jsonResponse["calories"])?.toInt() ?: return null
 
             // 매크로 영양소 파싱 개선
             val protein = parseNutrientValue(jsonResponse["protein"]) ?: 0.0
@@ -419,6 +423,9 @@ class NutritionService(
             val suggestions = (jsonResponse["suggestions"] as? List<String>) ?: emptyList()
 
             logger.info("Parsed macros - Protein: $protein, Carbs: $carbs, Fat: $fat")
+
+            // 음식이 아니거나 못 알아본 사진은 전부 0 으로 온다
+            if (calories <= 0 && protein + carbs + fat <= 0.0) return null
 
             MealAnalysisResponse(
                 mealInfo = MealInfo(
@@ -432,19 +439,9 @@ class NutritionService(
                 suggestions = suggestions
             )
         } catch (e: Exception) {
-            logger.error("Error parsing AI response: ${e.message}", e)
-            logger.error("Raw AI response: $aiResponse")
-            MealAnalysisResponse(
-                mealInfo = MealInfo(
-                    name = AILocalization.message("nutrition.default.meal_name_error", locale),
-                    ingredients = listOf(AILocalization.message("nutrition.default.ingredient_unknown", locale)),
-                    portion = AILocalization.message("nutrition.default.portion", locale),
-                    type = AILocalization.message("nutrition.default.unknown", locale)
-                ),
-                calories = 0,
-                macros = Macros(0.0, 0.0, 0.0),
-                suggestions = listOf(AILocalization.message("nutrition.default.retry", locale))
-            )
+            logger.warn("Meal analysis failed: {}", e.message)
+            logger.debug("Raw AI response: {}", aiResponse)
+            null
         }
     }
 

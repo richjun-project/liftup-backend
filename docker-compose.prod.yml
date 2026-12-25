@@ -71,6 +71,8 @@ services:
       QDRANT_HOST: qdrant
       QDRANT_PORT: 6334
       REVENUECAT_WEBHOOK_SECRET: ${REVENUECAT_WEBHOOK_SECRET}
+      # 소셜 로그인 토큰의 대상(앱) 확인: false 면 안 맞아도 로그만 남긴다([AUTH-AUD])
+      OAUTH_AUDIENCE_ENFORCE: ${OAUTH_AUDIENCE_ENFORCE:-false}
     volumes:
       - ./uploads:/app/uploads
       # 컨테이너 재생성(배포)에도 로그가 남도록 호스트에 보존 — logback-spring.xml 참고

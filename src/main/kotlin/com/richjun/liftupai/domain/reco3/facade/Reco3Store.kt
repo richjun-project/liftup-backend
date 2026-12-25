@@ -70,17 +70,10 @@ class Reco3Store(
     @Transactional
     fun saveWorkingWeight(userId: Long, exerciseId: Long, loadKg: Double, reps: Int): RecoWorkingWeight {
         val today = today(userId)
-        val now = AppTime.utcNow()
-        val row = workingWeightRepository.findFirstByUserIdAndExerciseIdAndSetDate(userId, exerciseId, today)
-        if (row != null) {
-            row.loadKg = loadKg
-            row.reps = reps
-            row.createdAt = now
-            return workingWeightRepository.save(row)
-        }
-        return workingWeightRepository.save(
-            RecoWorkingWeight(userId = userId, exerciseId = exerciseId, loadKg = loadKg, reps = reps, setDate = today, createdAt = now)
-        )
+        workingWeightRepository.upsert(userId, exerciseId, loadKg, reps, today, AppTime.utcNow())
+        val row = requireNotNull(workingWeightRepository.findFirstByUserIdAndExerciseIdAndSetDate(userId, exerciseId, today))
+        em.refresh(row) // 같은 트랜잭션에서 이미 읽었던 줄이면 옛 값이 남아 있다
+        return row
     }
 
     /** API 용: 검사 실패를 400/404 로 */
@@ -104,11 +97,7 @@ class Reco3Store(
         if (exerciseId == null || exerciseId <= 0) throw BadRequestException("exercise_id is required")
         if (!exerciseExists(exerciseId)) throw BadRequestException("Exercise $exerciseId not found")
         val today = today(userId)
-        if (!dismissalRepository.existsByUserIdAndExerciseIdAndDismissedDate(userId, exerciseId, today)) {
-            dismissalRepository.save(
-                RecoCatchUpDismissal(userId = userId, exerciseId = exerciseId, dismissedDate = today, createdAt = AppTime.utcNow())
-            )
-        }
+        dismissalRepository.insertIfAbsent(userId, exerciseId, today, AppTime.utcNow())
         return today
     }
 

@@ -65,6 +65,8 @@ class StaleSessionCleanupService(
             val anySetDone = workoutExerciseRepository.findBySessionIdOrderByOrderInSession(s.id)
                 .any { ex -> ex.sets.any { set -> set.completed } }
             if (anySetDone && s.startTime.isAfter(anyCutoff)) continue
+            // 한 번 완료로 센 뒤 앱이 다시 연 세션은 버리지 않는다 — 1단계가 마지막 세트 3시간 뒤 다시 완료로 닫는다
+            if (anySetDone && s.closeReason == "REOPENED") continue
             s.status = SessionStatus.ABANDONED
             s.endTime = now
             closed++

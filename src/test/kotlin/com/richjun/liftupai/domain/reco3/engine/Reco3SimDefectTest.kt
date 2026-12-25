@@ -439,10 +439,10 @@ class Reco3SimDefectTest {
     }
 
     @Test
-    fun `2R 쉬웠다고 하면서도 더 무거운 처방을 따르지 않았으면 한 번으로 그 위 칸을 뺀다`() {
+    fun `2R 쉬웠다고 하면서도 더 무거운 처방을 두 번 따르지 않았으면 그 위 칸을 뺀다`() {
         val curl = "dumbbell-curls"
         val h = Kit.history {
-            session("2026-11-29") { ex(curl, 10.0, 12, rx = Kit.rx(10.0, 12, 10, 12), effort = Effort.EASY) }
+            session("2026-11-29") { ex(curl, 10.0, 12, rx = Kit.rx(12.0, 10, 10, 12), effort = Effort.EASY) }
             session("2026-12-02") { ex(curl, 10.0, 12, rx = Kit.rx(12.0, 10, 10, 12), effort = Effort.EASY) }
         }
         val r = rx("2026-12-05", h, curl)

@@ -645,12 +645,14 @@ class UserPlanService(
     }
 
     /**
-     * 화면에 보이는 종목 [shownId] 가 활성 플랜의 어느 종목인가 — 플랜에 그대로 있으면 자기 자신, 엔진이 바꿔 보여 준 종목이면 원래 종목,
+     * 화면에 보이는 종목 [shownId] 가 활성 플랜의 어느 종목인가 — 엔진이 바꿔 보여 준 종목이면 원래 종목(오늘 화면 우선), 플랜에 그대로 있으면 자기 자신,
      * 플랜과 상관없으면 null(채팅에서 이미 다른 종목으로 바뀌었거나, 그날만 직접 더한 종목).
      */
     @Transactional(readOnly = true)
     fun planExerciseFor(userId: Long, shownId: Long): Long? {
         val ids = planExerciseIdsByDay(userId).flatten().toSet()
+        // 오늘 화면에서 엔진이 바꿔 보여 준 종목이면 원래 종목 — 다른 Day 에 같은 종목이 원래 있어도
+        reco3Bridge?.planExerciseShownAs(userId, shownId, todayOnly = true)?.takeIf { it in ids }?.let { return it }
         if (shownId in ids) return shownId
         return reco3Bridge?.planExerciseShownAs(userId, shownId)?.takeIf { it in ids }
     }

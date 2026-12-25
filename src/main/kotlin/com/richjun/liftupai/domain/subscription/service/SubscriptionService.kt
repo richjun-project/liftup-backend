@@ -33,7 +33,7 @@ class SubscriptionService(
         return SubscriptionStatusResponse(
             plan = subscription.plan.displayName,
             status = subscription.status.name,
-            expiryDate = AppTime.formatUtc(subscription.expiryDate),
+            expiryDate = AppTime.formatUtc(subscription.accessEndsAt()),
             features = subscription.plan.features,
             autoRenew = subscription.autoRenew
         )
@@ -89,9 +89,7 @@ class SubscriptionService(
     }
 
     private fun checkAndUpdateExpiredSubscription(subscription: Subscription) {
-        if (subscription.expiryDate != null &&
-            subscription.expiryDate!!.isBefore(AppTime.utcNow()) &&
-            subscription.status == SubscriptionStatus.ACTIVE) {
+        if (subscription.isExpired() && subscription.status == SubscriptionStatus.ACTIVE) {
 
             subscription.status = SubscriptionStatus.EXPIRED
             subscription.plan = SubscriptionPlan.FREE
@@ -126,8 +124,7 @@ class SubscriptionService(
         val subscription = subscriptionRepository.findByUser_Id(userId).orElse(null)
             ?: return false
 
-        return subscription.status == SubscriptionStatus.ACTIVE &&
-               subscription.plan != SubscriptionPlan.FREE
+        return subscription.hasPaidAccess()
     }
 
     @Transactional(readOnly = true)
@@ -135,7 +132,7 @@ class SubscriptionService(
         val subscription = subscriptionRepository.findByUser_Id(userId).orElse(null)
             ?: return SubscriptionPlan.FREE
 
-        if (subscription.status != SubscriptionStatus.ACTIVE) {
+        if (!subscription.hasPaidAccess()) {
             return SubscriptionPlan.FREE
         }
 

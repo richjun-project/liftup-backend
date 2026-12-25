@@ -89,7 +89,9 @@ object AutoLoad {
 
         // ── 단위와 무게 칸 ──
         val timeBased = p == "STRETCHING" || p == "CARDIO" || p == "CARRY" ||
-            (p == "PLANK" && DYNAMIC_PLANK.none { s.contains(it) }) || HOLD_HINTS.any { s.contains(it) }
+            (p == "PLANK" && DYNAMIC_PLANK.none { s.contains(it) }) ||
+            // "2-sec-hold" 는 반복마다 잠깐 멈추는 동작이지 버티기가 아니다.
+            (HOLD_HINTS.any { s.contains(it) } && !s.contains("sec-hold"))
         var unit: LoadUnit
         var ladder: LadderKind?
         when (eq) {
@@ -97,7 +99,7 @@ object AutoLoad {
                 unit = LoadUnit.TOTAL
                 ladder = if (has("ez-", "ez_") || p in LIGHT_BAR_PATTERNS) LadderKind.EZ_BAR else LadderKind.BARBELL
             }
-            "DUMBBELL" -> { unit = if (has("goblet")) LoadUnit.TOTAL else LoadUnit.PER_HAND; ladder = LadderKind.DUMBBELL }
+            "DUMBBELL" -> { unit = if (has("goblet", "pullover")) LoadUnit.TOTAL else LoadUnit.PER_HAND; ladder = LadderKind.DUMBBELL }
             "KETTLEBELL" -> {
                 unit = if (has("goblet", "swing", "deadlift", "single", "turkish", "halo")) LoadUnit.TOTAL else LoadUnit.PER_HAND
                 ladder = LadderKind.KETTLEBELL

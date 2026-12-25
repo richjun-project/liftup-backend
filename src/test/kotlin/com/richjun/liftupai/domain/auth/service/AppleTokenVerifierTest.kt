@@ -42,7 +42,7 @@ class AppleTokenVerifierTest {
     }
 
     private var fetches = 0
-    private fun verifier(keys: () -> String = { jwks("K1" to apple) }) = AppleTokenVerifier(mapper, "com.example.liftupai").also {
+    private fun verifier(keys: () -> String = { jwks("K1" to apple) }) = AppleTokenVerifier(mapper, "com.example.liftupai", true).also {
         it.clock = { time }
         it.fetchKeys = { fetches++; keys() }
     }
@@ -83,6 +83,14 @@ class AppleTokenVerifierTest {
     }
 
     @Test
+    fun `대상 확인을 켜기 전에는 다른 aud 도 통과시킨다(서명·만료는 그대로 확인)`() {
+        val v = AppleTokenVerifier(mapper, "com.example.liftupai", false).also { it.clock = { time }; it.fetchKeys = { jwks("K1" to apple) } }
+        assertEquals("001.abc", v.verify(token(claims = claims("aud" to "com.other.app")))["sub"])
+        rejected(v, token(claims = claims("exp" to now / 1000 - 600)))
+        rejected(v, token(key = attacker))
+    }
+
+    @Test
     fun `Apple 이 키를 바꾸면 다시 받고, 모르는 키로 계속 두드려도 1분에 한 번만 받는다`() {
         var current = jwks("K1" to apple)
         val v = verifier { current }
@@ -112,7 +120,7 @@ class AppleTokenVerifierTest {
     @Test
     @EnabledIfEnvironmentVariable(named = "APPLE_KEYS_LIVE", matches = "1")
     fun `실제 Apple 공개키 응답을 읽는다`() {
-        val v = AppleTokenVerifier(mapper, "com.example.liftupai")
+        val v = AppleTokenVerifier(mapper, "com.example.liftupai", true)
         val body = v.fetchKeys()
         val kids = mapper.readTree(body).path("keys").map { it.path("kid").asText() }
         assertTrue(kids.isNotEmpty(), body.take(200))

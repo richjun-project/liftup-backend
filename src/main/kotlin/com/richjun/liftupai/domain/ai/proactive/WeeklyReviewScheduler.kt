@@ -55,7 +55,7 @@ class WeeklyReviewScheduler(
     /** @return 보낸 수 */
     fun runAt(nowUtc: LocalDateTime): Int {
         var sent = 0
-        val subs = subscriptionRepository.findAll().filter { it.status == SubscriptionStatus.ACTIVE && it.plan != SubscriptionPlan.FREE }
+        val subs = subscriptionRepository.findAll().filter { it.hasPaidAccess() }
         for (sub in subs) {
             // 구독 행의 user 는 닫힌 세션의 지연 프록시 — id 만 읽고 사용자는 새로 읽는다(스케줄러 스레드엔 트랜잭션이 없다)
             val user = userRepository.findById(sub.user.id).orElse(null) ?: continue

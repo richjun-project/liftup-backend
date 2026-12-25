@@ -33,6 +33,12 @@ class ExerciseQdrantService(
 
     private fun createCollectionIfNotExists() {
         try {
+            // 있는데 만들려고 하면 클라이언트 라이브러리가 ALREADY_EXISTS 를 ERROR 로 남긴다 — 먼저 확인한다
+            if (qdrantClient.collectionExistsAsync(collectionName).get()) {
+                logger.info("Qdrant collection '{}' already exists", collectionName)
+                return
+            }
+
             val vectorParams = VectorParams.newBuilder()
                 .setSize(vectorSize.toLong())
                 .setDistance(Distance.Cosine)
@@ -46,7 +52,7 @@ class ExerciseQdrantService(
             logger.info("Qdrant collection '{}' created successfully", collectionName)
         } catch (e: Exception) {
             if (e.message?.contains("already exists") == true || e.message?.contains("ALREADY_EXISTS") == true) {
-                logger.debug("Qdrant collection '{}' already exists", collectionName)
+                logger.info("Qdrant collection '{}' already exists", collectionName)
             } else {
                 logger.warn("Error creating Qdrant collection: {}", e.message)
             }

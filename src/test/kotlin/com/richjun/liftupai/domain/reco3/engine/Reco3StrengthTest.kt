@@ -99,9 +99,9 @@ class Reco3StrengthTest {
     }
 
     @Test
-    fun `400일이 넘은 기록과 미래 날짜 기록은 쓰지 않는다`() {
+    fun `3년이 넘은 기록과 미래 날짜 기록은 쓰지 않는다`() {
         val h = Kit.history {
-            session("2025-10-01") { ex(bench, 60.0, 10) }
+            session("2023-10-01") { ex(bench, 60.0, 10) }
             session("2026-12-20") { ex(bench, 70.0, 10) }
         }
         assertEquals(ReasonCode.COLD_START, rx(h, bench).reason.code)

@@ -27,8 +27,8 @@ internal class Strength(private val ev: Evidence) {
 
     /** 계열 계산에 넣는 종목 값 — 한 손 기준인지 물어볼 기록(양손 합계 의심)은 빼고 계산한다(DESIGN 4.6 '계열 계산에서 빼고'). */
     private val familyMembers: List<Ex> = exercises.values.mapNotNull { x ->
-        if (ev.unitSuspects.none { it.exerciseId == x.id }) return@mapNotNull x
-        val ss = ev.accepted(x.id).filter { it !in ev.unitSuspects }
+        if (ev.unitSuspects.none { it.exerciseId == x.id } && ev.accepted(x.id).none { ev.isTour(it.sessionId) }) return@mapNotNull x
+        val ss = ev.accepted(x.id).filter { it !in ev.unitSuspects && !ev.isTour(it.sessionId) }
         val e = exerciseE1rm(ss, today) ?: return@mapNotNull null
         Ex(x.id, x.p, e, evidenceCount(ss, today))
     }
@@ -88,7 +88,7 @@ internal class Strength(private val ev: Evidence) {
 
     /** 계열 추정 = [n_f/(n_f+2)] × 계열 e1RM + [2/(n_f+2)] × 표 기본값 × (1 + 0.5 × (g − 1)) */
     fun familyEstimate(f: Family): Double {
-        val prior = table(f) * (1 + 0.5 * (g(f) - 1))
+        val prior = table(f) * (1 + (0.5 + (if (f.compound) COMPOUND_PART_PULL else 0.0) * partProof(f)) * (g(f) - 1))
         val fam = families[f] ?: return prior
         return fam.n / (fam.n + 2) * fam.e1rm + 2 / (fam.n + 2) * prior
     }
@@ -145,6 +145,9 @@ internal class Strength(private val ev: Evidence) {
 
         /** 최근성 = 0.5 ^ (경과일 / 42) */
         const val FAMILY_TRUST_K = 1.0
+        /** 다른 계열에서 증명한 복합 계열은 부위 근력을 반이 아니라 증명한 만큼 더 끌어온다(16장 B3). */
+        const val COMPOUND_PART_PULL = 0.5
+
         /** 다른 계열 하나로 증명하면 절반, 셋이면 3/4 만큼 믿는다. */
         const val PART_PROOF_K = 1.0
 

@@ -26,7 +26,8 @@ import java.util.Base64
 @Component
 class AppleTokenVerifier(
     private val objectMapper: ObjectMapper,
-    @Value("\${oauth.apple.client-id:NOT_SET}") private val clientId: String,
+    @Value("\${oauth.apple.client-ids:com.example.liftupai}") private val clientIds: String,
+    @Value("\${oauth.audience-enforce:false}") private val enforceAudience: Boolean,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -40,7 +41,7 @@ class AppleTokenVerifier(
     @Volatile private var fetchedAt = 0L
     private var triedAt = 0L
 
-    /** 검증된 claims. 서명·발급자·대상·만료 중 하나라도 틀리면 [IllegalArgumentException] */
+    /** 검증된 claims. 서명·발급자·만료(enforce 면 대상도) 중 하나라도 틀리면 [IllegalArgumentException] */
     fun verify(identityToken: String): Map<String, Any> {
         val parts = identityToken.split(".")
         require(parts.size == 3) { "Invalid Apple identity token format" }
@@ -59,7 +60,9 @@ class AppleTokenVerifier(
 
         val claims = json(parts[1])
         require(claims.path("iss").asText() == ISSUER) { "Invalid Apple token issuer" }
-        require(clientId == "NOT_SET" || claims.path("aud").asText() == clientId) { "Invalid Apple token audience" }
+        require(OAuthAudience.allows("apple", claims.path("aud").asText(), OAuthAudience.parse(clientIds), enforceAudience)) {
+            "Invalid Apple token audience"
+        }
         require(claims.path("exp").asLong() * 1000 + LEEWAY_MS > clock()) { "Expired Apple token" }
         require(claims.path("sub").asText().isNotBlank()) { "Apple token has no subject" }
         @Suppress("UNCHECKED_CAST")

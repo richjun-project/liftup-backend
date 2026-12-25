@@ -625,6 +625,14 @@ class UserService(
         executeDelete("DELETE FROM chat_messages WHERE user_id = :userId", userId)
         executeDelete("DELETE FROM coach_memories WHERE user_id = :userId", userId)
 
+        // AI 행동 기록·추천 엔진 저장·결제 웹훅 기록 — 전부 user_id 일반 컬럼(FK 없음)
+        executeDelete("DELETE FROM coach_actions WHERE user_id = :userId", userId)
+        executeDelete("DELETE FROM reco_prescriptions WHERE user_id = :userId", userId)
+        executeDelete("DELETE FROM reco_working_weights WHERE user_id = :userId", userId)
+        executeDelete("DELETE FROM reco_feedback WHERE user_id = :userId", userId)
+        executeDelete("DELETE FROM reco_catch_up_dismissals WHERE user_id = :userId", userId)
+        executeDelete("DELETE FROM revenuecat_events WHERE user_id = :userId", userId)
+
         // 회복
         executeDelete("DELETE FROM recovery_activities WHERE user_id = :userId", userId)
         executeDelete("DELETE FROM muscle_recovery WHERE user_id = :userId", userId)

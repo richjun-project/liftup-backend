@@ -10,6 +10,8 @@ class ValidationUtil {
         private val EMAIL_PATTERN = Regex("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}\$")
         // 디바이스 ID 패턴: 알파벳, 숫자, 하이픈, 언더스코어, 점(.) 허용
         private val DEVICE_ID_PATTERN = Regex("^[a-zA-Z0-9._-]+\$")
+        // 안드로이드 Build.ID(UP1A.231005.007, 뒤에 .A3 같은 꼬리가 붙기도 한다)
+        private val ANDROID_BUILD_ID_PATTERN = Regex("^[A-Za-z0-9]+\\.\\d{6}\\.\\d+([._-][A-Za-z0-9]+)*\$")
     }
 
     fun isValidEmail(email: String): Boolean {
@@ -33,6 +35,10 @@ class ValidationUtil {
         // 알파벳, 숫자, 하이픈, 언더스코어, 점(.) 허용
         return DEVICE_ID_PATTERN.matches(deviceId)
     }
+
+    /** 펌웨어 빌드 번호라 같은 펌웨어의 모든 폰이 같다 — 기기 식별자로 받으면 남의 계정에 로그인된다(2.0.5 이하 안드로이드 앱이 보낸다) */
+    fun isAndroidBuildId(deviceId: String?): Boolean =
+        deviceId != null && ANDROID_BUILD_ID_PATTERN.matches(deviceId)
 
     fun extractDeviceIdFromEmail(email: String): String? {
         if (!isDeviceAccount(email)) {

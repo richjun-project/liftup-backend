@@ -142,11 +142,13 @@ class ChatFeatureToolsTest : ApiTestSupport() {
     fun `밖에서 한 운동을 기록 — 앱에 열린 운동이 있으면 거절`() {
         val user = seeded("logw")
         val squat = exerciseRepository.findAll().first { it.slug == "barbell-full-squat" }
-        val r = run(user, "log_completed_workout", """{"exercises":[{"exercise_id":${squat.id},"sets":[{"weight_kg":100,"reps":5},{"weight_kg":100,"reps":5}]}],"duration_minutes":40}""")
+        val r = run(user, "log_completed_workout", """{"exercises":[{"exercise_id":${squat.id},"sets":[{"weight_kg":100,"reps":5},{"weight_kg":100,"reps":5},{"weight_kg":100,"reps":5}]}],"duration_minutes":40}""")
         assertTrue(r.ok && r.changed, "log_completed_workout: ${r.result}")
-        assertEquals(2, (r.result["total_sets"] as Number).toInt())
+        assertEquals(3, (r.result["total_sets"] as Number).toInt())
         val s = sessionRepository.findAll().filter { it.user.id == user.id }
         assertEquals(1, s.size); assertEquals(SessionStatus.COMPLETED, s.single().status)
+        assertEquals(null, s.single().dataQuality, "말로 알려 준 운동은 '사람이 할 수 없는 속도'가 아니다")
+        assertEquals(40, java.time.Duration.between(s.single().startTime, s.single().endTime).toMinutes().toInt())
         assertFalse(run(user, "log_completed_workout", """{"exercises":[{"exercise_id":999999999,"sets":[{"reps":5}]}],"duration_minutes":10}""").ok, "모르는 운동")
     }
 

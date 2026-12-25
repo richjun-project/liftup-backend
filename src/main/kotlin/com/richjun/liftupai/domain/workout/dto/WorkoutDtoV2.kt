@@ -78,7 +78,11 @@ data class CompletedExerciseV2(
     @JsonProperty("exercise_id")
     val exerciseId: Long,
 
-    val sets: List<ExerciseSetV2> = emptyList()
+    val sets: List<ExerciseSetV2> = emptyList(),
+
+    /** 앱이 이 종목에 화면에서 보여 준 처방(추천 v3). 없거나 맞지 않으면 서버가 시간으로 추정한다 */
+    @JsonProperty("prescription_id")
+    val prescriptionId: Long? = null
 )
 
 data class ExerciseSetV2(
@@ -177,7 +181,10 @@ data class UpdateSetRequest(
     val completedAt: String,
 
     // Rate of Perceived Exertion (1-10)
-    val rpe: Int? = null
+    val rpe: Int? = null,
+
+    @JsonProperty("prescription_id")
+    val prescriptionId: Long? = null
 )
 
 data class UpdateSetResponse(

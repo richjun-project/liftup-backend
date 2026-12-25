@@ -75,6 +75,14 @@ class GlobalExceptionHandler {
             .body(ApiResponse.error("AUTH001", ErrorLocalization.message("error.authentication_failed", locale)))
     }
 
+    @ExceptionHandler(UnsupportedDeviceIdException::class)
+    fun handleUnsupportedDeviceId(ex: UnsupportedDeviceIdException, request: HttpServletRequest): ResponseEntity<ApiResponse<Nothing>> {
+        val locale = resolveLocale(request)
+        log.warn("UnsupportedDeviceIdException at {} {}", request.method, request.requestURI)
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            .body(ApiResponse.error("AUTH004", ErrorLocalization.message("error.invalid_device_id", locale)))
+    }
+
     @ExceptionHandler(UnauthorizedException::class)
     fun handleUnauthorizedException(ex: UnauthorizedException, request: HttpServletRequest): ResponseEntity<ApiResponse<Nothing>> {
         val locale = resolveLocale(request)
@@ -89,6 +97,22 @@ class GlobalExceptionHandler {
         log.warn("BadRequestException at {} {}: {}", request.method, request.requestURI, ex.message)
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
             .body(ApiResponse.error("VALID001", ErrorLocalization.message("error.bad_request", locale)))
+    }
+
+    @ExceptionHandler(InvalidSetValueException::class)
+    fun handleInvalidSetValue(ex: InvalidSetValueException, request: HttpServletRequest): ResponseEntity<ApiResponse<Nothing>> {
+        val locale = resolveLocale(request)
+        log.warn("InvalidSetValue at {} {}", request.method, request.requestURI)
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            .body(ApiResponse.error("VALID001", ErrorLocalization.message("error.invalid_set_value", locale)))
+    }
+
+    @ExceptionHandler(MealAnalysisFailedException::class)
+    fun handleMealAnalysisFailed(ex: MealAnalysisFailedException, request: HttpServletRequest): ResponseEntity<ApiResponse<Nothing>> {
+        val locale = resolveLocale(request)
+        log.warn("MealAnalysisFailed at {} {}", request.method, request.requestURI)
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+            .body(ApiResponse.error("NUTRITION001", ErrorLocalization.message("error.meal_analysis_failed", locale)))
     }
 
     @ExceptionHandler(MethodArgumentNotValidException::class)

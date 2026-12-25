@@ -95,4 +95,25 @@ class Reco3MigrationSqlTest {
             assertEquals(props.size + 1, db.size, "$table 에 예상 밖 컬럼: ${db.keys}")
         }
     }
+
+    @Test
+    fun `one-row-per-day migration removes older duplicates and then forbids them`() = migrated { c ->
+        val dedupe = requireNotNull(javaClass.classLoader.getResource("db/migration/V20261223101__reco3_one_row_per_day.sql")).readText()
+        c.createStatement().use { st ->
+            fun insert(user: Int, load: Int, at: String) = st.execute(
+                "INSERT INTO reco_working_weights (user_id, exercise_id, load_kg, reps, set_date, created_at) VALUES ($user, 1, $load, 8, '2026-12-23', '$at')"
+            )
+            insert(1, 40, "2026-12-23 01:00:00"); insert(1, 60, "2026-12-23 01:00:01"); insert(1, 50, "2026-12-23 01:00:00")
+            insert(2, 40, "2026-12-23 01:00:00"); insert(2, 60, "2026-12-23 01:00:00")
+            repeat(2) { st.execute("INSERT INTO reco_catch_up_dismissals (user_id, exercise_id, dismissed_date, created_at) VALUES (1, 1, '2026-12-23', '2026-12-23 01:00:00')") }
+
+            dedupe.lines().joinToString("\n") { it.substringBefore("--") }.split(';').filter { it.isNotBlank() }.forEach { st.execute(it) }
+
+            st.executeQuery("select load_kg from reco_working_weights order by user_id").use { rs ->
+                assertEquals(listOf(60.0, 60.0), buildList { while (rs.next()) add(rs.getDouble(1)) })
+            }
+            st.executeQuery("select count(*) from reco_catch_up_dismissals").use { rs -> rs.next(); assertEquals(1, rs.getInt(1)) }
+            org.junit.jupiter.api.Assertions.assertThrows(java.sql.SQLException::class.java) { insert(1, 70, "2026-12-23 02:00:00") }
+        }
+    }
 }
