@@ -733,6 +733,84 @@ object PresetTemplates {
                     PresetExercise("dead-bug", 3, 10, 12, 45, false, 7.0)
                 ))
             )
+        ),
+        // 2026-12-25: 집에 덤벨이 있는 중급 이상은 전부 맨몸 템플릿을 받았다(덤벨 종목 0~6/15~25 — 561·406 둘 다 운동 없이 떠남).
+        // 벤치가 없는 집이 많아 가슴은 바닥 프레스(덤벨 벤치프레스를 바닥에서)·푸시업 변형으로, 종목은 전부 계획 적격 카탈로그에서.
+        PresetTemplate(
+            code = "home_dumbbell_intermediate",
+            name = "홈트 덤벨 중급 전신",
+            description = "덤벨 한 쌍으로 집에서 하는 중급 전신 프로그램입니다. 주 3일, 스쿼트·데드리프트·프레스·로우를 날마다 나눠 무게를 올려 갑니다. 벤치가 없으면 바닥에서 프레스합니다.",
+            targetGoal = "muscle_gain",
+            targetExperience = "intermediate",
+            splitType = SplitType.FULL_BODY,
+            totalDays = 3,
+            iconName = "fitness_center",
+            sortOrder = 18,
+            days = listOf(
+                PresetDay(1, "덤벨 전신 A (스쿼트·프레스)", WorkoutType.FULL_BODY, 45, listOf(
+                    PresetExercise("dumbbell-goblet-squat", 4, 8, 12, 90, true, 7.5),
+                    PresetExercise("dumbbell-bench-press", 4, 8, 12, 90, true, 7.5, "벤치가 없으면 바닥에 누워서"),
+                    PresetExercise("dumbbell-bent-over-row", 3, 10, 12, 75, true, 7.5),
+                    PresetExercise("dumbbell-seated-shoulder-press", 3, 8, 12, 75, true, 7.5),
+                    PresetExercise("dumbbell-hammer-curl", 3, 10, 12, 45, false, 7.0)
+                )),
+                PresetDay(2, "덤벨 전신 B (데드리프트·로우)", WorkoutType.FULL_BODY, 45, listOf(
+                    PresetExercise("dumbbell-romanian-deadlift", 4, 8, 12, 90, true, 7.5),
+                    PresetExercise("dumbbell-single-arm-row", 3, 10, 12, 75, true, 7.5, "한쪽씩"),
+                    PresetExercise("decline-push-up", 3, 8, 15, 60, true, 7.5, "발을 의자에"),
+                    PresetExercise("dumbbell-rear-lunge", 3, 8, 12, 75, true, 7.5, "한쪽 다리씩"),
+                    PresetExercise("lateral-raises-dumbbell", 3, 12, 15, 45, false, 7.0)
+                )),
+                PresetDay(3, "덤벨 전신 C (런지·어깨)", WorkoutType.FULL_BODY, 45, listOf(
+                    PresetExercise("dumbbell-split-squat", 3, 8, 12, 75, true, 7.5, "한쪽 다리씩"),
+                    PresetExercise("dumbbell-standing-overhead-press", 3, 8, 10, 75, true, 7.5),
+                    PresetExercise("dumbbell-bent-over-row", 3, 10, 12, 75, true, 7.5),
+                    PresetExercise("dumbbell-hip-thrust", 3, 10, 15, 60, true, 7.0),
+                    PresetExercise("dumbbell-standing-triceps-extension", 3, 10, 12, 45, false, 7.0)
+                ))
+            )
+        ),
+        PresetTemplate(
+            code = "home_dumbbell_advanced",
+            name = "홈트 덤벨 상급 상하체",
+            description = "덤벨로 집에서 하는 상급자용 상·하체 분할입니다. 주 4일, 프론트 스쿼트·루마니안 데드리프트·프레스·로우를 무겁게 하고 한쪽 동작으로 과부하합니다. 벤치가 없으면 바닥에서 프레스합니다.",
+            targetGoal = "muscle_gain",
+            targetExperience = "advanced",
+            splitType = SplitType.UPPER_LOWER,
+            totalDays = 4,
+            iconName = "fitness_center",
+            sortOrder = 19,
+            days = listOf(
+                PresetDay(1, "상체 A (프레스·로우)", WorkoutType.UPPER, 50, listOf(
+                    PresetExercise("dumbbell-bench-press", 4, 6, 10, 120, true, 8.0, "벤치가 없으면 바닥에 누워서"),
+                    PresetExercise("dumbbell-bent-over-row", 4, 8, 10, 90, true, 8.0),
+                    PresetExercise("dumbbell-standing-overhead-press", 3, 6, 10, 90, true, 8.0),
+                    PresetExercise("dumbbell-curls", 3, 10, 12, 60, false, 7.5),
+                    PresetExercise("dumbbell-lying-triceps-extension", 3, 10, 12, 60, false, 7.5)
+                )),
+                PresetDay(2, "하체 A (프론트 스쿼트·루마니안)", WorkoutType.LOWER, 50, listOf(
+                    PresetExercise("dumbbell-front-squat", 4, 6, 10, 120, true, 8.0),
+                    PresetExercise("dumbbell-romanian-deadlift", 4, 8, 10, 120, true, 8.0),
+                    PresetExercise("dumbbell-split-squat", 3, 8, 12, 90, true, 7.5, "한쪽 다리씩"),
+                    PresetExercise("dumbbell-standing-calf-raise", 3, 12, 15, 45, false, 7.5),
+                    PresetExercise("lying-leg-raise", 3, 10, 15, 45, false, 7.0)
+                )),
+                PresetDay(3, "상체 B (푸시업·한 팔 로우)", WorkoutType.UPPER, 50, listOf(
+                    PresetExercise("archer-push-up", 4, 6, 10, 90, true, 8.0, "한쪽씩, 어려우면 디클라인 푸시업"),
+                    PresetExercise("dumbbell-single-arm-row", 4, 8, 12, 90, true, 8.0, "한쪽씩"),
+                    PresetExercise("dumbbell-seated-shoulder-press", 3, 8, 12, 90, true, 7.5),
+                    PresetExercise("lateral-raises-dumbbell", 3, 12, 15, 45, false, 7.5),
+                    PresetExercise("bent-over-rear-delt-fly-dumbbell", 3, 12, 15, 45, false, 7.5),
+                    PresetExercise("dumbbell-hammer-curl", 3, 10, 12, 45, false, 7.5)
+                )),
+                PresetDay(4, "하체 B (고블릿·힙쓰러스트)", WorkoutType.LOWER, 50, listOf(
+                    PresetExercise("dumbbell-goblet-squat", 4, 10, 12, 90, true, 7.5),
+                    PresetExercise("dumbbell-hip-thrust", 4, 10, 12, 75, true, 8.0),
+                    PresetExercise("dumbbell-rear-lunge", 3, 8, 12, 75, true, 7.5, "한쪽 다리씩"),
+                    PresetExercise("dumbbell-romanian-deadlift", 3, 10, 12, 90, true, 7.5),
+                    PresetExercise("side-plank", 3, 30, 45, 30, false, 7.0, "초 단위")
+                ))
+            )
         )
 
     )

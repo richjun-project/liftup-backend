@@ -46,7 +46,7 @@ class PresetTemplatesTest {
 
     @Test
     fun `수준별로 쓰는 장비가 템플릿 성격과 맞다 - 홈트 템플릿에 바벨·머신·케이블이 없다`() {
-        listOf("home_bodyweight_beginner", "home_dumbbell_beginner", "glute_leg_home").forEach { code ->
+        listOf("home_bodyweight_beginner", "home_dumbbell_beginner", "glute_leg_home", "home_dumbbell_intermediate", "home_dumbbell_advanced").forEach { code ->
             val t = PresetTemplates.ALL.first { it.code == code }
             val equipment = t.days.flatMap { it.exercises }.mapNotNull { catalog[it.slug]?.equipment?.name }.toSet()
             assertTrue(equipment.none { it in setOf("BARBELL", "MACHINE", "CABLE") }, "$code uses $equipment")

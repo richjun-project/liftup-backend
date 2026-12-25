@@ -165,6 +165,9 @@ class TemplateRecommendationEngine(
         parts["equipment"] = 30.0 * survival - (adapted.count { it.exercises.size < MIN_COMFORTABLE_PER_DAY }) * 6.0
         // 기구 활용: 바벨·머신·케이블을 쓸 수 있는 사람에게 맨몸·덤벨뿐인 홈트 템플릿은 낭비다(수준이 높을수록 크게)
         parts["gym"] = if (hasGymAccess(p.equipment) && gymFraction(t) < 0.2) -6.0 * (1 + personRank) else 0.0
+        // 덤벨 활용(2026-12-25): 헬스장 기구 없이 덤벨을 고른 사람에게 덤벨을 거의 안 쓰는 템플릿(맨몸 홈트)은 가진 장비를 버린다.
+        // 맨몸 템플릿은 무엇이든 살아남아 장비 점수가 만점이라, 이 항이 없으면 집 덤벨 중급 이상은 전원 맨몸 템플릿을 받았다(561·406).
+        parts["dumbbell"] = if (!hasGymAccess(p.equipment) && "DUMBBELL" in p.equipment && dumbbellFraction(t) < 0.2) -4.0 * (1 + personRank) else 0.0
         // 목표 혼합
         parts["goal"] = 15.0 * goalFit(t.targetGoal, p.goals)
         // 집중 부위: 템플릿이 이미 그 부위를 충분히 다루나(우선순위가 높은 부위일수록 가중)
@@ -215,6 +218,13 @@ class TemplateRecommendationEngine(
         val all = t.days.flatMap { it.exercises }
         if (all.isEmpty()) return 0.0
         return all.count { it.exercise.equipment?.name in GYM_EQUIPMENT }.toDouble() / all.size
+    }
+
+    /** 템플릿 운동 중 덤벨 비중 */
+    private fun dumbbellFraction(t: RecoTemplate): Double {
+        val all = t.days.flatMap { it.exercises }
+        if (all.isEmpty()) return 0.0
+        return all.count { it.exercise.equipment?.name == "DUMBBELL" }.toDouble() / all.size
     }
 
     // ── 목표 ──────────────────────────────────────────────────────
