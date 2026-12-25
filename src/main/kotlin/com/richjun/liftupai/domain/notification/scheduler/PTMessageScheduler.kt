@@ -1,6 +1,7 @@
 package com.richjun.liftupai.domain.notification.scheduler
 
 import com.richjun.liftupai.domain.notification.entity.NotificationType
+import com.richjun.liftupai.domain.notification.util.PtMessagePolicy
 import com.richjun.liftupai.domain.notification.repository.NotificationScheduleRepository
 import com.richjun.liftupai.domain.notification.repository.NotificationSettingsRepository
 import com.richjun.liftupai.domain.notification.service.PTScheduledMessageService
@@ -21,27 +22,30 @@ class PTMessageScheduler(
     fun processPTScheduledMessages() {
         val now = AppTime.utcNow()
 
-        val scheduleIds = notificationScheduleRepository.findDueSchedules(now)
+        // 코치 메시지를 끈 사람(aiMessages=false)도 하루 한 번 운동 알림은 받는다 — 코치 체크인·식사 체크 없이 보통 알림으로.
+        // set_coach_messages 도구가 "운동 알림은 그대로"라고 말하는데, 운동 알림도 AI_MESSAGE 라 함께 꺼지고 있었다(2026-12-26).
+        val due = notificationScheduleRepository.findDueSchedules(now)
             .filter { it.notificationType == NotificationType.AI_MESSAGE }
             .filter { it.enabled }
-            .filter { schedule ->
-                // 유저의 aiMessages 토글이 켜져 있는지 확인
+            .mapNotNull { schedule ->
                 val settings = notificationSettingsRepository.findByUser(schedule.user).orElse(null)
-                val allowed = settings?.aiMessages ?: true
-                if (!allowed) {
-                    logger.info("[PTScheduler] AI messages disabled for user ${schedule.user.id}, skipping schedule ${schedule.id}")
+                when {
+                    settings?.aiMessages ?: true -> schedule.id to false
+                    schedule.scheduleName == PtMessagePolicy.WORKOUT_REMINDER && settings?.workoutReminder != false -> schedule.id to true
+                    else -> {
+                        logger.info("[PTScheduler] AI messages disabled for user ${schedule.user.id}, skipping schedule ${schedule.id}")
+                        null
+                    }
                 }
-                allowed
             }
-            .map { it.id }
 
-        if (scheduleIds.isNotEmpty()) {
-            logger.info("[PTScheduler] Processing ${scheduleIds.size} PT scheduled messages at $now")
+        if (due.isNotEmpty()) {
+            logger.info("[PTScheduler] Processing ${due.size} PT scheduled messages at $now")
         }
 
-        scheduleIds.forEach { scheduleId ->
+        due.forEach { (scheduleId, plainReminder) ->
             try {
-                ptScheduledMessageService.sendScheduledPTMessage(scheduleId)
+                ptScheduledMessageService.sendScheduledPTMessage(scheduleId, plainReminder)
                 logger.debug("[PTScheduler] PT schedule $scheduleId processed")
             } catch (e: Exception) {
                 logger.error("[PTScheduler] Failed to process PT schedule $scheduleId: ${e.message}", e)

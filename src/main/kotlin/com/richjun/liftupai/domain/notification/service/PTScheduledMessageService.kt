@@ -159,8 +159,9 @@ class PTScheduledMessageService(
     /**
      * 스케줄 ID로 조회하여 메시지 저장 + FCM 전송
      * 비관적 잠금으로 중복 발송 방지
+     * [plainReminder] = 코치 메시지를 끈 사용자. 운동 알림만 코치 체크인(LLM) 없이 보통 문구로 보낸다.
      */
-    fun sendScheduledPTMessage(scheduleId: Long) {
+    fun sendScheduledPTMessage(scheduleId: Long, plainReminder: Boolean = false) {
         // 비관적 잠금으로 조회 — 다른 스케줄러 스레드와 동시 처리 방지
         val schedule = notificationScheduleRepository.findByIdForUpdate(scheduleId)
         if (schedule == null) {
@@ -172,6 +173,11 @@ class PTScheduledMessageService(
         val now = AppTime.utcNow()
         if (schedule.nextTriggerAt != null && schedule.nextTriggerAt!!.isAfter(now)) {
             logger.info("[PTMessage] Schedule $scheduleId already processed (nextTriggerAt=${schedule.nextTriggerAt}), skipping")
+            return
+        }
+
+        if (plainReminder && schedule.scheduleName != PtMessagePolicy.WORKOUT_REMINDER) {
+            skip(schedule, "coach messages off")
             return
         }
 
@@ -189,7 +195,7 @@ class PTScheduledMessageService(
         // 2026-12-15·16 첫 유료 사용자(524)는 이틀 다 운동 중(10분째·33분째)에 "지금 바로 시작할까?" 알림을 받았다
         val today = if (schedule.scheduleName == PtMessagePolicy.WORKOUT_REMINDER) workoutToday(schedule.user, now) else WorkoutToday.NOT_YET
         // 오늘 끝낸 유료 사용자는 코치 체크인이 오늘 기록으로 칭찬·회복을 말한다(ProactiveCoachService) — 그 밖엔 할 말이 없다
-        val coachCanPraise = today == WorkoutToday.DONE && runCatching { proactiveCoach?.enabledFor(schedule.user) }.getOrNull() == true
+        val coachCanPraise = !plainReminder && today == WorkoutToday.DONE && runCatching { proactiveCoach?.enabledFor(schedule.user) }.getOrNull() == true
         if (today == WorkoutToday.TRAINING_NOW || (today == WorkoutToday.DONE && !coachCanPraise)) {
             skip(schedule, "workout today: $today")
             return
@@ -212,7 +218,11 @@ class PTScheduledMessageService(
             // 발송 시점에 템플릿을 다시 읽는다.
             // schedule.message는 스케줄 생성 시점의 스냅샷이라, 템플릿 문구를 고쳐도
             // 이미 생성된 행은 옛 문구를 그대로 보낸다(2026-04 생성 행이 9월까지 옛 문구 발송).
-            val resolved = if (coachCanPraise) proactiveCheckin(schedule.user) else resolveMessage(schedule)
+            val resolved = when {
+                coachCanPraise -> proactiveCheckin(schedule.user)
+                plainReminder -> Resolved(resolveTemplateMessage(schedule))
+                else -> resolveMessage(schedule)
+            }
             val body = resolved?.text
             if (body == null) {
                 // 오늘 운동을 끝낸 사람에게 예전 문구("오늘은 Day N 차례")로 돌아가면 안 된다

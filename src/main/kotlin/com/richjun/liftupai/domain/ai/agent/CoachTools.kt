@@ -1019,7 +1019,8 @@ class SetEquipmentTool(
 }
 
 /**
- * 트레이너가 먼저 보내는 메시지(PT 체크인·첫 운동 알림 같은 AI_MESSAGE 푸시)를 끄고 켠다(2026-11-14).
+ * 트레이너가 먼저 보내는 메시지(PT 체크인·식사 체크·주간 리뷰 같은 AI_MESSAGE 푸시)를 끄고 켠다(2026-11-14).
+ * 하루 한 번 운동 알림은 꺼도 보통 문구로 계속 간다(PTMessageScheduler, 2026-12-26 — 예전엔 같이 꺼졌다).
  * 앱에는 알림 설정 화면이 없어 끄는 방법이 OS 알림 전체 끄기뿐이었다 — 그러면 운동 알림까지 사라진다.
  * PT 스케줄러가 읽는 NotificationSettings.aiMessages 를 기존 설정 서비스로 바꾼다(UserSettings 쪽이 아니다).
  */
@@ -1029,8 +1030,8 @@ class CoachMessagesTool(private val notificationService: com.richjun.liftupai.do
     override val mutating = true
     override fun declaration() = mapOf(
         "name" to name,
-        "description" to "CHANGES THE USER'S SETTINGS: turns the trainer's own check-in messages (push check-ins you send first) off or on. " +
-            "Workout reminders they set themselves are not affected. Only when they ask you to stop or resume messaging them.",
+        "description" to "CHANGES THE USER'S SETTINGS: turns the trainer's own check-in messages (push check-ins you send first: meal check-ins, your daily coaching note, the weekly review) off or on. " +
+            "The once-a-day workout reminder push keeps coming as a plain reminder. Only when they ask you to stop or resume messaging them.",
         "parameters" to obj(mapOf(
             "enabled" to prop("BOOLEAN", "false to stop the trainer's check-in messages, true to resume them"),
         ), listOf("enabled")),
@@ -1047,7 +1048,7 @@ class CoachMessagesTool(private val notificationService: com.richjun.liftupai.do
                 com.richjun.liftupai.domain.notification.dto.UpdateNotificationSettingsRequest(aiMessages = enabled),
             )
         }
-        return mapOf("ok" to true, "changed" to (before != enabled), "coach_messages" to if (enabled) "on" else "off")
+        return mapOf("ok" to true, "changed" to (before != enabled), "coach_messages" to if (enabled) "on" else "off", "daily_workout_reminder" to "on (plain reminder)")
     }
 }
 
