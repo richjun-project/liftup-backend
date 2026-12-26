@@ -201,6 +201,16 @@ class PTScheduledMessageService(
             return
         }
 
+        // 방금까지 코치와 얘기하던 사람에게 예약된 한마디를 끼워 넣지 않는다. 2026-12-25 18:30 JST 유일한 유료 사용자(524)가
+        // "今日はクリスマスなのでいっぱい食べます"라고 쓴 12초 뒤 체크인 "今日やり切るしかない、今すぐ始めるか？"가 갔다 — 방금 한 말을
+        // 못 들은 것처럼 읽힌다. 대화 중이면 코치는 채팅에서 바로 답하고 있으니 이번 회차는 넘긴다(다음 날 같은 시각엔 다시 간다).
+        val talkedAt = runCatching { chatMessageRepository.lastUserMessageAtSince(schedule.user, now.minusMinutes(LIVE_CHAT_MINUTES)) }
+            .onFailure { logger.warn("[PTMessage] live-chat check failed user={}: {}", schedule.user.id, it.message) }.getOrNull()
+        if (talkedAt != null) {
+            skip(schedule, "talking with the coach (last message ${java.time.Duration.between(talkedAt, now).seconds}s ago)")
+            return
+        }
+
         // 푸시가 닿을 곳이 없으면 만들지 않는다. 2026-11 로그: 48시간 코칭 13통 중 4통이 Google 테스트 기기,
         // 3통이 활성 기기 없는 휴면 사용자 — 채팅 메시지와 알림 기록만 쌓여 '보낸 푸시' 지표를 부풀렸다.
         val unreachable = when {
@@ -455,6 +465,8 @@ class PTScheduledMessageService(
     companion object {
         private val HH_MM_REGEX = Regex("^([01]\\d|2[0-3]):[0-5]\\d$")
 
+        /** 사용자가 이 안에 코치에게 말했으면 예약 메시지를 이번 회차는 건너뛴다(대화 중) */
+        internal const val LIVE_CHAT_MINUTES = 30L
         /** 시작한 지 이만큼 안 된 진행 중 세션만 '지금 운동 중'으로 본다(끝내기를 잊은 세션은 서버가 3시간 무활동 뒤 닫는다) */
         private const val TRAINING_NOW_HOURS = 4L
         /** 세트 전이어도 '운동 중'으로 보는 시작 뒤 시간(몸 풀기·첫 종목 준비) */

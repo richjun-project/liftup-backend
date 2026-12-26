@@ -70,6 +70,7 @@ class PTFirstWorkoutReminderTest {
         every { workoutSessionRepository.countByUserAndStatus(user, SessionStatus.COMPLETED) } returns completedWorkouts
         every { workoutSessionRepository.countByUserAndStatusAndDataQualityIsNull(user, SessionStatus.COMPLETED) } returns completedWorkouts
         every { chatMessageRepository.save(capture(saved)) } answers { firstArg() }
+        every { chatMessageRepository.lastUserMessageAtSince(any(), any()) } returns null
         every { userProfileRepository.findByUser(user) } returns
             if (level == null) Optional.empty()
             else Optional.of(com.richjun.liftupai.domain.user.entity.UserProfile(user = user, experienceLevel = level))

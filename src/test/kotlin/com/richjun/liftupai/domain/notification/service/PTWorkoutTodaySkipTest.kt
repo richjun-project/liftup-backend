@@ -48,7 +48,7 @@ class PTWorkoutTodaySkipTest {
         WorkoutSession(id = 166L, user = user, startTime = AppTime.utcNow().minusMinutes(startedMinutesAgo)).apply { this.status = status; dataQuality = quality }
 
     /** 보낸 채팅 메시지. 건너뛰었으면 null — 그때도 다음 시각으로 넘겼는지 본다 */
-    private fun send(today: List<WorkoutSession>, hasSet: Boolean = true, pro: Boolean = false, coachText: String? = "今日の19セット、合計3,101kgは見事だ。", name: String = "workout_reminder"): ChatMessage? {
+    private fun send(today: List<WorkoutSession>, hasSet: Boolean = true, pro: Boolean = false, coachText: String? = "今日の19セット、合計3,101kgは見事だ。", name: String = "workout_reminder", talkedSecondsAgo: Long? = null): ChatMessage? {
         val schedule = NotificationSchedule(
             user = user, scheduleName = name, time = LocalTime.of(18, 30), message = "old", days = mutableSetOf(DayOfWeek.WED),
             notificationType = NotificationType.AI_MESSAGE, nextTriggerAt = AppTime.utcNow().minusMinutes(1),
@@ -65,6 +65,7 @@ class PTWorkoutTodaySkipTest {
         every { sessions.hasCompletedSet(166L) } returns hasSet
         every { sessions.countByUserAndStatusAndDataQualityIsNull(user, SessionStatus.COMPLETED) } returns 2L
         every { chats.save(capture(saved)) } answers { firstArg() }
+        every { chats.lastUserMessageAtSince(user, any()) } returns talkedSecondsAgo?.let { AppTime.utcNow().minusSeconds(it) }
         every { coach.enabledFor(user) } returns pro
         every { coach.compose(user, any()) } returns coachText?.let { ProactiveCoachService.Composed(it, ProactiveCoachService.Kind.DAILY_CHECKIN, emptyList()) }
         service.sendScheduledPTMessage(1L)
@@ -117,5 +118,27 @@ class PTWorkoutTodaySkipTest {
     @Test
     fun `점심 식단 체크는 운동 여부와 상관없다`() {
         assertThat(send(listOf(session(SessionStatus.COMPLETED, 60)), name = "lunch_meal_check")).isNotNull()
+    }
+
+    @Test
+    fun `방금 코치와 얘기하던 유료 사용자에게는 예약 체크인을 끼워 넣지 않는다`() {
+        // 2026-12-25 18:30 JST 524: "今日はクリスマスなのでいっぱい食べます" 12초 뒤 "今日やり切るしかない、今すぐ始めるか？"
+        assertThat(send(emptyList(), pro = true, coachText = "今日はDay5、最初はスクワット45kgだ。今すぐ始めるか？", talkedSecondsAgo = 12)).isNull()
+        verify(exactly = 0) { coach.compose(user, any()) }
+    }
+
+    @Test
+    fun `방금 코치와 얘기했으면 무료 사용자의 운동 알림도 식사 체크도 이번 회차는 건너뛴다`() {
+        assertThat(send(emptyList(), talkedSecondsAgo = 60 * 20)).isNull()
+        assertThat(send(emptyList(), name = "dinner_meal_check", talkedSecondsAgo = 60)).isNull()
+    }
+
+    @Test
+    fun `코치와 마지막으로 얘기한 지 30분이 넘었거나 얘기한 적이 없으면 예전처럼 보낸다`() {
+        assertThat(send(emptyList(), pro = true, talkedSecondsAgo = null)).isNotNull
+        // 조회 범위(30분) 밖의 대화는 저장소가 null 을 준다 — 조회 시작 시각이 30분 전인지 본다
+        val since = slot<java.time.LocalDateTime>()
+        verify { chats.lastUserMessageAtSince(user, capture(since)) }
+        assertThat(java.time.Duration.between(since.captured, AppTime.utcNow()).toMinutes()).isBetween(29L, 30L)
     }
 }

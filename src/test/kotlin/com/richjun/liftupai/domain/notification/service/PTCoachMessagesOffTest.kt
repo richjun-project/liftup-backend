@@ -96,6 +96,7 @@ class PTCoachMessagesOffTest {
         every { sessions.findByUserAndStartTimeAfter(user, any()) } returns emptyList()
         every { sessions.countByUserAndStatusAndDataQualityIsNull(user, SessionStatus.COMPLETED) } returns 2L
         every { chats.save(capture(saved)) } answers { firstArg() }
+        every { chats.lastUserMessageAtSince(any(), any()) } returns null
         every { coach.enabledFor(user) } returns true
         every { coach.compose(user, any()) } returns ProactiveCoachService.Composed("코치 한마디", ProactiveCoachService.Kind.DAILY_CHECKIN, emptyList())
         service.sendScheduledPTMessage(1L, plain)

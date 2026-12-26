@@ -69,6 +69,7 @@ class PTUnreachablePushSkipTest {
         every { scheduleRepository.findByIdForUpdate(1L) } returns schedule
         every { scheduleRepository.save(any<NotificationSchedule>()) } answers { firstArg() }
         every { chatMessageRepository.save(any<ChatMessage>()) } answers { firstArg() }
+        every { chatMessageRepository.lastUserMessageAtSince(any(), any()) } returns null
         every { userSettingsRepository.findByUser_Id(7L) } returns Optional.of(UserSettings(user = user, language = "ko"))
         every { userProfileRepository.findByUser(user) } returns Optional.empty()
         every { appEventRepository.existsByUserIdAndTestDeviceTrue(7L) } returns testDevice

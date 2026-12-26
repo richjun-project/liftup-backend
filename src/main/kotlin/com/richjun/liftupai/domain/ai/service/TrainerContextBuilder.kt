@@ -12,7 +12,11 @@ import com.richjun.liftupai.domain.workout.service.UserPlanService
 import com.richjun.liftupai.global.time.AppTime
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
-import java.time.Duration
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 /**
  * 채팅 트레이너가 "이 사용자의 실제 운동 상황" 을 알고 말하게 하는 프롬프트 블록.
@@ -39,8 +43,10 @@ class TrainerContextBuilder(
         val lines = mutableListOf<String>()
         val plan = userPlanService.getActivePlan(user.id)
         // 오늘(현지) 이미 끝냈으면 플랜의 현재 Day 는 '다음 운동'이다(TrainedToday — 12-14 524 "DAY2は明日でしょ")
+        val zone = try {
+            AppTime.resolveZoneId(userSettingsRepository?.findByUser_Id(user.id)?.orElse(null)?.timeZone)
+        } catch (e: Exception) { AppTime.resolveZoneId(null) }
         val trainedToday = try {
-            val zone = AppTime.resolveZoneId(userSettingsRepository?.findByUser_Id(user.id)?.orElse(null)?.timeZone)
             TrainedToday.latest(workoutSessionRepository, user, zone)
         } catch (e: Exception) { null }
         if (plan == null) {
@@ -73,12 +79,7 @@ class TrainerContextBuilder(
             lines += "- Completed workouts so far: $completed."
             workoutSessionRepository.findTopByUserOrderByStartTimeDesc(user)
                 ?.takeIf { it.status == SessionStatus.COMPLETED }
-                ?.let { last ->
-                    val days = Duration.between(last.startTime, AppTime.utcNow()).toDays()
-                    val volume = last.totalVolume?.takeIf { it > 0 }?.let { ", total volume ${formatKg(it)} kg" } ?: ""
-                    val minutes = last.duration?.takeIf { it in 1..600 }?.let { ", $it min" } ?: ""
-                    lines += "- Last workout: ${if (days == 0L) "today" else "$days days ago"}$minutes$volume."
-                }
+                ?.let { last -> lines += lastWorkoutLine(last.startTime, AppTime.utcNow(), zone, last.duration, last.totalVolume) }
         }
         val weekAgo = AppTime.utcNow().minusDays(7)
         lines += "- Workouts started in the last 7 days: ${workoutSessionRepository.countByUserAndStartTimeAfter(user, weekAgo)}."
@@ -89,6 +90,33 @@ class TrainerContextBuilder(
     }
 
     companion object {
+        /**
+         * 마지막으로 끝낸 운동이 사용자 **현지 날짜**로 언제였나 — 오늘·어제·n일 전 + 요일·날짜.
+         *
+         * 2026-12-25 유일한 유료 사용자(524, 일본)가 전날 18:54 JST 에 44분 운동하고 다음 날 17:32 JST 에 코치와 얘기하자,
+         * 코치가 "今日はすでに44分のトレーニングを完遂している"를 두 번 말했고 사용자가 "日付変わってるよ"·"だからやってないって"로
+         * 세 번 바로잡았다. 이 줄이 24시간 단위 경과(Duration.toDays — 22.6시간 = 0)로 'today' 라고 했기 때문이다.
+         * 저녁에 운동하는 사람에겐 다음 날 저녁까지 거의 매일 어제 운동이 '오늘'로 보였다.
+         */
+        internal fun formatKg(v: Double): String = if (v % 1.0 == 0.0) v.toLong().toString() else "%.1f".format(v)
+
+        internal fun lastWorkoutLine(startUtc: LocalDateTime, nowUtc: LocalDateTime, zone: ZoneId, minutes: Int?, totalVolume: Double?): String {
+            val day = AppTime.toUserLocalDate(startUtc, zone)
+            val today = AppTime.toUserLocalDate(nowUtc, zone)
+            val daysAgo = ChronoUnit.DAYS.between(day, today).coerceAtLeast(0)
+            val label = when (daysAgo) {
+                0L -> "today"
+                1L -> "yesterday"
+                else -> "$daysAgo days ago"
+            }
+            val date = "${day.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)} $day"
+            val mins = minutes?.takeIf { it in 1..600 }?.let { ", $it min" } ?: ""
+            val volume = totalVolume?.takeIf { it > 0 }?.let { ", total volume ${formatKg(it)} kg" } ?: ""
+            // 어제 이전이면 '오늘은 아직'을 분명히 — 모델이 숫자(분·볼륨)를 오늘 일로 옮겨 말하지 않게
+            val notToday = if (daysAgo >= 1) " Nothing finished today yet (their local date) — never say they already trained today." else ""
+            return "- Last workout: $label ($date, their local date)$mins$volume.$notToday"
+        }
+
         /**
          * 완료 0회 사용자 안내 줄. 첫 세션 규칙 대상이면 '가볍게 시작', 상급·전문가(규칙 밖, 2026-11-12)는 오늘 플랜 그대로.
          * 11-11 상급·90분 실가입자에게 트레이너가 "30分だけでも"·"初日は3種目だけ"라고 해 본인이 종목을 손으로 더했다.
@@ -110,6 +138,4 @@ class TrainerContextBuilder(
                     "and attach [[START_TODAY_WORKOUT]] when it fits."
             }
     }
-
-    private fun formatKg(v: Double): String = if (v % 1.0 == 0.0) v.toLong().toString() else "%.1f".format(v)
 }
