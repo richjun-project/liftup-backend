@@ -64,6 +64,10 @@ def summarize(days):
     for r in rows('engagement'):
         if r['Date'] >= lo:
             funnel[(r['Territory'], r['Source Type'])][r['Event']] += int(r['Unique Counts'] or 0)
+            # 'Tap' 은 결과를 누른 게 아니라 받기·열기 같은 버튼 누름이다(Engagement Type = Get·Open·Re-download·Update·Share).
+            # 검색 결과에서 페이지로 들어간 건 'Page view' 쪽에 잡힌다 — 2026-12-27 전엔 'taps'(열기 포함)를 탭률로 읽었다.
+            if r['Event'] == 'Tap' and r.get('Engagement Type') in ('Get', 'Re-download'):
+                funnel[(r['Territory'], r['Source Type'])]['Get'] += int(r['Unique Counts'] or 0)
     for r in rows('downloads'):
         if r['Date'] >= lo and r['Download Type'] in ('First-time download', 'Redownload'):
             funnel[(r['Territory'], r['Source Type'])]['First-time download' if r['Download Type'] == 'First-time download' else 'Redownload'] += int(r['Counts'] or 0)
@@ -75,7 +79,7 @@ def summarize(days):
     out = {'since': lo, 'last_date': last, 'by_territory_source': [], 'referrers': []}
     for (t, s), c in sorted(funnel.items(), key=lambda x: -(x[1]['Impression'] + x[1]['Page view'] * 10)):
         out['by_territory_source'].append({'territory': t, 'source': s, 'impressions': c['Impression'], 'taps': c['Tap'],
-                                           'page_views': c['Page view'], 'first_downloads': c['First-time download'],
+                                           'gets': c['Get'], 'page_views': c['Page view'], 'first_downloads': c['First-time download'],
                                            'redownloads': c['Redownload']})
     for (t, s, info), n in referrers.most_common(20):
         out['referrers'].append({'territory': t, 'source': s, 'info': info, 'page_views': n})
@@ -95,11 +99,12 @@ def main():
         print(json.dumps(out, ensure_ascii=False))
         return
     print(f"iOS 스토어 퍼널 — {out['since']} ~ {out['last_date']} (분석 동의 기기만, 실제보다 적다)")
-    print(f"{'국가':4} {'경로':20} {'노출':>6} {'탭':>4} {'페이지':>6} {'첫DL':>5} {'재DL':>4}")
+    print("('버튼'= 받기·열기 등 버튼 누름 전부, '받기'= 그중 받기·재다운로드. 검색 결과에서 페이지로 간 건 '페이지')")
+    print(f"{'국가':4} {'경로':20} {'노출':>6} {'버튼':>4} {'받기':>4} {'페이지':>6} {'첫DL':>5} {'재DL':>4}")
     for x in out['by_territory_source']:
         if x['impressions'] + x['page_views'] + x['first_downloads'] == 0:
             continue
-        print(f"{x['territory']:4} {x['source']:20} {x['impressions']:6} {x['taps']:4} {x['page_views']:6} {x['first_downloads']:5} {x['redownloads']:4}")
+        print(f"{x['territory']:4} {x['source']:20} {x['impressions']:6} {x['taps']:4} {x['gets']:4} {x['page_views']:6} {x['first_downloads']:5} {x['redownloads']:4}")
     print('유입 앱·웹(페이지 조회):')
     for x in out['referrers']:
         print(f"  {x['territory']} {x['source']} {x['info']}: {x['page_views']}")
