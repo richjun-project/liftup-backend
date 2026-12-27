@@ -6,7 +6,9 @@ import com.richjun.liftupai.domain.ai.service.GeminiAIService
 import com.richjun.liftupai.domain.auth.entity.User
 import com.richjun.liftupai.domain.nutrition.entity.MealType
 import com.richjun.liftupai.domain.nutrition.repository.MealLogRepository
+import com.richjun.liftupai.domain.nutrition.service.NutritionContextService
 import com.richjun.liftupai.domain.nutrition.service.NutritionService
+import com.richjun.liftupai.global.time.AppTime
 import com.richjun.liftupai.domain.user.entity.UserSettings
 import com.richjun.liftupai.domain.user.repository.UserSettingsRepository
 import com.richjun.liftupai.domain.workout.api.ApiTestSupport
@@ -33,6 +35,7 @@ class MealEstimateToolTest : ApiTestSupport() {
     @Autowired private lateinit var mealLogRepository: MealLogRepository
     @Autowired private lateinit var settingsRepository: UserSettingsRepository
     @Autowired private lateinit var agent: CoachAgentService
+    @Autowired private lateinit var nutritionContextService: NutritionContextService
 
     private val mapper = jacksonObjectMapper()
     private fun ctx(user: User) = CoachToolContext(user, "ko", ZoneId.of("Asia/Seoul"), ChatSafetyService.RiskProfile(locale = "ko"))
@@ -124,5 +127,71 @@ class MealEstimateToolTest : ApiTestSupport() {
         assertTrue(agent.agentSection("ナブラ", emptyList()).contains("A meal photo they sent in chat"))
         val decl = mapper.writeValueAsString(toolbox.declarations())
         assertTrue(decl.contains("For a meal photo they sent in this chat") && !decl.contains("do not call this for a photo"))
+    }
+
+    // ── 2026-12-27 524: 현지 04:56 "昨日は昼にすし夜はオムライスお菓子もちょっと…記録もお願い" → 지금 시각으로 저장돼 오늘 합계가 2,200kcal ──
+
+    private fun jpUser(prefix: String) = newUser(prefix).also { u ->
+        settingsRepository.save(UserSettings(user = u).apply { language = "ja"; timeZone = "Asia/Tokyo" })
+    }
+    private val tokyo = ZoneId.of("Asia/Tokyo")
+    private fun jpCtx(user: User) = CoachToolContext(user, "ja", tokyo, ChatSafetyService.RiskProfile(locale = "ja"))
+    private fun localOf(utc: java.time.LocalDateTime) = AppTime.toUserLocalDateTime(utc, tokyo)
+
+    @Test
+    fun `524 재현 — 현지 새벽에 어제 먹은 것을 day=yesterday 로 남기면 어제(현지) 끼니 시각에 저장되고 오늘 합계는 0`() {
+        val u = jpUser("y524")
+        io.mockk.mockkObject(AppTime)
+        try {
+            every { AppTime.utcNow() } returns java.time.LocalDateTime.of(2026, 12, 26, 19, 56) // = 12-27(일) 04:56 JST
+            val lunch = toolbox.execute("log_meal", mapper.readTree(
+                """{"description":"すし","meal_type":"lunch","day":"yesterday","calories_kcal":700,"protein_g":30,"carbs_g":110,"fat_g":12}"""), jpCtx(u))
+            val dinner = toolbox.execute("log_meal", mapper.readTree(
+                """{"description":"オムライス","meal_type":"dinner","day":"yesterday","calories_kcal":800,"protein_g":25,"carbs_g":100,"fat_g":30}"""), jpCtx(u))
+            assertTrue(lunch.ok && lunch.changed && dinner.ok, "${lunch.result} / ${dinner.result}")
+            val saved = mealLogRepository.findAll().filter { it.user.id == u.id }.sortedBy { it.id }
+            assertEquals(listOf(java.time.LocalDateTime.of(2026, 12, 26, 12, 30), java.time.LocalDateTime.of(2026, 12, 26, 19, 0)),
+                saved.map { localOf(it.timestamp) }, "어제(12-26 JST) 점심·저녁 시각")
+            assertEquals(listOf(MealType.LUNCH, MealType.DINNER), saved.map { it.mealType })
+            assertEquals(0, nutritionContextService.buildTodayContext(u).consumedKcal, "오늘(12-27) 합계엔 안 들어간다")
+            assertEquals("yesterday (Sat 2026-12-26)", dinner.result["logged_for_day"])
+            assertTrue(dinner.result["note"].toString().contains("YESTERDAY") && dinner.result["note"].toString().contains("never tell them they already ate it today"))
+            assertNull(dinner.result["already_logged_for_this_meal"], "어제 저녁 첫 기록이면 중복 후보 없음")
+        } finally {
+            io.mockk.unmockkObject(AppTime)
+        }
+    }
+
+    @Test
+    fun `어제 끼니를 빼먹으면 간식, 같은 어제 끼니를 또 남기면 어제 기록 id 를 알려 준다 — 오늘 기록은 중복 후보가 아니다`() {
+        val u = jpUser("ydup")
+        fun log(desc: String, extra: String) = toolbox.execute("log_meal", mapper.readTree(
+            """{"description":"$desc",$extra"calories_kcal":300,"protein_g":10,"carbs_g":40,"fat_g":11}"""), jpCtx(u))
+        val snack = log("お菓子", "\"day\":\"yesterday\",")
+        assertEquals("snack", snack.result["meal_type"], "어제인데 끼니가 없으면 지금 시각으로 고르지 않는다")
+        val yesterday = AppTime.currentUserDate(tokyo).minusDays(1)
+        assertEquals(java.time.LocalDateTime.of(yesterday, java.time.LocalTime.of(15, 30)),
+            localOf(mealLogRepository.findById(snack.result["meal_log_id"] as Long).get().timestamp))
+
+        val today = log("サラダ", "\"meal_type\":\"dinner\",")
+        assertNull(today.result["logged_for_day"], "day 가 없으면 오늘(지금 시각) 그대로")
+        val first = log("オムライス", "\"meal_type\":\"dinner\",\"day\":\"yesterday\",")
+        assertNull(first.result["already_logged_for_this_meal"], "오늘 저녁은 어제 저녁의 중복 후보가 아니다")
+        @Suppress("UNCHECKED_CAST")
+        val dup = log("オムライス 大盛り", "\"meal_type\":\"dinner\",\"day\":\"yesterday\",").result["already_logged_for_this_meal"] as List<Map<String, Any?>>
+        assertEquals(listOf(first.result["meal_log_id"]), dup.map { it["meal_log_id"] })
+        assertEquals(300, nutritionContextService.buildTodayContext(u).consumedKcal, "오늘 합계 = 오늘 저녁 샐러드만")
+
+        assertEquals(0, mealDaysAgo(mapper.readTree("""{"day":"2 days ago"}""")), "모르는 값은 오늘")
+        assertEquals(1, mealDaysAgo(mapper.readTree("""{"day":" Yesterday "}""")))
+    }
+
+    @Test
+    fun `에이전트 규칙·도구 설명 — 어제 먹은 것은 day=yesterday, 끼니마다 한 번`() {
+        val p = agent.agentSection("ナブラ", emptyList())
+        assertTrue(p.contains("log_meal with day=yesterday") && p.contains("昨日") && p.contains("never count it as eaten today"),
+            p.lines().first { it.contains("earlier day") })
+        val decl = mapper.writeValueAsString(toolbox.declarations())
+        assertTrue(decl.contains("\"day\"") && decl.contains("yesterday") && decl.contains("Always pass it for day=yesterday"))
     }
 }

@@ -1149,10 +1149,13 @@ class LogMealTool(
             "One call per meal. For a meal photo they sent in this chat: once they ask to record it, call this with the foods and amounts from your analysis, " +
             "adjusted by what they changed since. Food they are eating right now counts. " +
             "Pass your own estimate for a typical portion in calories_kcal, protein_g, carbs_g and fat_g — the server saves it right away; " +
-            "leave them out only if you cannot estimate (the server then estimates, which is slower).",
+            "leave them out only if you cannot estimate (the server then estimates, which is slower). " +
+            "Food from an earlier day (어제 / 昨日 / yesterday / last night) goes in with day=yesterday — one call per meal, each with its meal_type.",
         "parameters" to obj(mapOf(
             "description" to prop("STRING", "What they ate, with amounts in their own words."),
-            "meal_type" to prop("STRING", "Leave out to use the time of day.", listOf("breakfast", "lunch", "dinner", "snack")),
+            "meal_type" to prop("STRING", "Leave out to use the time of day. Always pass it for day=yesterday.", listOf("breakfast", "lunch", "dinner", "snack")),
+            "day" to prop("STRING", "Their local day the food was eaten. yesterday = saved in yesterday's diary, today's totals stay as they are. Leave out for today.",
+                listOf("today", "yesterday")),
             "calories_kcal" to prop("INTEGER", "Your estimate for the whole meal."),
             "protein_g" to prop("NUMBER", "Your estimate in grams."),
             "carbs_g" to prop("NUMBER", "Your estimate in grams."),
@@ -1163,21 +1166,54 @@ class LogMealTool(
     override fun run(ctx: CoachToolContext, args: JsonNode): Map<String, Any?> {
         val description = args.requireText("description", 400)
         val type = args.get("meal_type")?.asText()?.trim()?.takeIf { it.isNotEmpty() }
+        val daysAgo = mealDaysAgo(args)
         // 모델이 이미 어림한 값이 말이 되면 바로 저장한다 — 분석용 AI 호출 한 번(5~8초)을 아낀다(11-28 "채팅이 오래 걸린다").
         // 말이 안 되면(빠졌거나 칼로리와 매크로가 크게 어긋나면) 예전처럼 서버가 어림한다.
         val estimate = MealEstimate.from(args)
-        val before = runCatching { nutritionContextService.buildTodayContext(ctx.user).mealsByType }.getOrDefault(emptyMap())
-        val meal = (estimate?.let { nutritionService.logMealWithEstimate(ctx.user.id, description, type, it.kcal, it.protein, it.carbs, it.fat) }
-            ?: nutritionService.logMealFromText(ctx.user.id, description, type))
+        val before = if (daysAgo > 0) emptyMap()
+        else runCatching { nutritionContextService.buildTodayContext(ctx.user).mealsByType }.getOrDefault(emptyMap())
+        val meal = (estimate?.let { nutritionService.logMealWithEstimate(ctx.user.id, description, type, it.kcal, it.protein, it.carbs, it.fat, daysAgo) }
+            ?: nutritionService.logMealFromText(ctx.user.id, description, type, daysAgo))
             ?: return mapOf("ok" to false, "error" to "could_not_estimate", "detail" to "Could not estimate this meal. Ask what and how much they ate.")
-        return mapOf(
+        val saved = mapOf(
             "ok" to true, "changed" to true, "meal_log_id" to meal.mealLogId, "meal_type" to meal.mealType.lowercase(),
             "meal" to meal.name, "items" to meal.items, "portion" to meal.portion,
             "calories_kcal" to meal.calories, "protein_g" to meal.protein.roundToInt(), "carbs_g" to meal.carbs.roundToInt(), "fat_g" to meal.fat.roundToInt(),
             "today" to todayNutrition(nutritionContextService, ctx),
+        )
+        if (daysAgo > 0) {
+            // 어제 끼니는 오늘 합계에 안 들어간다 — 모델이 'today' 를 보고 오늘 먹은 양으로 말하지 않게 날짜를 박아 준다.
+            val day = AppTime.currentUserDate(ctx.zoneId).minusDays(daysAgo.toLong())
+            val earlier = runCatching { nutritionService.mealsOnDay(ctx.user.id, daysAgo) }.getOrDefault(emptyList())
+                .filter { it.mealType.name.equals(meal.mealType, true) && it.id != meal.mealLogId }
+            return saved + mapOf(
+                "logged_for_day" to "yesterday (${day.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH)} $day)",
+                "note" to "SAVED in their food log for YESTERDAY ($day), not today. The 'today' totals do not include it — never tell them they already ate it today. " +
+                    "Numbers are estimates. If they correct the amount, call delete_meal_log with this meal_log_id, then log_meal again with day=yesterday.",
+            ) + alreadyLoggedHint(earlier.sortedBy { it.timestamp }.takeLast(3), ctx.risk.noIntakeNumbers,
+                "These were already in yesterday's log for the same meal. If what you just saved is the same food told again, " +
+                    "call delete_meal_log for the old entry NOW, before you answer. If it is additional food, keep both.")
+        }
+        return saved + mapOf(
             "note" to "SAVED in their food log. Numbers are estimates. If they correct the amount, call delete_meal_log with this meal_log_id, then log_meal again.",
         ) + sameMealEarlier(before, meal.mealType, AppTime.utcNow(), ctx.risk.noIntakeNumbers)
     }
+}
+
+/** log_meal 의 day — yesterday 면 1, 그 밖(빠짐·today·모르는 값)은 0(오늘). 이틀 전 이상은 받지 않는다(기억이 흐린 기록이 하루 합계를 흔든다). */
+internal fun mealDaysAgo(args: JsonNode): Int =
+    if (args.get("day")?.asText()?.trim()?.lowercase() == "yesterday") 1 else 0
+
+private fun alreadyLoggedHint(
+    earlier: List<com.richjun.liftupai.domain.nutrition.entity.MealLog>, hideNumbers: Boolean, note: String,
+): Map<String, Any?> {
+    if (earlier.isEmpty()) return emptyMap()
+    return mapOf(
+        "already_logged_for_this_meal" to earlier.map { m ->
+            buildMap { put("meal_log_id", m.id); put("foods", m.foods.take(80)); if (!hideNumbers) put("kcal", m.calories) }
+        },
+        "already_logged_note" to note,
+    )
 }
 
 /**
@@ -1191,14 +1227,9 @@ internal fun sameMealEarlier(
 ): Map<String, Any?> {
     val earlier = before.entries.firstOrNull { it.key.name.equals(mealType, true) }?.value.orEmpty()
         .filter { it.timestamp.isAfter(now.minusHours(SAME_MEAL_HOURS)) }.sortedBy { it.timestamp }.takeLast(3)
-    if (earlier.isEmpty()) return emptyMap()
-    return mapOf(
-        "already_logged_for_this_meal" to earlier.map { m ->
-            buildMap { put("meal_log_id", m.id); put("foods", m.foods.take(80)); if (!hideNumbers) put("kcal", m.calories) }
-        },
-        "already_logged_note" to "These were logged for the same meal a short while ago. If what you just saved is the same food corrected or sent again, " +
-            "call delete_meal_log for the old entry NOW, before you answer. If it is additional food, keep both.",
-    )
+    return alreadyLoggedHint(earlier, hideNumbers,
+        "These were logged for the same meal a short while ago. If what you just saved is the same food corrected or sent again, " +
+            "call delete_meal_log for the old entry NOW, before you answer. If it is additional food, keep both.")
 }
 
 private const val SAME_MEAL_HOURS = 3L

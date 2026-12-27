@@ -184,13 +184,13 @@ class NutritionService(
      * 추정을 못 하면(빈 값·파싱 실패) 아무것도 저장하지 않고 null.
      */
     @Transactional
-    fun logMealFromText(userId: Long, description: String, mealType: String?): LoggedMeal? {
+    fun logMealFromText(userId: Long, description: String, mealType: String?, daysAgo: Int = 0): LoggedMeal? {
         val user = userRepository.findById(userId).orElseThrow { ResourceNotFoundException("User not found") }
         val locale = resolveLocale(userId)
         val parsed = parseMealAnalysisResponse(geminiAIService.analyzeMealText(description, user), locale, userId) ?: return null
         val m = parsed.macros
         if (m.protein + m.carbs + m.fat <= 0.0) return null
-        val type = mealType?.trim()?.uppercase()?.let { t -> MealType.values().firstOrNull { it.name == t } } ?: determineMealType(userId)
+        val type = resolveLoggedMealType(userId, mealType, daysAgo)
         val items = parsed.mealInfo.ingredients.map { it.trim() }.filter { it.isNotEmpty() }
         val saved = mealLogRepository.save(MealLog(
             user = user,
@@ -200,22 +200,50 @@ class NutritionService(
             protein = m.protein,
             carbs = m.carbs,
             fat = m.fat,
-            timestamp = AppTime.utcNow(),
+            timestamp = mealTimestampUtc(userId, type, daysAgo),
         ))
         return LoggedMeal(saved.id, type.name, parsed.mealInfo.name, items, parsed.mealInfo.portion, parsed.calories, m.protein, m.carbs, m.fat)
     }
 
     /** AI PT 가 이미 어림한 값으로 바로 저장(분석 AI 호출 없음, 11-28). 음식 이름은 사용자가 말한 그대로. */
     @Transactional
-    fun logMealWithEstimate(userId: Long, description: String, mealType: String?, calories: Int, protein: Double, carbs: Double, fat: Double): LoggedMeal? {
+    fun logMealWithEstimate(
+        userId: Long, description: String, mealType: String?, calories: Int, protein: Double, carbs: Double, fat: Double, daysAgo: Int = 0,
+    ): LoggedMeal? {
         val user = userRepository.findById(userId).orElseThrow { ResourceNotFoundException("User not found") }
-        val type = mealType?.trim()?.uppercase()?.let { t -> MealType.values().firstOrNull { it.name == t } } ?: determineMealType(userId)
+        val type = resolveLoggedMealType(userId, mealType, daysAgo)
         val items = description.split(',', '、', '，', '+').map { it.trim() }.filter { it.isNotEmpty() }
         val saved = mealLogRepository.save(MealLog(
             user = user, mealType = type, foods = description.trim(),
-            calories = calories, protein = protein, carbs = carbs, fat = fat, timestamp = AppTime.utcNow(),
+            calories = calories, protein = protein, carbs = carbs, fat = fat, timestamp = mealTimestampUtc(userId, type, daysAgo),
         ))
         return LoggedMeal(saved.id, type.name, description.trim(), items, "", calories, protein, carbs, fat)
+    }
+
+    /**
+     * 채팅으로 남기는 식사의 날짜. 오늘이면 지금, 어제 이전이면 그날(사용자 현지 날짜)의 끼니 대표 시각.
+     * 2026-12-27 524: 현지 04:56 에 "昨日は昼にすし夜はオムライス…記録もお願い" → 지금 시각으로 저장돼 어제 하루치가
+     * 오늘 합계(2,200kcal)로 잡혔다 — 오늘 체크인·코치 답이 '벌써 다 먹었다'로 읽는다.
+     */
+    private fun mealTimestampUtc(userId: Long, type: MealType, daysAgo: Int): LocalDateTime {
+        if (daysAgo <= 0) return AppTime.utcNow()
+        val zone = AppTime.resolveZoneId(userSettingsRepository.findByUser_Id(userId).orElse(null)?.timeZone)
+        val day = AppTime.currentUserDate(zone).minusDays(daysAgo.toLong())
+        return AppTime.toUtc(day.atTime(pastMealLocalTime(type)), zone)
+    }
+
+    /** 끼니를 안 줬을 때 오늘은 지금 시각으로 고르고, 지난 날엔 지금 시각이 뜻이 없으니 간식으로 둔다. */
+    private fun resolveLoggedMealType(userId: Long, mealType: String?, daysAgo: Int): MealType =
+        mealType?.trim()?.uppercase()?.let { t -> MealType.values().firstOrNull { it.name == t } }
+            ?: if (daysAgo > 0) MealType.SNACK else determineMealType(userId)
+
+    /** 사용자 현지 날짜로 [daysAgo] 일 전 하루의 식사 기록(AI PT 도구가 어제 식사를 남길 때 같은 끼니 중복을 알려 주려고). */
+    @Transactional(readOnly = true)
+    fun mealsOnDay(userId: Long, daysAgo: Int): List<MealLog> {
+        val user = userRepository.findById(userId).orElse(null) ?: return emptyList()
+        val zone = AppTime.resolveZoneId(userSettingsRepository.findByUser_Id(userId).orElse(null)?.timeZone)
+        val (start, end) = AppTime.utcRangeForLocalDate(AppTime.currentUserDate(zone).minusDays(daysAgo.toLong()), zone)
+        return mealLogRepository.findByUserAndTimestampBetween(user, start, end)
     }
 
     /** 가장 최근 식사 기록 id(AI PT 도구 delete_meal_log 가 id 없이 불렸을 때) */
@@ -704,4 +732,12 @@ class NutritionService(
             else -> MealType.SNACK
         }
     }
+}
+
+/** 지난 날 식사를 남길 때 끼니별 대표 현지 시각 */
+internal fun pastMealLocalTime(type: MealType): java.time.LocalTime = when (type) {
+    MealType.BREAKFAST -> java.time.LocalTime.of(8, 0)
+    MealType.LUNCH -> java.time.LocalTime.of(12, 30)
+    MealType.DINNER -> java.time.LocalTime.of(19, 0)
+    MealType.SNACK -> java.time.LocalTime.of(15, 30)
 }

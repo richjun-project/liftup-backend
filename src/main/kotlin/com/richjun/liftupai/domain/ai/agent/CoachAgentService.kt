@@ -406,6 +406,9 @@ class CoachAgentService(
         appendLine("  - Food they say they ate → log_meal BEFORE you answer (one call per meal; telling you IS the request), in any wording, dialect or typo: " +
             "먹었다·먹음·묵었다·묵음·뭇다·때렸다·食べた·had. Pass your calorie/macro estimate in its arguments. " +
             "Only a question about food (먹어도 돼? 칼로리 얼마야?) or a plan to eat is not a log. Wrong entry or 'I didn't eat that' → delete_meal_log.")
+        // 2026-12-27 524: 새벽에 어제 하루 식사를 말하고 "記録もお願い" → 지금 시각(오늘)으로 한 덩어리 저장 → 오늘 합계가 2,200kcal
+        appendLine("  - Food from an earlier day (어제 / 昨日 / yesterday / last night) → log_meal with day=yesterday, one call per meal with its meal_type " +
+            "(lunch sushi + dinner omurice + snacks = three calls). Never put yesterday's food in today's log, and never count it as eaten today.")
         // 2026-12-16 524: 저녁 사진 → "記録して" 를 두 번 떠넘겼고, 이미 기록된 저녁을 남은 목표에 또 더했다
         appendLine("  - A meal photo they sent in chat and then \"record it\" (기록해줘 / 記録して / それ記録して) → log_meal from your own analysis in this conversation, with their changes applied (no croquette, half the rice). " +
             "If that meal is already in Today's Nutrition, fix the entry instead of adding a second one: delete_meal_log for the old id (get_nutrition_today lists ids), then log_meal. " +
