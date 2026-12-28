@@ -146,7 +146,11 @@ class AppEventService(
             // 351(iOS 1.1.48)이 홈에 온 지 9초 만에 앱이 처음부터 다시 켜졌는데 크래시인지 알 길이 없었다.
             "app_unclean_exit", "app_error",
             // 채팅 한 번의 결과(2026-11-28 "채팅이 자주 끊긴다"): ok·recovered(응답은 놓쳤지만 서버 기록에서 찾음)·failed, duration_ms, error_type
-            "chat_send_result"
+            "chat_send_result",
+            // 온보딩 끝 추천이 서버 것인지 로컬 선택으로 돌아갔는지(source server|local_fallback, reason timeout|offline|…, alt_count) — 앱 2.0.9~.
+            // 상급·주 6일 추천이 서버에서 2.5초(앱 제한 3초) 걸린 사례(12-28). paywall_close·chat_send_result 는 2.0.8 까지 앱 전송 목록에
+            // 빠져 있어 서버에 한 번도 안 왔다 — 여기 넣을 땐 앱 kServerMirroredEvents 와 그 테스트의 복사본도 같이
+            "template_reco_source"
         )
 
         /** 서버만 남기는 이벤트(앱은 보낼 수 없다) — growth/first_experience.py·KPI 가 읽는다 */

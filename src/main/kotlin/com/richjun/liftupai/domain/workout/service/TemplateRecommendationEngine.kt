@@ -192,13 +192,23 @@ class TemplateRecommendationEngine(
         }
         // 전문화 불일치: 한 부위가 절반 이상을 차지하는 전용 템플릿(하체·둔근 집중 등)인데 그 부위가 사용자의 집중 부위가 아니면 감점.
         // 가슴·팔 집중 사용자에게 하체 전용 템플릿이 점수 근소 차이로 뽑히던 것을 막는다.
-        if (p.focus.isNotEmpty()) {
+        // 템플릿의 전용 부위(하체·둔근 집중 = 하체+둔근) 중 하나라도 집중 부위면 맞는 템플릿이다 — 전엔 '힙업'만 고른 헬스장 이용자에게
+        // 적용 결과의 우세 부위(하체)만 보고 감점해 집(홈)판 하체·둔근 집중이 뽑혔다
+        val specialty = specialtyOf(t)
+        val matchesSpecialty = specialty.any { it in p.focus }
+        val adaptedMismatch = p.focus.isNotEmpty() && !matchesSpecialty && run {
             val planSize = adapted.sumOf { it.exercises.size }.coerceAtLeast(1)
             val dominant = FocusArea.values().filter { area ->
                 adapted.sumOf { d -> d.exercises.count { area.hits(it.exercise) } }.toDouble() / planSize >= DOMINANT_SHARE
             }
-            if (dominant.isNotEmpty() && dominant.none { it in p.focus }) parts["mismatch"] = -8.0
+            dominant.isNotEmpty() && dominant.none { it in p.focus }
         }
+        // 설계상 전용 템플릿은 집중 부위를 하나도 안 고른 사람(벌크업·근력만)에게도 같은 감점 — 2026-12-28: 예전엔 이 감점이
+        // 집중 부위가 있을 때만 걸려 헬스장 초보·주 3일·벌크업이 '하체·둔근 집중'(80점)을 받았다. 초급 전신(78점)은 초보에게
+        // 안 맞는 종목 7%가 빠진 만큼 장비 점수가 2점 낮았을 뿐이다. 전 조합(9,216) 중 337개가 이랬고 거의 전부 초보였다.
+        // 적용 결과(adapted)로 재면 맨몸 전신 템플릿도 스쿼트·런지·브리지로 하체가 절반을 넘어 같이 밀려나므로, 여기선 원래 구성으로 잰다.
+        val designedMismatch = specialty.isNotEmpty() && !matchesSpecialty
+        if (adaptedMismatch || designedMismatch) parts["mismatch"] = -MISMATCH_PENALTY
         val total = parts.values.sum()
         return Scored(
             template = t,
@@ -218,6 +228,19 @@ class TemplateRecommendationEngine(
         val all = t.days.flatMap { it.exercises }
         if (all.isEmpty()) return 0.0
         return all.count { it.exercise.equipment?.name in GYM_EQUIPMENT }.toDouble() / all.size
+    }
+
+    /**
+     * 설계상 한 부위 전용 템플릿이면 그 전용 부위들, 아니면 빈 집합. 원래 구성(장비·부상 적용 전)에서 한 부위가 [SPECIALIST_SHARE] 이상이면
+     * 전용 템플릿이고, 그중 [SPECIALTY_MEMBER_SHARE] 이상인 부위가 전용 부위다 — 하체·둔근 집중(하체 60%·둔근 47~53%) = {하체, 둔근}.
+     * 맨몸 전신 템플릿(둔근 47~53%)은 전용 템플릿이 아니다.
+     */
+    internal fun specialtyOf(t: RecoTemplate): Set<FocusArea> {
+        val all = t.days.flatMap { d -> d.exercises.map { it.exercise } }
+        if (all.isEmpty()) return emptySet()
+        val shares = FocusArea.values().associateWith { area -> all.count { area.hits(it) }.toDouble() / all.size }
+        if (shares.values.maxOrNull()?.let { it < SPECIALIST_SHARE } != false) return emptySet()
+        return shares.filterValues { it >= SPECIALTY_MEMBER_SHARE }.keys
     }
 
     /** 템플릿 운동 중 덤벨 비중 */
@@ -280,6 +303,12 @@ class TemplateRecommendationEngine(
         private const val FOCUS_FULL_SHARE = 0.45
         /** 한 부위가 이 비율 이상이면 그 부위 전용 템플릿으로 본다 */
         private const val DOMINANT_SHARE = 0.5
+        /** 그 부위를 집중 부위로 고르지 않은 사람에게 전용 템플릿을 줄 때의 감점 */
+        private const val MISMATCH_PENALTY = 8.0
+        /** 원래 구성에서 한 부위가 이 비율 이상이면 설계상 전용 템플릿(맨몸 전신 템플릿의 둔근 53% 보다 높게) */
+        private const val SPECIALIST_SHARE = 0.55
+        /** 전용 템플릿에서 이 비율 이상인 부위는 모두 전용 부위(하체·둔근 집중의 둔근 47%) */
+        private const val SPECIALTY_MEMBER_SHARE = 0.4
         private val GYM_EQUIPMENT = setOf("BARBELL", "MACHINE", "CABLE")
 
         /** 바벨·머신·케이블 중 하나라도 있거나 장비 제한이 없으면 헬스장 기구를 쓸 수 있는 사람 */
