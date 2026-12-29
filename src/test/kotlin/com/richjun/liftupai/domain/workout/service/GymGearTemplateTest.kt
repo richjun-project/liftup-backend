@@ -71,6 +71,20 @@ class GymGearTemplateTest {
     }
 
     @Test
+    @DisplayName("30분·하체를 안 고른 근육·근력 목표: '하체·둔근 집중'은 한 번도 안 나온다(시간 감점이 작은 짧은 하체 템플릿이 이기던 자리)")
+    fun shortSessionNoLowerSpecialist() {
+        val gears = listOf(eq("BARBELL", "DUMBBELL", "MACHINE", "CABLE"), eq("MACHINE"), eq("MACHINE", "CABLE"), eq("MACHINE", "DUMBBELL"),
+            eq("BARBELL", "DUMBBELL"), eq("DUMBBELL", "BODYWEIGHT"))
+        val misses = mutableListOf<String>()
+        for (level in listOf("beginner", "advanced")) for (goals in listOf(listOf("bulk_up"), listOf("lean_mass"), listOf("strength"), listOf("bulk_up", "strength")))
+            for (inj in listOf(emptySet(), setOf("lower_back"))) for (gear in gears) {
+                val out = recommend(profile(level, goals, 3, 30, gear, inj))
+                if (out.best.template.code.startsWith("glute_leg")) misses += "$level $goals $inj $gear → ${top(out)}"
+            }
+        assertTrue(misses.isEmpty(), "${misses.size}\n" + misses.joinToString("\n"))
+    }
+
+    @Test
     @DisplayName("헬스장 기구를 고른 근육·근력 목표, 부상 없음, 주 2~4일, 45~90분: 홈트 템플릿은 한 번도 안 나온다")
     fun sweepGymGearNeverHome() {
         val gears = mapOf(

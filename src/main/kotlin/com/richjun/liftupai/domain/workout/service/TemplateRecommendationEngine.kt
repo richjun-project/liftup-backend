@@ -217,7 +217,10 @@ class TemplateRecommendationEngine(
         // 안 맞는 종목 7%가 빠진 만큼 장비 점수가 2점 낮았을 뿐이다. 전 조합(9,216) 중 337개가 이랬고 거의 전부 초보였다.
         // 적용 결과(adapted)로 재면 맨몸 전신 템플릿도 스쿼트·런지·브리지로 하체가 절반을 넘어 같이 밀려나므로, 여기선 원래 구성으로 잰다.
         val designedMismatch = specialty.isNotEmpty() && !matchesSpecialty
-        if (adaptedMismatch || designedMismatch) parts["mismatch"] = -MISMATCH_PENALTY
+        // 설계상 전용 템플릿은 이름부터 '하체·둔근 집중'이라 결과 화면에서 '다이어트'·'홈트'만큼 어긋난다 — 두 배로(2026-12-29).
+        // 30분이면 날이 짧은 하체 템플릿의 시간 감점(-3.7)이 초급자 전신(-9.8)보다 작아 -8 로는 0.1점 차로 이겼다(전체 기구·벌크업 초보)
+        if (designedMismatch) parts["mismatch"] = -DESIGNED_MISMATCH_PENALTY
+        else if (adaptedMismatch) parts["mismatch"] = -MISMATCH_PENALTY
         val total = parts.values.sum()
         return Scored(
             template = t,
@@ -346,6 +349,8 @@ class TemplateRecommendationEngine(
         private const val DOMINANT_SHARE = 0.5
         /** 그 부위를 집중 부위로 고르지 않은 사람에게 전용 템플릿을 줄 때의 감점 */
         private const val MISMATCH_PENALTY = 8.0
+        /** 설계상 한 부위 전용 템플릿(이름이 '하체·둔근 집중')을 그 부위를 안 고른 사람에게 줄 때의 감점 */
+        private const val DESIGNED_MISMATCH_PENALTY = 16.0
         /** 원래 구성에서 한 부위가 이 비율 이상이면 설계상 전용 템플릿(맨몸 전신 템플릿의 둔근 53% 보다 높게) */
         private const val SPECIALIST_SHARE = 0.55
         /** 전용 템플릿에서 이 비율 이상인 부위는 모두 전용 부위(하체·둔근 집중의 둔근 47%) */
