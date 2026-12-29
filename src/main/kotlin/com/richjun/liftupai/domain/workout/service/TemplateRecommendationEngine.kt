@@ -162,14 +162,23 @@ class TemplateRecommendationEngine(
             else -> 0.0
         }
         // 장비·부상: 살아남은 비율이 곧 플랜 품질. 하루가 너무 헐거워지면 추가 감점
-        parts["equipment"] = 30.0 * survival - (adapted.count { it.exercises.size < MIN_COMFORTABLE_PER_DAY }) * 6.0
-        // 기구 활용: 바벨·머신·케이블을 쓸 수 있는 사람에게 맨몸·덤벨뿐인 홈트 템플릿은 낭비다(수준이 높을수록 크게)
-        parts["gym"] = if (hasGymAccess(p.equipment) && gymFraction(t) < 0.2) -6.0 * (1 + personRank) else 0.0
+        parts["equipment"] = 30.0 * equipmentFit(adapted, kept, originalTotal, survival, p) -
+            (adapted.count { it.exercises.size < MIN_COMFORTABLE_PER_DAY }) * 6.0
+        // 기구 활용: 바벨·머신·케이블을 쓸 수 있는 사람에게 맨몸·덤벨뿐인 홈트 템플릿은 낭비다(수준이 높을수록 크게).
+        // 이름부터 '홈트'라 결과 화면에서 내 답(헬스장 기구)을 무시한 추천으로 읽힌다 — 2026-12-29 한 단계 올림(-6×(1+수준) → -6×(2+수준)):
+        // 상급 4일 헬스장 템플릿이 없어 상급·주 4일·머신 사용자가 '맨몸 홈트 상급 상하체'(62.0)를 고급자 5일 분할(60.5)보다 앞에 받았다
+        parts["gym"] = if (hasGymAccess(p.equipment) && gymFraction(t) < 0.2) -6.0 * (2 + personRank) else 0.0
         // 덤벨 활용(2026-12-25): 헬스장 기구 없이 덤벨을 고른 사람에게 덤벨을 거의 안 쓰는 템플릿(맨몸 홈트)은 가진 장비를 버린다.
         // 맨몸 템플릿은 무엇이든 살아남아 장비 점수가 만점이라, 이 항이 없으면 집 덤벨 중급 이상은 전원 맨몸 템플릿을 받았다(561·406).
         parts["dumbbell"] = if (!hasGymAccess(p.equipment) && "DUMBBELL" in p.equipment && dumbbellFraction(t) < 0.2) -4.0 * (1 + personRank) else 0.0
         // 목표 혼합
         parts["goal"] = 15.0 * goalFit(t.targetGoal, p.goals)
+        // 목표 이름 불일치(2026-12-29): 감량 전용 템플릿은 이름부터 '다이어트'(다이어트 서킷·초급자 다이어트 전신)라, 감량 쪽 목표를
+        // 거의 안 고른 사람(벌크업·근력·자세 교정 …)에겐 결과 화면에서 '내 답을 안 들은 추천'으로 읽힌다. 30분이면 근육 템플릿이
+        // 시간 감점(최대 -24)을 받아 짧은 다이어트 서킷이 이겼다 — 헬스장 기구 사용자에게 홈트 템플릿을 덜 주게 고치자 늘어난 자리
+        if (t.targetGoal.trim().lowercase() == LOSS && p.goals.isNotEmpty() && lossShare(p.goals) < LOSS_LABEL_MIN_SHARE) {
+            parts["goalLabel"] = -GOAL_LABEL_PENALTY
+        }
         // 집중 부위: 템플릿이 이미 그 부위를 충분히 다루나(우선순위가 높은 부위일수록 가중)
         parts["focus"] = if (p.focus.isEmpty()) 0.0 else {
             val weights = listOf(1.0, 0.7, 0.5)
@@ -223,6 +232,24 @@ class TemplateRecommendationEngine(
         )
     }
 
+    /**
+     * 장비 점수에 쓰는 '이 템플릿을 내 장비로 얼마나 온전히 하나'. 기본은 원래 종목이 남은 비율(survival).
+     *
+     * 헬스장 기구(바벨·머신·케이블)를 쓸 수 있는 사람은 헬스장에 있다 — 장비가 없어 빠진 종목은 같은 부위 기구 종목
+     * (바벨 스쿼트 → 레그프레스, 바벨 로우 → 시티드 로우)으로 바꿔 하면 되고, 빈자리 채우기도 그날 부위 기구 종목으로 채운다.
+     * 그래서 장비로 빠진 자리는 [SUBSTITUTE_CREDIT] 만큼 친다(부상·수준으로 빠진 자리는 그대로 0 — 어느 템플릿이든 같이 빠진다).
+     * 2026-12-29: 전엔 대체 자리를 0으로 세서, 맨몸·덤벨 템플릿(무엇이든 남음)이 늘 장비 만점을 받았다 — 머신·케이블만 고른
+     * 헬스장 초보·벌크업이 결과 화면(결제 화면 바로 앞)에서 '맨몸 홈트 전신'·'초급자 다이어트 전신'을, 바벨·덤벨이어도
+     * '홈트 덤벨 전신'을 받았다(앱 선택지 전 조합의 약 9%). 빈자리 채우기가 실제로 넣은 기구 종목만 세면 모자란다 —
+     * 하루 5종목이 차면 더 채우지 않아서(초급자 전신·45분·머신+덤벨 = 장비 22점, 홈트 덤벨 24점으로 여전히 짐).
+     * 집 장비(덤벨·맨몸)만 있는 사람은 그대로 — 12-25 덤벨 활용 점수와 생존 하한이 그쪽을 다룬다.
+     */
+    private fun equipmentFit(adapted: List<TemplatePlanAdapter.AdaptedDay>, kept: Int, originalTotal: Int, survival: Double, p: RecoProfile): Double {
+        if (p.equipment.isEmpty() || !hasGymAccess(p.equipment)) return survival
+        val substitutable = adapted.sumOf { it.skippedForEquipment }
+        return minOf(1.0, (kept + SUBSTITUTE_CREDIT * substitutable) / originalTotal)
+    }
+
     /** 템플릿 운동 중 바벨·머신·케이블 비중 */
     private fun gymFraction(t: RecoTemplate): Double {
         val all = t.days.flatMap { it.exercises }
@@ -269,6 +296,14 @@ class TemplateRecommendationEngine(
         else -> mapOf(GENERAL to 1.0)
     }
 
+    /** 목표 분포에서 감량 성향의 몫(0~1) — 벌크업 0 · 린매스업 0.2 · 체력 향상 0.5 · 다이어트 1 */
+    private fun lossShare(goals: List<String>): Double {
+        val dist = HashMap<String, Double>()
+        goals.forEach { g -> goalVector(g).forEach { (k, v) -> dist.merge(k, v, Double::plus) } }
+        val sum = dist.values.sum().takeIf { it > 0 } ?: return 0.0
+        return (dist[LOSS] ?: 0.0) / sum
+    }
+
     private fun goalFit(templateGoal: String, goals: List<String>): Double {
         if (goals.isEmpty()) return 0.5
         val dist = HashMap<String, Double>()
@@ -300,6 +335,12 @@ class TemplateRecommendationEngine(
         /** 원래 종목이 이 비율보다 적게 남으면 그 템플릿이 아니다 — EquipmentPlanFitService 의 '절반 넘게 못 함'과 같은 선 */
         const val SURVIVAL_FLOOR = 0.5
         private const val LOW_SURVIVAL_PENALTY = 30.0
+        /** 감량 성향 몫이 이보다 작으면 '다이어트' 이름 템플릿은 그 사람 답과 어긋난다(린매스업 단독 0.2 포함) */
+        private const val LOSS_LABEL_MIN_SHARE = 0.25
+        /** '다이어트' 이름 템플릿을 감량 쪽 목표가 없는 사람에게 줄 때의 감점 — 전용 템플릿 불일치와 같은 크기 */
+        private const val GOAL_LABEL_PENALTY = 8.0
+        /** 헬스장 기구 사용자에게 장비 때문에 빠진 종목을 자기 기구 종목으로 채운 자리의 몫 — 설계된 종목보다는 조금 낮게 */
+        private const val SUBSTITUTE_CREDIT = 0.8
         private const val FOCUS_FULL_SHARE = 0.45
         /** 한 부위가 이 비율 이상이면 그 부위 전용 템플릿으로 본다 */
         private const val DOMINANT_SHARE = 0.5
