@@ -20,7 +20,7 @@ if (!token) { console.log('register failed', reg.status); process.exit(1); }
 const body = (o) => ({ experience_level: 'beginner', goals: ['bulk_up'], gender: 'male', age: 25, weekly_days: 3, session_duration: 60,
   equipment: ['MACHINE', 'CABLE'], injuries: [], focus_areas: [], training_style: 'hypertrophy', pt_style: 'GAME_MASTER', workout_split: null, height: 175, weight: 70, ...o });
 const notHome = /^(?!home_)/;
-const gymMuscle = /^(?!home_|beginner_fat_burn$|diet_circuit$)/;
+const gymMuscle = /^(?!home_|glute_leg_|beginner_fat_burn$|diet_circuit$)/;
 const fails = [];
 try {
   const cases = [
