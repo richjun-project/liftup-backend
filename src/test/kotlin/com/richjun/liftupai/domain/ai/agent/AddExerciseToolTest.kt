@@ -161,6 +161,74 @@ class AddExerciseToolTest : ApiTestSupport() {
         assertEquals(before, ids())
     }
 
+    @Autowired private lateinit var planDayRepository: com.richjun.liftupai.domain.workout.repository.UserPlanDayRepository
+    @Autowired private lateinit var planDayExerciseRepository: com.richjun.liftupai.domain.workout.repository.UserPlanDayExerciseRepository
+
+    /** 저장된 플랜 그 Day 의 종목(첫 운동 축소 같은 화면 규칙 없이) */
+    private fun stored(user: User, day: Int): List<Long> {
+        val plan = userPlanService.getActivePlan(user.id)!!
+        val d = planDayRepository.findByPlanIdAndDayNumber(plan.id, day)!!
+        return planDayExerciseRepository.findByPlanDayIdWithExerciseOrderByOrderInDay(d.id).map { it.exercise.id }
+    }
+
+    private fun allStored(user: User): Set<Long> =
+        (1..userPlanService.getActivePlan(user.id)!!.totalDays).flatMap { stored(user, it) }.toSet()
+
+    /**
+     * 2026-12-29 524: 다리 운동 중 "アブローラー DAY4 に入れてくれ" → 도구가 오늘·하던 운동에만 넣을 수 있어 '플랜 설정에서 직접'이라 했고,
+     * "DAY4になったら追加して" 엔 지킬 장치 없이 '그때 꼭 넣겠다'고 약속했다. Day 를 말하면 지금 그 Day 에 넣는다.
+     */
+    @Test
+    fun `Day 를 말하면 운동 중이어도 플랜의 그 Day 에 넣고 하던 운동은 그대로 되돌리면 빠진다`() {
+        val user = seeded("add-day")
+        val plan = userPlanService.getActivePlan(user.id)!!
+        assertTrue(plan.totalDays >= 2, "Day 가 둘 이상인 템플릿이어야 한다")
+        val other = (1..plan.totalDays).first { it != plan.currentDay }
+        val first = idOf("barbell-full-squat")
+        start(user, first)
+        val add = fresh(user, setOf(first) + allStored(user))
+        val before = stored(user, other)
+
+        val out = run(user, """{"exercise_id":$add,"plan_day":$other}""")
+        assertTrue(out.ok && out.changed, "add: ${out.result}")
+        assertEquals("plan", out.result["added_to"])
+        assertEquals(other, out.result["day"])
+        assertEquals(false, out.result["is_today"])
+        assertNotNull(out.result["when"], "나중에 할 일이 아니라 이미 들어갔다고 알려 준다")
+        assertEquals(before + add, stored(user, other), "그 Day 끝에 들어간다")
+        assertEquals(1, resumed(user).size(), "하던 운동엔 안 넣는다")
+        assertEquals("already_in_workout", run(user, """{"exercise_id":$add,"plan_day":$other}""").result["error"])
+
+        val undo = toolbox.execute("undo_last_coach_change", mapper.readTree("{}"),
+            CoachToolContext(user, "ko", ZoneId.of("Asia/Seoul"), ChatSafetyService.RiskProfile(locale = "ko")))
+        assertTrue(undo.ok && undo.changed, "undo: ${undo.result}")
+        assertEquals(before, stored(user, other))
+    }
+
+    @Test
+    fun `운동 중이 아니어도 Day 를 말하면 오늘이 아니라 그 Day 에 넣는다`() {
+        val user = seeded("add-day-idle")
+        val plan = userPlanService.getActivePlan(user.id)!!
+        val other = (1..plan.totalDays).first { it != plan.currentDay }
+        val add = fresh(user, allStored(user))
+        val today = stored(user, plan.currentDay)
+
+        val out = run(user, """{"exercise_id":$add,"plan_day":$other}""", app = "2.0.2+85")
+        assertTrue(out.ok && out.changed, "add: ${out.result}")
+        assertTrue(add in stored(user, other))
+        assertEquals(today, stored(user, plan.currentDay), "오늘 Day 는 그대로")
+    }
+
+    @Test
+    fun `플랜에 없는 Day 번호면 바꾸지 않고 몇 Day 까지 있는지 알려 준다`() {
+        val user = seeded("add-day-bad")
+        val total = userPlanService.getActivePlan(user.id)!!.totalDays
+        val out = run(user, """{"exercise_id":${fresh(user)},"plan_day":${total + 1}}""")
+        assertFalse(out.ok); assertFalse(out.changed)
+        assertEquals("unknown_day", out.result["error"])
+        assertTrue(out.result["detail"].toString().contains("Day 1-$total"), out.result["detail"].toString())
+    }
+
     @Test
     fun `부상에 안 맞는 종목·없는 종목·플랜도 운동도 없으면 거절한다`() {
         val hurt = seeded("add-knee", injuries = setOf("knee"))

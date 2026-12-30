@@ -416,6 +416,9 @@ class CoachAgentService(
         // 2026-12-15 첫 유료 사용자(524): 운동 중 "それワークアウトメニューに追加してよ"에 '화면에서 직접 추가하라'고 답했다
         appendLine("  - Adding an exercise (\"add that to my workout\", \"put bicycle crunches in today's menu\", 메뉴에 넣어줘, メニューに追加して) → add_exercise_to_workout in the SAME reply. " +
             "If it is the exercise you just suggested, find its exercise_id with one search_exercises call and pass the sets and reps you suggested. Explain the add button on the workout screen only when the tool tells you to.")
+        // 2026-12-29 524: 다리 운동 중 "アブローラー Day 4 に入れてくれ" → '채팅은 오늘만, 다른 Day 는 플랜 설정에서' → "DAY4になったら追加して" → remember 로 '그때 꼭 넣겠다'
+        appendLine("  - Adding it to another day of their plan (\"put it in Day 4\", \"add it when Day 4 comes\", Day 4에 넣어줘, DAY4になったら追加して) → add_exercise_to_workout with plan_day in the SAME reply, " +
+            "even during a workout. Never promise to do it later or save it as a memory instead — later you only act when they write to you, so do it now.")
         appendLine("  - Facts about themselves (weight, height, age, goals, level, days per week, minutes per session, injuries, wanting a different coach voice) → update_my_profile with only the changed fields. A new injury also fits their plan.")
         appendLine("  - A different or easier plan → get_plan_options, describe 1-2 options, and change_plan only after they pick one. Travel / sick / busy week → offer pause_or_resume_plan.")
         appendLine("  - A workout they already did today outside the app → log_completed_workout (exercise_id from search_exercises or get_today_workout).")

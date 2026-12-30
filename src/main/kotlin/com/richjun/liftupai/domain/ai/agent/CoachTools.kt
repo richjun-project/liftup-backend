@@ -773,13 +773,17 @@ class AddExerciseTool(
     override fun declaration() = mapOf(
         "name" to name,
         "description" to "CHANGES THE USER'S WORKOUT: adds one exercise. If a workout is running it goes into that running workout (this session only); " +
-            "otherwise it is added to today's day of their plan and stays in the plan. Use when the user asks to add or include an exercise, or agrees to add the one you suggested. " +
+            "otherwise it is added to today's day of their plan and stays in the plan. When the user names another day of their plan " +
+            "(\"put it in Day 4\", \"add it when Day 4 comes\", Day 4에 넣어줘, DAY4になったら追加して), pass plan_day: it is added to that day of the plan now " +
+            "and stays there (also while a workout is running) — you can do this yourself, never send them to the plan screen for it. " +
+            "Use when the user asks to add or include an exercise, or agrees to add the one you suggested. " +
             "Get exercise_id from search_exercises. The server refuses exercises that clash with their injuries, equipment or level.",
         "parameters" to obj(mapOf(
             "exercise_id" to prop("INTEGER", "exercise_id to add"),
             "sets" to prop("INTEGER", "Only if the user or you already named a number of sets (1-5)."),
             "reps" to prop("INTEGER", "Only if the user or you already named reps per set (1-30). For left-right exercises pass the number you told the user."),
             "also_in_plan" to prop("BOOLEAN", "true only when a workout is running AND the user wants it in their plan from now on."),
+            "plan_day" to prop("INTEGER", "Only when the user names a specific day of their plan: that day's number (from get_plan_overview)."),
         ), listOf("exercise_id")),
     )
 
@@ -796,9 +800,13 @@ class AddExerciseTool(
         val reps = args.optionalInt("reps", 1..MAX_REPS)?.coerceAtLeast(minReps)
         userPlanService.additionRefusal(ctx.user.id, exercise)?.let { return mapOf("ok" to false, "error" to "refused", "exercise" to label, "detail" to it) }
 
+        // 사용자가 Day 를 말했으면 그 Day 에 — 운동 중이어도(2026-12-29 524: 다리 운동 중 "アブローラー DAY4 に入れてくれ" → 도구가 오늘·하던 운동에만
+        // 넣을 수 있어 '플랜 설정에서 직접'이라 하고, "DAY4になったら追加して" 엔 지킬 장치 없이 '그때 꼭 넣겠다'고 약속했다)
+        val planDay = args.firstPositiveLong("plan_day", "day", "day_number")?.toInt()
         val running = workoutSessionService.runningSession(ctx.user.id)
-        return if (running != null) addToRunning(ctx, running, exercise, label, sets, reps, args.get("also_in_plan")?.asBoolean(false) == true)
-        else addToPlanToday(ctx, exercise, label, sets, reps)
+        if (planDay != null && (running == null || running.planDayNumber != planDay)) return addToPlanDay(ctx, exercise, label, sets, reps, planDay)
+        return if (running != null) addToRunning(ctx, running, exercise, label, sets, reps, planDay != null || args.get("also_in_plan")?.asBoolean(false) == true)
+        else addToPlanDay(ctx, exercise, label, sets, reps, null)
     }
 
     private fun addToRunning(
@@ -844,25 +852,39 @@ class AddExerciseTool(
         return rx.loadSteps.lastOrNull { it <= wanted + 0.001 } ?: (kotlin.math.floor(wanted * 2) / 2)
     }
 
-    private fun addToPlanToday(
-        ctx: CoachToolContext, exercise: com.richjun.liftupai.domain.workout.entity.Exercise, label: String, sets: Int?, reps: Int?,
+    /** 플랜의 [requested] Day(없으면 앱 홈이 보여 주는 오늘 Day) 끝에 넣는다 */
+    private fun addToPlanDay(
+        ctx: CoachToolContext, exercise: com.richjun.liftupai.domain.workout.entity.Exercise, label: String, sets: Int?, reps: Int?, requested: Int?,
     ): Map<String, Any?> {
         val plan = userPlanService.getActivePlan(ctx.user.id)
             ?: return mapOf("ok" to false, "error" to "no_active_plan", "exercise" to label, "detail" to "no plan and no running workout; suggest choosing a plan (OPEN_PLAN)")
-        val day = plan.currentDay
-        fun today() = userPlanService.getDayWorkout(ctx.user.id, day, locale = ctx.locale)
+        if (requested != null && requested !in 1..plan.totalDays) {
+            return mapOf("ok" to false, "error" to "unknown_day", "exercise" to label,
+                "detail" to "Their plan has Day 1-${plan.totalDays}. Check the day number with get_plan_overview.")
+        }
+        val shown = shownToday(ctx, plan.currentDay)
+        val day = requested ?: shown
         if (!userPlanService.addExerciseToPlanDay(ctx.user.id, day, exercise, sets, reps)) {
             return mapOf("ok" to false, "error" to "already_in_workout", "exercise" to label, "detail" to "Day $day of their plan already has it.")
         }
-        val after = today()
+        val after = userPlanService.getDayWorkout(ctx.user.id, day, locale = ctx.locale)
         val row = after.exercises.firstOrNull { it.exerciseId == exercise.id }
         return buildMap {
             put("ok", true); put("changed", true); put("exercise", label)
             put("added_to", "plan"); put("day", after.dayNumber); put("day_name", after.dayName)
-            if (row != null) { put("sets", row.sets); put("reps", if (row.minReps == row.maxReps) "${row.minReps}" else "${row.minReps}-${row.maxReps}"); put("exercises_today", after.exercises.map { it.exerciseName }) }
+            put("is_today", day == shown)
+            if (row != null) { put("sets", row.sets); put("reps", if (row.minReps == row.maxReps) "${row.minReps}" else "${row.minReps}-${row.maxReps}"); put("exercises_that_day", after.exercises.map { it.exerciseName }) }
             // 첫 운동은 4종목·30분으로 줄여 보여 준다(FirstSessionRule) — 저장은 됐지만 오늘 화면엔 안 보일 수 있다
             else put("note", "Saved in the plan. Their very first session is kept short, so it appears from the next time they do Day ${after.dayNumber}.")
+            if (day != shown) put("when", "It is in Day ${after.dayNumber} of the plan from now on, so it shows up whenever they do that day — nothing left to remember or promise.")
         }
+    }
+
+    /** 앱 홈이 보여 주는 오늘 Day — v3 면 엔진의 오늘 Day(저장값과 다를 수 있다, 12-23 524), 아니거나 실패하면 저장값 */
+    private fun shownToday(ctx: CoachToolContext, stored: Int): Int {
+        val facade = reco3Facade ?: return stored
+        if (reco3Switch?.isV3(ctx.user.id) != true) return stored
+        return runCatching { facade.effectiveDay(facade.load(ctx.user.id, ctx.locale)) }.getOrNull() ?: stored
     }
 
     private fun JsonNode.optionalInt(name: String, range: IntRange): Int? {

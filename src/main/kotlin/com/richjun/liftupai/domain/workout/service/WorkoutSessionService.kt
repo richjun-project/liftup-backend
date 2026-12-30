@@ -787,13 +787,6 @@ class WorkoutSessionService(
         // 업적 확인
         val milestones = checkMilestones(session.user, session)
 
-        // 트레이너가 채팅에서 오늘 결과에 반응한다(실패해도 완료 처리는 계속). 서버가 자동으로 닫을 때 이미 반응했으면 다시 안 한다
-        try {
-            if (!alreadyCounted) trainerMessageService?.onWorkoutCompleted(session.user, totalSets, totalVolume, normalizedDuration, implausible)
-        } catch (e: Exception) {
-            logger.warn("Trainer feedback failed for user ${session.user.id}: ${e.message}")
-        }
-
         // Update program enrollment if active
         try {
             val activeEnrollment = if (alreadyCounted) null else userProgramEnrollmentRepository
@@ -830,6 +823,23 @@ class WorkoutSessionService(
         }
 
         reco3Linker?.afterSave(userId, session.id)
+
+        // 트레이너가 채팅에서 오늘 결과에 반응한다(실패해도 완료 처리는 계속). 서버가 자동으로 닫을 때 이미 반응했으면 다시 안 한다.
+        // 완료가 커밋된 뒤에 — 반응 끝의 '다음 Day' 는 홈과 같은 계산(v3 회전: 마지막으로 한 Day 의 다음)이라 방금 끝낸 세션이 보여야 한다.
+        // 처방 연결(reco3Linker — 세션의 Day 번호를 적는다)도 커밋 뒤라 그보다 뒤에 등록한다(같은 순서로 돈다).
+        // 커밋 전 따로 커밋하던 때는 저장된 current_day + 1 로 셌다(12-29 524: 다리 Day 5 를 끝냈는데 "다음은 Day 2 하체", 홈은 Day 1 상체)
+        if (!alreadyCounted) {
+            val reactUser = session.user
+            val reactSets = totalSets
+            val reactVolume = totalVolume
+            afterCommit {
+                try {
+                    trainerMessageService?.onWorkoutCompleted(reactUser, reactSets, reactVolume, normalizedDuration, implausible)
+                } catch (e: Exception) {
+                    logger.warn("Trainer feedback failed for user ${reactUser.id}: ${e.message}")
+                }
+            }
+        }
 
         return CompleteWorkoutResponseV2(
             success = true,
@@ -948,6 +958,8 @@ class WorkoutSessionService(
         updateMuscleRecoveryAfterWorkout(user, done.keys.map { it.exercise.id }, lastAt)
         updateWorkoutStreak(user, AppTime.toUserLocalDate(lastAt, sharedSupport.resolveTimeZone(userId)))
         checkMilestones(user, session)
+        // 처방 연결(세션 Day 번호)이 먼저 — 트레이너 반응의 '다음 Day'(v3 회전)가 이 세션의 Day 를 보게
+        reco3Linker?.afterSave(userId, session.id)
         if (!alreadyCounted) {
             // 반응은 따로 커밋되므로 닫기가 커밋된 뒤에 — 새 운동 시작이 실패해 되돌아가면 남기지 않는다
             afterCommit {
@@ -971,7 +983,6 @@ class WorkoutSessionService(
             appEventService?.recordServer(userId, "workout_auto_closed", mapOf("sets" to doneCount, "planned" to planned, "minutes" to duration,
                 "idle_min" to ChronoUnit.MINUTES.between(lastAt, now)))
         }
-        reco3Linker?.afterSave(userId, session.id)
         logger.info("[AutoClose] session {} user {} completed: {} / {} sets, {} min, volume {}", session.id, userId, doneCount, planned, duration, totalVolume)
     }
 
