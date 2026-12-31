@@ -90,6 +90,10 @@ SELECT 'state', 'in_trial_auto_renew_off', COUNT(*), 0, 0, 0, 0, 0 FROM subscrip
  WHERE s.status = 'ACTIVE' AND s.user_id <> 22 AND s.store IN ('APP_STORE', 'PLAY_STORE') AND s.expiry_date > UTC_TIMESTAMP() AND s.auto_renew = 0
    AND NOT EXISTS (SELECT 1 FROM payment_history ph WHERE ph.user_id = s.user_id AND ph.amount > 0)
 UNION ALL
+-- iOS 체험 필수 스위치(2026-12-31): 서버가 고르는 iOS 최신 행(version_code 최대)의 features — 새 행을 넣을 때 빠지면 0 으로 보인다
+SELECT 'state', 'ios_trial_required', COALESCE((SELECT JSON_UNQUOTE(JSON_EXTRACT(features, '$.onboarding_trial_required')) = 'true' FROM app_versions
+ WHERE platform IN ('IOS', 'ALL') AND is_active = 1 ORDER BY version_code DESC, id DESC LIMIT 1), 0), 0, 0, 0, 0, 0
+UNION ALL
 SELECT 'state', 'users_onboarded_total', COUNT(*), 0, 0, 0, 0, 0 FROM user_profiles p JOIN users u ON u.id = p.user_id WHERE u.deleted_at IS NULL AND u.id <> 22 AND u.id NOT IN (SELECT user_id FROM tu)
 UNION ALL
 SELECT 'state', 'active_users_7d', COUNT(DISTINCT a.uid), 0, 0, 0, 0, 0 FROM (
