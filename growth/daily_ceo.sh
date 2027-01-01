@@ -26,6 +26,8 @@ for i in $(seq 1 120); do curl -s -m 5 -o /dev/null https://api.liftupai.net/ &&
 "$HOME/Develop/liftupai/scripts/ops/kpi_daily.sh" > "$G/kpi/$DAY.json" || echo "KPI 수집 실패"
 # iOS 스토어 퍼널(국가·유입 경로별 노출→페이지→첫 다운로드, 최근 14일). ASC 분석 리포트는 관리자 키가 필요하다
 kw run asc-chrobox -- python3 "$HOME/Develop/liftupai/scripts/growth/asc_funnel.py" --days 14 --json > "$G/kpi/$DAY.store.json" || echo "스토어 퍼널 수집 실패"
+# 스토어 판매·설치(iOS Sales and Trends 첫 다운로드·체험·구독 이벤트 + Play 설치·주문, 30일) — 운영 SSH 가 막혀도 보인다(01-01)
+kw run asc-chrobox -- python3 "$HOME/Develop/liftupai/scripts/growth/store_sales.py" --days 30 --json > "$G/kpi/$DAY.sales.json" || echo "스토어 판매 수집 실패"
 
 PROMPT="$(cat "$G/daily_prompt.md")
 
@@ -33,6 +35,7 @@ PROMPT="$(cat "$G/daily_prompt.md")
 - 날짜: $DAY ($(date '+%a %H:%M') KST)
 - KPI 파일: $G/kpi/$DAY.json
 - iOS 스토어 퍼널(14일): $G/kpi/$DAY.store.json
+- 스토어 판매·설치(30일, 서버 없이 — iOS 첫 다운로드 전체·체험·구독 이벤트, Play 설치·주문): $G/kpi/$DAY.sales.json
 - 보고 파일: $G/reports/$DAY.md"
 
 cd "$HOME/Documents"   # 메모리(MEMORY.md)가 이 작업 폴더 기준으로 붙는다

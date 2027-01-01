@@ -6,6 +6,10 @@
 2. **이상 대응 먼저** — ERROR·5xx·채팅 실패·결제 이상·컨테이너 정지·디스크가 보이면 원인을 찾아 고친다(운영 로그·DB 는 읽기 전용으로 확인 → 코드 수정 → 테스트 → 배포).
    **KPI `state.ios_trial_required` 가 0 이면(2026-12-31~)** iOS 온보딩 끝 '7일 무료' 필수 흐름이 꺼진 것이다 — 누군가 새 IOS `app_versions` 행을 features 없이 넣었을 때 생긴다.
    그 행의 features 를 바로 앞 IOS 행 값(`{"onboarding_trial_required": true}`)으로 채운다(판정 규칙상 유지 결정, 12-30 8/8·체험 1). 끈 게 의도였는지 일지·커밋부터 본다.
+   **KPI 가 `error: … ssh … Operation timed out` 이면(2027-01-01)** 맥의 공인 IP 가 바뀐 것이다(`curl https://api.ipify.org` — 운영 보안 그룹 22번은 집 IP `222.237.146.46/32` 하나만 받는다, 테더링·외부 회선이면 막힘).
+   우회하지 않는다(읽기 전용 AWS 키로는 못 바꾸고, 바꿀 일도 아님). 대신 ① `kpi/<오늘>.sales.json`(iOS 첫 다운로드·체험·구독 이벤트, Play 설치·주문) ② 체험 필수 스위치는 공개 API
+   `curl -s -X POST 'https://api.liftupai.net/api/version/check?locale=ko' -H 'Content-Type: application/json' -d '{"platform":"IOS","current_version":"2.0.9","version_code":92}'` 의 `data.features`
+   ③ RevenueCat 지표 `kw run liftupai-rc-server -- … /v2/projects/e871a015/metrics/overview` 로 숫자를 채우고, 그날은 배포·DB 작업을 하지 않는다(보고 '위험'에 적는다). 루프 도중 `nc -z -G 5 api.liftupai.net 22` 가 열리면 KPI 를 다시 모은다.
    **운영 브랜치가 둘일 수 있다(2026-12-31~)**: 12-30 부터 다른 세션(planfit-rebuild, `~/Develop/liftupai-planfit`)이 운영에 배포한다. 백엔드를 배포하기 전에 운영 JAR 의 마이그레이션 목록·최근 배포(서버 `build/libs/*.prev-*`)를 보고, 운영본이 origin 운영 브랜치보다 앞서 있으면 그 브랜치 위에서 고친다(뒤처진 브랜치로 빌드하면 그 세션의 변경을 되돌린다).
    **대표 손 대기 항목 자동 확인(2026-11-27 — Slack 봇이 대표 답장을 못 읽으니, 대표는 키 등록만 하면 된다)**: `kw list` 에
    `liftupai-asa-ids` 가 새로 보이면 그날 오늘의 일보다 먼저 검색 광고를 연다(`growth/asa/PLAN.md` 3단계: `asa.py acls → launch(일시정지 생성) → status → enable`, 상태 `growth/asa/state.json` 에 캠페인이 이미 있으면 report 만).
